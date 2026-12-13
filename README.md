@@ -213,15 +213,3 @@ ChordPlay is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 - **Branding & Trademarks (GPLv3 §7e)**: The **ChordPlay** name, logo (`Logo.png`), banners, and app branding are not granted under GPLv3 and may not be reused to distribute modified versions or impersonate ChordPlay.
 
 See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSES/](LICENSES/) for full license texts and third-party notices.
-
----
-
-## Support the Project
-
-If you enjoy using ChordPlay and would like to support ongoing development, you can contribute via UPI:
-
-<div align="center">
-  <img src="Images/Shivanshu_UPI_support.jpg" alt="Support ChordPlay via UPI (PhonePe)" width="260" />
-  <br/>
-  <sub>Scan with PhonePe or any UPI app to support ChordPlay (Shivanshu Yadav)</sub>
-</div>
