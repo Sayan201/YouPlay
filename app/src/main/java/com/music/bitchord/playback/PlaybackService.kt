@@ -2585,21 +2585,13 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         if (enabled) {
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED ||
-                (mediaItem != null && !mediaItem.fromAutoplay)
-            ) {
-                autoplayContinuation = null
-            }
+            autoplayContinuation = null
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
             loadAutoplayForCurrentTrack()
         } else {
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED ||
-                (mediaItem != null && !mediaItem.fromAutoplay)
-            ) {
-                autoplayContinuation = null
-            }
+            autoplayContinuation = null
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
