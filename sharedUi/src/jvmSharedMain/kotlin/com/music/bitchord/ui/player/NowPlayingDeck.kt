@@ -283,6 +283,14 @@ internal fun PortraitControlDeck(
                     palette = synesthesiaPalette,
                 )
             } else if (isWavePlay) {
+                ChordPlayQualityBadgePill(
+                    song = song,
+                    isLoading = isLoading || audioVersionSwitching,
+                    onOpenPipeline = onOpenPipeline,
+                    palette = synesthesiaPalette,
+                    isVideoPlayback = isVideoPlayback,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
                 SynesthesiaWaveformScrubber(
                     shown = shown,
                     durationMs = durationMs,

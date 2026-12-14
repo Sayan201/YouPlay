@@ -533,11 +533,12 @@ private fun SettingsHub(
         }
     }
 
-    val cardShape = RoundedCornerShape(20.dp)
+    val cardShape = RoundedCornerShape(24.dp)
     val fallbackSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
     val cardModifier = Modifier
         .fillMaxWidth()
         .lightweightLiquidGlass(cardShape, fallbackColor = fallbackSurface)
+        .border(0.8.dp, Color.White.copy(alpha = 0.14f), cardShape)
 
     Column(
         modifier = modifier
@@ -593,7 +594,7 @@ private fun SettingsHub(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.1.sp,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
             )
 
@@ -725,7 +726,7 @@ private fun SettingsHub(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.1.sp,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                 modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
             )
 
@@ -773,7 +774,7 @@ private fun SettingsHub(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.1.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
                     )
 
@@ -803,7 +804,7 @@ private fun SettingsHub(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.1.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
                     )
 
@@ -1118,7 +1119,7 @@ private fun LiquidGlassQuickSection() {
                         text = "${(liquidGlassIntensity * 100).toInt()}%",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                     )
                 }
                 ChordPlaySlider(
@@ -2189,7 +2190,7 @@ private fun SettingsColophon(
                             text = "v$version",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                             maxLines = 1,
                         )
                     }

@@ -106,6 +106,7 @@ import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.settings.TrackAudioWaveform
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.audio_output
+import com.music.bitchord.sharedui.resources.ic_lossless
 import com.music.bitchord.sharedui.resources.ic_player_next
 import com.music.bitchord.sharedui.resources.ic_player_pause
 import com.music.bitchord.sharedui.resources.ic_player_play
@@ -2271,6 +2272,113 @@ internal val PIPELINE_PILL_WIDTH = 186.dp
  * (such as "Local Storage") so neighboring bottom controls never drift.
  */
 @Composable
+fun ChordPlayQualityBadgePill(
+    song: Song,
+    isLoading: Boolean,
+    onOpenPipeline: () -> Unit,
+    palette: MeshPalette = remember { MeshPalette(emptyList()) },
+    isVideoPlayback: Boolean = song.isVideo,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    val videoQuality by PlayerSettings.videoQuality.collectAsStateWithLifecycle()
+    val mvQuality by PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val hazeState = LocalPlayerHazeState.current
+    val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    val racingLossless by NerdStats.racingLossless.collectAsStateWithLifecycle()
+    val stillRacing = song.videoId in racingLossless
+
+    val accents = rememberLiftedArtworkAccents(palette)
+    val accentColor = accents.primary
+
+    val stats = nerdStats
+    val hasMeasuredAudio = stats != null && (stats.mimeType != null || stats.bitrateKbps != null || stats.sampleRateHz != null)
+    val qualityBadge = videoQualityBadge(mvQuality, videoQuality)
+    val khzText = stats?.sampleRateHz?.let { hz ->
+        val khz = hz / 1000f
+        if (khz % 1f == 0f) "${khz.toInt()} kHz" else "%.1f kHz".format(khz)
+    }
+
+    val badgeLabel = when {
+        song.isLive -> "Live • $qualityBadge"
+        isVideoPlayback -> "Video • $qualityBadge"
+        isLoading || stillRacing || !hasMeasuredAudio -> "Processing..."
+        stats?.isHiRes == true -> listOfNotNull("Hi-Res Lossless", khzText).joinToString(" · ")
+        stats?.isLossless == true -> listOfNotNull("Lossless", khzText).joinToString(" · ")
+        stats?.isDolbyAtmos == true -> listOfNotNull("Dolby Atmos", khzText).joinToString(" · ")
+        else -> {
+            val codec = NerdStats.codecLabel(stats?.mimeType) ?: "Audio"
+            listOfNotNull(codec, khzText ?: stats?.bitrateKbps?.let { "${it} kbps" }).joinToString(" · ")
+        }
+    }
+
+    val liquidGlassSurface = PlayerPlatform.host.playerControlGlassModifier(
+        shape = CircleShape,
+        accentColor = accentColor,
+        showBorder = true,
+    )
+    val surfaceModifier = if (liquidGlassSurface != null) {
+        Modifier
+            .clip(CircleShape)
+            .then(liquidGlassSurface)
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .let { mod ->
+                if (!reduceDynamicBlur && hazeState != null) {
+                    mod.optimizedHazeEffect(state = hazeState, style = HazeMaterials.ultraThin())
+                } else {
+                    mod.background(Color.Black.copy(alpha = 0.34f))
+                }
+            }
+            .background(Color.White.copy(alpha = 0.10f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .then(surfaceModifier)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Tap)
+                onOpenPipeline()
+            }
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    ) {
+        if (stats?.isLossless == true || stats?.isHiRes == true) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_lossless),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(13.dp),
+            )
+        } else {
+            Icon(
+                imageVector = if (isVideoPlayback) Icons.Rounded.HighQuality else Icons.Rounded.GraphicEq,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(13.dp),
+            )
+        }
+        Text(
+            text = badgeLabel,
+            color = Color.White.copy(alpha = 0.88f),
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.2.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 fun ChordPlayPipelineBottomPill(
     song: Song,
     isLoading: Boolean,
@@ -2286,59 +2394,12 @@ fun ChordPlayPipelineBottomPill(
     highlightBoost: Float = 0f,
 ) {
     val haptics = rememberHaptics()
-    val videoQuality by PlayerSettings.videoQuality.collectAsStateWithLifecycle()
-    val mvQuality by PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val disableInfiniteLoops by PlayerSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val hazeState = LocalPlayerHazeState.current
-    val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
-    val racingLossless by NerdStats.racingLossless.collectAsStateWithLifecycle()
-    val stillRacing = song.videoId in racingLossless
 
     val accents = rememberLiftedArtworkAccents(palette)
     val accentColor = accents.primary
     val highlightAccent = accents.highlight
-
-    val stats = nerdStats
-    val hasMeasuredAudio = stats != null && (stats.mimeType != null || stats.bitrateKbps != null || stats.sampleRateHz != null)
-
-    val qualityBadge = videoQualityBadge(mvQuality, videoQuality)
-
-    val primaryLabel = when {
-        song.isLive -> "LIVE • $qualityBadge"
-        isVideoPlayback -> "VIDEO • $qualityBadge"
-        isLoading || stillRacing || !hasMeasuredAudio -> "PROCESSING..."
-        stats?.isHiRes == true -> "HD LOSSLESS"
-        stats?.isLossless == true -> "LOSSLESS ${NerdStats.codecLabel(stats.mimeType) ?: "FLAC"}"
-        stats?.isDolbyAtmos == true -> "DOLBY ATMOS"
-        else -> {
-            val codec = NerdStats.codecLabel(stats?.mimeType)?.uppercase() ?: "AUDIO"
-            val kbps = stats?.bitrateKbps?.let { " • ${it}K" }.orEmpty()
-            "$codec$kbps"
-        }
-    }
-
-    val sampleRate = stats?.sampleRateHz
-    val secondaryLabel = when {
-        song.isLive -> "24/7 LIVE STATION"
-        isVideoPlayback -> "VIDEO STREAM"
-        isLoading || stillRacing || !hasMeasuredAudio -> "AUDIO PIPELINE"
-        stats?.isLossless == true -> {
-            val depth = stats.bitDepth ?: if (stats.isHiRes) 24 else 16
-            val khz = ((sampleRate ?: 44100) / 1000f).let {
-                if (it % 1f == 0f) it.toInt().toString() else "%.1f".format(it)
-            }
-            "${depth}-BIT / $khz kHz"
-        }
-        sampleRate != null -> {
-            val khz = (sampleRate / 1000f).let {
-                if (it % 1f == 0f) it.toInt().toString() else "%.1f".format(it)
-            }
-            "$khz kHz • ${stats?.sourceName?.uppercase() ?: "AUDIO PIPELINE"}"
-        }
-        else -> "AUDIO PIPELINE"
-    }
 
     val pillSheen = remember(highlightAccent, highlightBoost) {
         Brush.verticalGradient(
@@ -2352,7 +2413,7 @@ fun ChordPlayPipelineBottomPill(
     val liquidGlassSurface = PlayerPlatform.host.playerControlGlassModifier(
         shape = CircleShape,
         accentColor = accentColor,
-        showBorder = false,
+        showBorder = true,
     )
     val hazeMod = if (!reduceDynamicBlur && hazeState != null) {
         Modifier.optimizedHazeEffect(
@@ -2380,104 +2441,41 @@ fun ChordPlayPipelineBottomPill(
             )
             .background(accentColor.copy(alpha = (0.12f + 0.08f * highlightBoost).coerceAtMost(0.22f)))
             .background(pillSheen)
+            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
     }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.Center,
         modifier = modifier
-            .width(pillWidth)
-            .height(44.dp)
+            .height(42.dp)
             .then(surfaceModifier)
-            .padding(start = 13.dp, end = 4.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .clickable(
-                    interactionSource = leftInteractionSource,
-                    indication = null,
-                ) {
-                    haptics.play(Haptic.Tap)
-                    onOpenPipeline()
-                }
-                .padding(end = 8.dp),
-        ) {
-            Icon(
-                imageVector = if (isVideoPlayback) Icons.Rounded.HighQuality else Icons.Rounded.GraphicEq,
-                contentDescription = null,
-                tint = highlightAccent,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            val marqueeMod = if (!reduceAnimation && !disableInfiniteLoops) {
-                Modifier.basicMarquee(
-                    iterations = Int.MAX_VALUE,
-                    initialDelayMillis = 1600,
-                    repeatDelayMillis = 3200,
-                )
-            } else {
-                Modifier
-            }
-            Column(
-                horizontalAlignment = Alignment.Start,
-                modifier = Modifier.weight(1f),
+            .clickable(
+                interactionSource = rightInteractionSource,
+                indication = null,
             ) {
-                Text(
-                    text = primaryLabel,
-                    color = Color.White.copy(alpha = 0.96f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.25.sp,
-                    lineHeight = 13.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = marqueeMod,
-                )
-                Text(
-                    text = secondaryLabel,
-                    color = Color.White.copy(alpha = 0.66f),
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 0.25.sp,
-                    lineHeight = 11.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = marqueeMod,
-                )
+                haptics.play(Haptic.Tap)
+                onOpenOutput()
             }
-        }
-
-        Box(
-            modifier = Modifier
-                .width(1.dp)
-                .height(22.dp)
-                .background(Color.White.copy(alpha = 0.14f)),
+            .padding(horizontal = 16.dp),
+    ) {
+        Icon(
+            imageVector = BitChordIcons.Earbuds,
+            contentDescription = stringResource(Res.string.audio_output),
+            tint = Color.White.copy(alpha = 0.94f),
+            modifier = Modifier.size(18.dp),
         )
-
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(width = 42.dp, height = 42.dp)
-                .clickable(
-                    interactionSource = rightInteractionSource,
-                    indication = null,
-                ) {
-                    haptics.play(Haptic.Tap)
-                    onOpenOutput()
-                },
-        ) {
-            Icon(
-                imageVector = BitChordIcons.Earbuds,
-                contentDescription = stringResource(Res.string.audio_output),
-                tint = Color.White.copy(alpha = 0.94f),
-                modifier = Modifier.size(21.dp),
-            )
-        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(Res.string.audio_output),
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.2.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

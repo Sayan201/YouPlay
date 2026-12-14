@@ -216,7 +216,7 @@ internal fun NowPlayingTopBar(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (!isWavePlay) {
+        if (isWavePlay || !isWavePlay) {
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -276,7 +276,7 @@ internal fun NowPlayingTopBar(
                     }
                     if (!hideSongStatus) {
                         PlaybackOriginCaption(
-                            text = playbackOriginText(song, playedBy),
+                            text = playbackOriginText(song, playedBy).uppercase(),
                             onClick = openPlaybackOrigin,
                             textAlign = TextAlign.Center,
                             contentPadding = PaddingValues(start = 8.dp, end = 8.dp),
