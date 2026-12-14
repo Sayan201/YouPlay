@@ -112,7 +112,7 @@ jobs:
           esac
 
           safe_branch="${GITHUB_REF_NAME//\//-}"
-          echo "artifact_name=chordplay-${VARIANT}-${safe_branch}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=youplay-${VARIANT}-${safe_branch}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
       - name: Prepare signing keystore
         env:
@@ -123,7 +123,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_STORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
-            KEYSTORE_PATH="$RUNNER_TEMP/chordplay-release.keystore"
+            KEYSTORE_PATH="$RUNNER_TEMP/youplay-release.keystore"
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
             if [ ! -s "$KEYSTORE_PATH" ]; then
               echo "::error::Decoded keystore file is empty." >&2
@@ -195,7 +195,7 @@ jobs:
               classifier="-${filename%.apk}"
             fi
 
-            dest_name="ChordPlay-v${VERSION_NAME}-vc${VERSION_CODE}-${VARIANT}${classifier}.apk"
+            dest_name="YouPlay-v${VERSION_NAME}-vc${VERSION_CODE}-${VARIANT}${classifier}.apk"
             cp "$apk" "$STAGED_DIR/$dest_name"
           done
 
