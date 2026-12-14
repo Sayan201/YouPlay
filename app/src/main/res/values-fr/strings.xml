@@ -2067,5 +2067,5 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="sleep_timer_custom">Personnalisé</string>
     <string name="start_sleep_timer">Démarrer le minuteur</string>
     <string name="ytm_algorithm_title">Algorithme YouTube Music</string>
-    <string name="ytm_algorithm_desc">Utiliser les rayons d'accueil officiels et la radio YouTube Music</string>
+    <string name="ytm_algorithm_desc">Utiliser les rayons d\'accueil officiels et la radio YouTube Music</string>
 </resources>
