@@ -2194,7 +2194,7 @@ private fun SettingsColophon(
                         .clip(RoundedCornerShape(14.dp))
                         .clickable {
                             runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel/ChordPlay")))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay")))
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -2214,7 +2214,7 @@ private fun SettingsColophon(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "ChordPlay",
+                        text = "YouPlay",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -2238,7 +2238,7 @@ private fun SettingsColophon(
                 }
 
                 Text(
-                    text = "by Shivanshu (code4nigel)",
+                    text = "YouTube Music Client · Sayan201/YouPlay",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
