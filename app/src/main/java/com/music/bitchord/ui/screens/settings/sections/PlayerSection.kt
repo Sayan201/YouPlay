@@ -79,6 +79,7 @@ fun PlayerSection(
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
+    val ytmAlgorithmEnabled by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
@@ -142,6 +143,12 @@ fun PlayerSection(
             stringResource(R.string.swipe_adds_to_queue),
             "swipe", "queue", "next",
         )
+        val showYtmAlgorithm = matchesSearch(
+            searchQuery,
+            stringResource(R.string.ytm_algorithm_title),
+            stringResource(R.string.ytm_algorithm_desc),
+            "youtube music", "algorithm", "ytm", "radio", "suggestions", "autoplay",
+        )
         val showStopMusicOnClose = matchesSearch(
             searchQuery,
             stringResource(R.string.stop_music_on_close),
@@ -175,7 +182,7 @@ fun PlayerSection(
 
         val anyPlayerMatch = showPlayerLayout || showPlayerAnimationSpeed ||
             showMiniplayerAnimationSpeed ||
-            showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showStopMusicOnClose ||
+            showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm || showStopMusicOnClose ||
             showLandscapeFontScale || showPlayAlongNeuralModel || showSmartAlignment || showNerdStats
 
         // Pinned Live Preview (hidden during active search)
@@ -242,7 +249,7 @@ fun PlayerSection(
                 val hasTopVisuals = showPlayerLayout || ((showPlayerAnimationSpeed || showMiniplayerAnimationSpeed) && !reduceAnimation)
 
                 // Preferences Section Divider
-                val hasPreferences = showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showStopMusicOnClose
+                val hasPreferences = showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm || showStopMusicOnClose
                 if (hasPreferences) {
                     if (hasTopVisuals) {
                         SettingsSectionDivider(title = stringResource(R.string.preferences_header))
@@ -296,6 +303,21 @@ fun PlayerSection(
                                 )
                             },
                             onClick = { AppSettings.setSwipeToPlayNext(!swipeToPlayNext) },
+                        )
+                    }
+
+                    if (showYtmAlgorithm) {
+                        SettingsRow(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = stringResource(R.string.ytm_algorithm_title),
+                            subtitle = stringResource(R.string.ytm_algorithm_desc),
+                            trailing = {
+                                IosSwitch(
+                                    checked = ytmAlgorithmEnabled,
+                                    onCheckedChange = AppSettings::setYtmAlgorithmEnabled,
+                                )
+                            },
+                            onClick = { AppSettings.setYtmAlgorithmEnabled(!ytmAlgorithmEnabled) },
                         )
                     }
 

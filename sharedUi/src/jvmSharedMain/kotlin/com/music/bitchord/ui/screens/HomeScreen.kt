@@ -166,8 +166,8 @@ import com.music.bitchord.ui.player.rememberArtworkColors
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
 
-/** Pulls ChordPlay's stacked hero up to align with the top bar's safe-area row. */
-private val HOME_CHORDPLAY_HERO_LIFT = 60.dp
+/** Compact lift for YouTube Music-style Home content right below the frosted top bar. */
+private val HOME_CHORDPLAY_HERO_LIFT = 8.dp
 
 private const val RECENTS_TITLE = "Recents"
 private const val RECENT_TRACKS_PER_COLUMN = 4
@@ -497,16 +497,6 @@ fun HomeScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (designStyle == AppDesignStyle.CHORDPLAY) {
-            HomeTopAmbientAura(
-                paletteColors = chipAccents,
-                topInset = contentPadding.calculateTopPadding(),
-                collapseProgress = brandCollapseProgress,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter),
-            )
-        }
         PullToRefresh(
             refreshing = refreshing,
             onRefresh = onRefresh,
@@ -528,20 +518,9 @@ fun HomeScreen(
                     contentPadding
                 },
             ) {
-                if (title != null) {
-                    if (designStyle == AppDesignStyle.CHORDPLAY) {
-                        item(key = "chordplay_header", contentType = LazyContent.HEADER) {
-                            ChordPlayHomeHeader(
-                                userName = userName,
-                                externalBrandLockup = externalBrandLockup,
-                                collapseProgress = brandCollapseProgress,
-                                accentColor = chipAccents.firstOrNull() ?: primaryColor,
-                            )
-                        }
-                    } else {
-                        item(key = "home_title", contentType = LazyContent.HEADER) {
-                            HomeTitle(title = title)
-                        }
+                if (title != null && !externalBrandLockup && designStyle != AppDesignStyle.CHORDPLAY) {
+                    item(key = "home_title", contentType = LazyContent.HEADER) {
+                        HomeTitle(title = title)
                     }
                 }
                 if (designStyle == AppDesignStyle.CHORDPLAY) {
@@ -552,7 +531,7 @@ fun HomeScreen(
                             accentColors = chipAccents,
                             replayYear = replayYear,
                             seasonalWinter = isWinterTheme,
-                            modifier = Modifier.padding(bottom = 4.dp),
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                         )
                     }
                 }

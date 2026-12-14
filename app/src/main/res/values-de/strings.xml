@@ -2065,4 +2065,6 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="playlist_short">Playlist</string>
     <string name="sleep_timer_custom">Benutzerdefiniert</string>
     <string name="start_sleep_timer">Timer starten</string>
+    <string name="ytm_algorithm_title">YouTube Music-Algorithmus</string>
+    <string name="ytm_algorithm_desc">Offizielle YouTube Music-Startseite und Radio-Vorschläge verwenden</string>
 </resources>

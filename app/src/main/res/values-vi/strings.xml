@@ -1981,4 +1981,6 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     <string name="playlist_short">Danh sách</string>
     <string name="sleep_timer_custom">Tùy chỉnh</string>
     <string name="start_sleep_timer">Bắt đầu hẹn giờ</string>
+    <string name="ytm_algorithm_title">Thuật toán YouTube Music</string>
+    <string name="ytm_algorithm_desc">Sử dụng trang chủ và gợi ý radio chính thức của YouTube Music</string>
 </resources>

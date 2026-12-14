@@ -95,6 +95,12 @@ suspend fun youtubeSeedFor(song: Song): String? {
         ?.videoId
 }
 
+/** One resolved AutoPlay page plus an optional YouTube Music continuation token. */
+data class AutoplayBatch(
+    val tracks: List<Song>,
+    val continuation: String? = null,
+)
+
 /**
  * Loads, de-duplicates and resolves one AutoPlay batch. The playback service is
  * the only caller for the AutoPlay toggle; the player UI's explicit radio start
@@ -104,33 +110,78 @@ suspend fun loadAutoplayTracks(
     existing: List<Song>,
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
-): Result<List<Song>> {
+): Result<List<Song>> =
+    loadAutoplayTracksPage(existing, seedSong, limit).map { it.tracks }
+
+/**
+ * Loads an AutoPlay batch, optionally continuing an active YouTube Music watch-next
+ * radio [continuation] when [useYtmAlgorithm] is true so recommendations progress
+ * smoothly like the official YouTube Music queue.
+ */
+suspend fun loadAutoplayTracksPage(
+    existing: List<Song>,
+    seedSong: Song,
+    limit: Int = MAX_QUEUED_AUTOPLAY,
+    continuation: String? = null,
+    useYtmAlgorithm: Boolean = false,
+): Result<AutoplayBatch> {
     // Audiobooks play chapters strictly in order without suggestions.
-    if (seedSong.isAudiobook) return Result.success(emptyList())
+    if (seedSong.isAudiobook) return Result.success(AutoplayBatch(emptyList()))
     // Podcast episodes only autoplay other podcast episodes (never music tracks).
     if (seedSong.isEpisode || KnownEpisodes.contains(seedSong.videoId)) {
         val nextEpisodes = EpisodeAutoplay.tracks(existing, seedSong, limit)
         KnownEpisodes.add(nextEpisodes.map { it.videoId })
-        return Result.success(nextEpisodes.map {
-            it.copy(
-                playbackSource = seedSong.playbackSource ?: it.artist,
-                playbackSourceType = seedSong.playbackSourceType,
-                playbackSourceId = seedSong.playbackSourceId ?: it.episode?.showId,
-            ).asQueueEntry(QueueTier.AUTOPLAY)
-        })
+        return Result.success(
+            AutoplayBatch(
+                tracks = nextEpisodes.map {
+                    it.copy(
+                        playbackSource = seedSong.playbackSource ?: it.artist,
+                        playbackSourceType = seedSong.playbackSourceType,
+                        playbackSourceId = seedSong.playbackSourceId ?: it.episode?.showId,
+                    ).asQueueEntry(QueueTier.AUTOPLAY)
+                },
+            ),
+        )
     }
-    val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
-    val related = YtMusicRepository.radio(seed).getOrElse { return Result.failure(it) }
-        .filterNot { it.isSpokenWord || KnownEpisodes.contains(it.videoId) }
-    val extra = QueueBuilder.extend(existing, related, limit)
-    if (extra.isEmpty()) return Result.success(emptyList())
 
-    return Result.success(extra.map {
-        it.copy(
-            radioName = seedSong.radioName,
-            playbackSource = seedSong.playbackSource,
-            playbackSourceType = seedSong.playbackSourceType,
-            playbackSourceId = seedSong.playbackSourceId,
-        ).asQueueEntry(QueueTier.AUTOPLAY)
-    })
+    val page = if (useYtmAlgorithm && !continuation.isNullOrBlank()) {
+        YtMusicRepository.radioPage(
+            continuation = continuation,
+            useYtmAlgorithm = true,
+        ).getOrElse {
+            val seed = youtubeSeedFor(seedSong) ?: return Result.success(AutoplayBatch(emptyList()))
+            YtMusicRepository.radioPage(
+                videoId = seed,
+                playlistId = seedSong.playbackSourceId?.takeIf { it.startsWith("RD") },
+                useYtmAlgorithm = true,
+            ).getOrElse { err -> return Result.failure(err) }
+        }
+    } else {
+        val seed = youtubeSeedFor(seedSong) ?: return Result.success(AutoplayBatch(emptyList()))
+        YtMusicRepository.radioPage(
+            videoId = seed,
+            playlistId = if (useYtmAlgorithm) seedSong.playbackSourceId?.takeIf { it.startsWith("RD") } else null,
+            useYtmAlgorithm = useYtmAlgorithm,
+        ).getOrElse { return Result.failure(it) }
+    }
+
+    val related = page.songs.filterNot { it.isSpokenWord || KnownEpisodes.contains(it.videoId) }
+    val extra = QueueBuilder.extend(existing, related, limit)
+    if (extra.isEmpty()) {
+        return Result.success(AutoplayBatch(emptyList(), continuation = page.continuation))
+    }
+
+    return Result.success(
+        AutoplayBatch(
+            tracks = extra.map {
+                it.copy(
+                    radioName = seedSong.radioName,
+                    playbackSource = seedSong.playbackSource,
+                    playbackSourceType = seedSong.playbackSourceType,
+                    playbackSourceId = seedSong.playbackSourceId,
+                ).asQueueEntry(QueueTier.AUTOPLAY)
+            },
+            continuation = page.continuation,
+        ),
+    )
 }

@@ -86,9 +86,13 @@ object YtMusicRepository {
      * shelves the same way the official app does as you scroll; signed out
      * it's empty and there's nothing more to fetch.
      */
-    suspend fun home(): Result<HomeFeed> = callDeduped("home", "home") {
+    suspend fun home(applyAiFilter: Boolean = true): Result<HomeFeed> = callDeduped("home:$applyAiFilter", "home") {
         val home = Innertube.browse("FEmusic_home")
-        HomeFeed(AiMusicFilter.shelves(InnertubeParser.parseHome(home)), InnertubeParser.continuationToken(home))
+        val parsed = InnertubeParser.parseHome(home)
+        HomeFeed(
+            shelves = if (applyAiFilter) AiMusicFilter.shelves(parsed) else parsed,
+            continuation = InnertubeParser.continuationToken(home),
+        )
     }
 
     /** Recently played is rendered independently, at the top of the Play page. */
@@ -110,10 +114,11 @@ object YtMusicRepository {
      * rather than a fixed one-shot page. "Recently played" and
      * FEmusic_new_releases are one-shot and don't participate.
      */
-    suspend fun moreHome(token: String): Result<HomeFeed> = callDeduped("home:more:$token", "home:more") {
+    suspend fun moreHome(token: String, applyAiFilter: Boolean = true): Result<HomeFeed> = callDeduped("home:more:$token:$applyAiFilter", "home:more") {
         val response = Innertube.browseContinuation(token)
+        val parsed = InnertubeParser.parseHomeContinuation(response)
         HomeFeed(
-            shelves = AiMusicFilter.shelves(InnertubeParser.parseHomeContinuation(response)),
+            shelves = if (applyAiFilter) AiMusicFilter.shelves(parsed) else parsed,
             continuation = InnertubeParser.continuationToken(response),
         )
     }
@@ -933,13 +938,43 @@ object YtMusicRepository {
         }
     }
 
+    /** One page of a YouTube Music Up Next / radio queue. */
+    data class RadioPage(
+        val songs: List<Song>,
+        val continuation: String? = null,
+    )
+
+    /**
+     * What YouTube Music would play on after [videoId] (or from a [continuation] token).
+     * Feeds AutoPlay; when [useYtmAlgorithm] is true, sends YTM's audio-radio params (`wAEB`)
+     * and preserves raw YouTube Music suggestions without local AI-filter removals.
+     */
+    suspend fun radioPage(
+        videoId: String? = null,
+        playlistId: String? = null,
+        continuation: String? = null,
+        useYtmAlgorithm: Boolean = false,
+    ): Result<RadioPage> = call("radio:${continuation ?: playlistId ?: videoId.orEmpty()}:$useYtmAlgorithm") {
+        val response = Innertube.next(
+            videoId = videoId,
+            playlistId = playlistId,
+            continuation = continuation,
+            params = if (useYtmAlgorithm && continuation == null) "wAEB" else null,
+        )
+        val parsed = InnertubeParser.parseWatchQueue(response)
+        val songs = if (useYtmAlgorithm) parsed else AiMusicFilter.songs(parsed, keepVideoId = videoId)
+        RadioPage(
+            songs = songs,
+            continuation = InnertubeParser.parseWatchContinuation(response),
+        )
+    }
+
     /**
      * What YouTube Music would play on after [videoId]. Feeds AutoPlay; the
      * seed track itself comes back first, so callers filter what they have.
      */
-    suspend fun radio(videoId: String): Result<List<Song>> = call("radio:$videoId") {
-        AiMusicFilter.songs(InnertubeParser.parseWatchQueue(Innertube.next(videoId)), keepVideoId = videoId)
-    }
+    suspend fun radio(videoId: String): Result<List<Song>> =
+        radioPage(videoId = videoId).map { it.songs }
 
     /**
      * The page of the artist called exactly [name], or null when there is none.

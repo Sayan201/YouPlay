@@ -811,6 +811,7 @@ class PlaybackService : MediaLibraryService() {
     /** Logical queue request, before a video id is replaced by its audio counterpart. */
     private var preferredPrefetchRequest: Pair<Boolean, List<String>>? = null
     private var autoplaySeed: String? = null
+    private var autoplayContinuation: String? = null
 
     /** Index in the live queue represented by entry zero of the persisted window. */
     private var persistedQueueStart = 0
@@ -1050,6 +1051,11 @@ class PlaybackService : MediaLibraryService() {
             // there; publishing is debounced, so being told twice costs nothing.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 partySync?.onLocalIntent()
+            }
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED ||
+                (mediaItem != null && !mediaItem.fromAutoplay)
+            ) {
+                autoplayContinuation = null
             }
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
@@ -2579,11 +2585,21 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         if (enabled) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED ||
+                (mediaItem != null && !mediaItem.fromAutoplay)
+            ) {
+                autoplayContinuation = null
+            }
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
             loadAutoplayForCurrentTrack()
         } else {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED ||
+                (mediaItem != null && !mediaItem.fromAutoplay)
+            ) {
+                autoplayContinuation = null
+            }
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
@@ -2648,14 +2664,27 @@ class PlaybackService : MediaLibraryService() {
                 } else {
                     queueSongs
                 }
-                val result = loadAutoplayTracks(existing, current, remaining)
-                val resolved = result.getOrElse {
+                val useYtmAlgo = AppSettings.ytmAlgorithmEnabled.value
+                val result = loadAutoplayTracksPage(
+                    existing = existing,
+                    seedSong = current,
+                    limit = remaining,
+                    continuation = if (useYtmAlgo) autoplayContinuation else null,
+                    useYtmAlgorithm = useYtmAlgo,
+                )
+                val batch = result.getOrElse {
                     TrackLog.w(
                         "BitChord",
                         "notification autoplay failed: ${it.message}",
                         about = current.videoId,
                     )
-                    emptyList()
+                    AutoplayBatch(emptyList())
+                }
+                val resolved = batch.tracks
+                if (useYtmAlgo && batch.continuation != null) {
+                    autoplayContinuation = batch.continuation
+                } else if (!useYtmAlgo) {
+                    autoplayContinuation = null
                 }
                 val latestPlayer = player ?: return@launch
                 val latestParty = ListenTogether.state.value
@@ -5534,6 +5563,7 @@ class PlaybackService : MediaLibraryService() {
         autoplayLoadJob?.cancel()
         autoplayLoadJob = null
         autoplaySeed = null
+        autoplayContinuation = null
         repeatAllStash = emptyList()
         repeatAllStashSeed = null
         sessionSongHistory.clear()

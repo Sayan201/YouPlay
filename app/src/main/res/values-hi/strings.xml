@@ -2109,4 +2109,6 @@
     <string name="playlist_short">प्लेलिस्ट</string>
     <string name="sleep_timer_custom">कस्टम</string>
     <string name="start_sleep_timer">टाइमर शुरू करें</string>
+    <string name="ytm_algorithm_title">YouTube Music एल्गोरिदम</string>
+    <string name="ytm_algorithm_desc">आधिकारिक YouTube Music होम और रेडियो सुझावों का उपयोग करें</string>
 </resources>

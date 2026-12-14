@@ -5141,7 +5141,7 @@ private fun BitChordApp(
                 FrostedTopBar(
                     homeBrandLockup = if (isHomeChordPlayHero) {
                         HomeBrandLockupConfig(
-                            collapseProgress = homeBrandCollapse,
+                            collapseProgress = 1f,
                             primaryGlowColor = homeArtworkColors.colors.firstOrNull(),
                             isFestivalActive = isFestivalActive,
                             festivalThemeType = festivalThemeType,

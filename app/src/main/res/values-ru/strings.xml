@@ -2097,4 +2097,6 @@
     <string name="playlist_short">Плейлист</string>
     <string name="sleep_timer_custom">Своё время</string>
     <string name="start_sleep_timer">Запустить таймер</string>
+    <string name="ytm_algorithm_title">Алгоритм YouTube Music</string>
+    <string name="ytm_algorithm_desc">Использовать официальную ленту и рекомендации радио YouTube Music</string>
 </resources>

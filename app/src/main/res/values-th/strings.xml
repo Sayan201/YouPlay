@@ -2048,4 +2048,6 @@
     <string name="playlist_short">เพลย์ลิสต์</string>
     <string name="sleep_timer_custom">กำหนดเอง</string>
     <string name="start_sleep_timer">เริ่มตัวจับเวลา</string>
+    <string name="ytm_algorithm_title">อัลกอริทึม YouTube Music</string>
+    <string name="ytm_algorithm_desc">ใช้หน้าหลักและคำแนะนำวิทยุอย่างเป็นทางการของ YouTube Music</string>
 </resources>

@@ -2081,4 +2081,6 @@
     <string name="playlist_short">Lista</string>
     <string name="sleep_timer_custom">Personalizado</string>
     <string name="start_sleep_timer">Iniciar temporizador</string>
+    <string name="ytm_algorithm_title">Algoritmo de YouTube Music</string>
+    <string name="ytm_algorithm_desc">Usar la página de inicio oficial y sugerencias de radio de YouTube Music</string>
 </resources>

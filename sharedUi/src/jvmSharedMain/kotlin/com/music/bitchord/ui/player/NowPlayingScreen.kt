@@ -1398,6 +1398,11 @@ fun NowPlayingScreen(
                                 PlayerSettings.setAnimatedCanvas(!animatedCanvas)
                             }
                         },
+                        onOpenMenu = {
+                            haptics.play(Haptic.Tap)
+                            onOpenMenu()
+                        },
+                        showRevertCue = showRevertCue,
                     )
                 }
 

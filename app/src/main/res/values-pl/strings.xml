@@ -2148,4 +2148,6 @@
     <string name="playlist_short">Playlista</string>
     <string name="sleep_timer_custom">Własny</string>
     <string name="start_sleep_timer">Uruchom minutnik</string>
+    <string name="ytm_algorithm_title">Algorytm YouTube Music</string>
+    <string name="ytm_algorithm_desc">Używaj oficjalnej strony głównej i propozycji radia YouTube Music</string>
 </resources>

@@ -694,12 +694,22 @@ object Innertube {
 
     /**
      * The watch queue that YouTube Music would play after [videoId] — the
-     * "RDAMVM" radio mix. Used to keep AutoPlay going past the last track.
+     * "RDAMVM" radio mix, or a paged radio continuation when [continuation] is provided.
      */
-    suspend fun next(videoId: String? = null, playlistId: String? = null): JsonObject = postMusic("next") {
-        videoId?.let { put("videoId", it) }
-        val pId = playlistId ?: videoId?.let { "RDAMVM$it" }
-        pId?.let { put("playlistId", it) }
+    suspend fun next(
+        videoId: String? = null,
+        playlistId: String? = null,
+        continuation: String? = null,
+        params: String? = null,
+    ): JsonObject = postMusic("next") {
+        if (continuation != null) {
+            put("continuation", continuation)
+        } else {
+            videoId?.let { put("videoId", it) }
+            val pId = playlistId ?: videoId?.let { "RDAMVM$it" }
+            pId?.let { put("playlistId", it) }
+            params?.let { put("params", it) }
+        }
         put("isAudioOnly", true)
     }
 

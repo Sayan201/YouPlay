@@ -682,6 +682,9 @@ object AppSettings {
     /** Once a song has been suggested or played this session, AutoPlay won't offer it again. */
     val dontRepeatSuggestions = MutableStateFlow(false)
 
+    /** Use YouTube Music's own Home shelf feed and watch-next radio continuation algorithm. */
+    val ytmAlgorithmEnabled = MutableStateFlow(true)
+
     /**
      * Prefer the catalogue audio release when the selected result is a music
      * video. The video itself is still handed to the player first so its
@@ -966,9 +969,9 @@ object AppSettings {
     /** Below-the-fold portrait player cards hidden by [com.music.bitchord.ui.player.PlayerCardSlot] token. */
     val hiddenPlayerCards = MutableStateFlow<Set<String>>(emptySet())
     /** Whether the ChordPlay Melody entry card is shown on Home. */
-    val homeMelodyVisible = MutableStateFlow(true)
+    val homeMelodyVisible = MutableStateFlow(false)
     /** Whether the Replay entry card is shown on Home. */
-    val homeReplayVisible = MutableStateFlow(true)
+    val homeReplayVisible = MutableStateFlow(false)
     /** Whether the Replay stat cards are shown at the top of Library. */
     val libraryReplayVisible = MutableStateFlow(true)
     /** How listening time totals are formatted across Library cards and Replay. */
@@ -1365,6 +1368,7 @@ object AppSettings {
         hideLyricsPreview.value = prefs.getBoolean(KEY_HIDE_LYRICS_PREVIEW, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
+        ytmAlgorithmEnabled.value = prefs.getBoolean(KEY_YTM_ALGORITHM_ENABLED, true)
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
@@ -1663,9 +1667,9 @@ object AppSettings {
             savedPodcastOrder.split("\u001F").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         }
         hiddenPodcastShelves.value = prefs.getStringSet(KEY_HIDDEN_PODCAST_SHELVES, null)?.toSet().orEmpty()
-        homeMelodyVisible.value = prefs.getBoolean(KEY_HOME_MELODY_VISIBLE, true) &&
+        homeMelodyVisible.value = prefs.getBoolean(KEY_HOME_MELODY_VISIBLE, false) &&
             HomeShelfSlot.MELODY !in resolvedHidden
-        homeReplayVisible.value = prefs.getBoolean(KEY_HOME_REPLAY_VISIBLE, true) &&
+        homeReplayVisible.value = prefs.getBoolean(KEY_HOME_REPLAY_VISIBLE, false) &&
             HomeShelfSlot.REPLAY !in resolvedHidden
         libraryReplayVisible.value = prefs.getBoolean(KEY_LIBRARY_REPLAY_VISIBLE, true)
         replayDurationFormat.value = prefs.getString(KEY_REPLAY_DURATION_FORMAT, null)
@@ -2506,6 +2510,11 @@ object AppSettings {
     fun setDontRepeatSuggestions(value: Boolean) {
         dontRepeatSuggestions.value = value
         prefs.edit().putBoolean(KEY_DONT_REPEAT_SUGGESTIONS, value).apply()
+    }
+
+    fun setYtmAlgorithmEnabled(value: Boolean) {
+        ytmAlgorithmEnabled.value = value
+        prefs.edit().putBoolean(KEY_YTM_ALGORITHM_ENABLED, value).apply()
     }
 
     fun setPreferMusicOnly(value: Boolean) {
@@ -4089,6 +4098,7 @@ object AppSettings {
     private const val KEY_HIDE_LYRICS_PREVIEW = "hide_lyrics_preview"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
+    private const val KEY_YTM_ALGORITHM_ENABLED = "ytm_algorithm_enabled"
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"

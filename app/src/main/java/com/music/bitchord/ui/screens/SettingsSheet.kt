@@ -140,6 +140,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -501,8 +502,8 @@ private fun SettingsHub(
                     SettingsSection.COVER -> "cover artwork animation fade 3d canvas spotify fullscreen"
                     SettingsSection.MINIPLAYER -> "miniplayer timeline animation og circle aurora wave silk pill progress"
                     SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber og wave aurora silk audio graph"
-                    SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe"
-                    SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats play along chord neural onnx model"
+                    SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
+                    SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats play along chord neural onnx model youtube music algorithm ytm radio suggestions"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
                     SettingsSection.AUDIO -> "audio quality streaming wifi cellular premium opus 256 774 crossfade smart fade automix dolby atmos spatial equalizer usb dac loudness normalization silence smooth pause play resume fade extra low volume quiet 85% hide ai music artificial slop filter"
                     SettingsSection.DOWNLOADS -> "downloads save custom location offline lyrics folder quality wifi"
@@ -845,15 +846,17 @@ private fun PlayTogetherQuickRow(
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.verticalGradient(listOf(Color(0xFF42C4FF), Color(0xFF1A8FE3))),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Groups,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -898,15 +901,17 @@ private fun SpotifyQuickCardSection(
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF1DB954).copy(alpha = 0.15f)),
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.verticalGradient(listOf(Color(0xFF2EE56B), Color(0xFF16A34A))),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(Res.drawable.spotify_logo),
                 contentDescription = null,
-                tint = Color(0xFF1DB954),
+                tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1008,15 +1013,17 @@ private fun OfflineModeQuickRow() {
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.verticalGradient(listOf(Color(0xFF838C99), Color(0xFF565E6A))),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.CloudOff,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1060,15 +1067,17 @@ private fun LiquidGlassQuickSection() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        Brush.verticalGradient(listOf(Color(0xFF4BE4FA), Color(0xFF00A7DF))),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.WaterDrop,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = Color.White,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -1154,17 +1163,18 @@ private fun CleanSettingItemRow(
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val badgeGradient = remember(item.section) { sectionBadgeGradient(item.section) }
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Brush.verticalGradient(badgeGradient)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = item.icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -1406,6 +1416,14 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             icon = Icons.Rounded.ViewAgenda,
             queryTarget = stringResource(R.string.show_replay_in_library),
             keywords = listOf("replay", "library", "show", "hide", "cards", "stats"),
+        ),
+        GlobalSettingItem(
+            title = stringResource(R.string.ytm_algorithm_title),
+            subtitle = stringResource(R.string.ytm_algorithm_desc),
+            section = SettingsSection.SHELVES,
+            icon = Icons.Rounded.AutoAwesome,
+            queryTarget = stringResource(R.string.ytm_algorithm_title),
+            keywords = listOf("youtube music", "algorithm", "ytm", "recommendations", "suggestions", "radio", "home"),
         ),
 
         // Playback (Player)
@@ -2021,8 +2039,30 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
     )
 }
 
+private fun sectionBadgeGradient(section: SettingsSection): List<Color> = when (section) {
+    SettingsSection.APPEARANCE -> listOf(Color(0xFF706BFF), Color(0xFF4E48E5))
+    SettingsSection.COVER -> listOf(Color(0xFF9F7BFF), Color(0xFF7648E5))
+    SettingsSection.MINIPLAYER -> listOf(Color(0xFF54C8FF), Color(0xFF2084EA))
+    SettingsSection.PLAYER_STYLE -> listOf(Color(0xFFFF7A59), Color(0xFFE0482A))
+    SettingsSection.SHELVES -> listOf(Color(0xFFFFB229), Color(0xFFE57C00))
+    SettingsSection.PLAYER -> listOf(Color(0xFFFF7052), Color(0xFFE23E28))
+    SettingsSection.LYRICS -> listOf(Color(0xFFC86BFA), Color(0xFF9638D6))
+    SettingsSection.AUDIO -> listOf(Color(0xFF39D968), Color(0xFF1EA346))
+    SettingsSection.DOWNLOADS -> listOf(Color(0xFF3CC2FF), Color(0xFF0A84FF))
+    SettingsSection.LOCAL_MUSIC -> listOf(Color(0xFFFF6E8D), Color(0xFFD93B5A))
+    SettingsSection.STORAGE -> listOf(Color(0xFF69D2FF), Color(0xFF279BD6))
+    SettingsSection.YOUR_DATA -> listOf(Color(0xFF6461F2), Color(0xFF3F3CC4))
+    SettingsSection.DRIVE_BACKUP,
+    SettingsSection.DRIVE_DEVICES -> listOf(Color(0xFF4DA6FF), Color(0xFF1F74E0))
+    SettingsSection.ADVANCED_PERFORMANCE -> listOf(Color(0xFFFF9F1C), Color(0xFFDF7200))
+    SettingsSection.LANGUAGE -> listOf(Color(0xFF2FA4FF), Color(0xFF0070E0))
+    SettingsSection.SUPPORT -> listOf(Color(0xFFFF5A7E), Color(0xFFE22450))
+    SettingsSection.INTEGRATIONS -> listOf(Color(0xFF56C1FF), Color(0xFF1E88E5))
+    SettingsSection.ABOUT -> listOf(Color(0xFF8E95A0), Color(0xFF606772))
+}
+
 /**
- * Modern, clean category row: circular icon badge + title + optional trailing value.
+ * Modern, clean category row: vivid rounded-square badge + title + optional trailing value.
  */
 @Composable
 private fun CleanCategoryRow(
@@ -2031,24 +2071,25 @@ private fun CleanCategoryRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val badgeGradient = remember(section) { sectionBadgeGradient(section) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Brush.verticalGradient(badgeGradient)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = section.icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }

@@ -2044,4 +2044,6 @@
     <string name="playlist_short">歌单</string>
     <string name="sleep_timer_custom">自定义</string>
     <string name="start_sleep_timer">开始计时</string>
+    <string name="ytm_algorithm_title">YouTube Music 算法</string>
+    <string name="ytm_algorithm_desc">使用官方 YouTube Music 首页栏目和待播电台推荐</string>
 </resources>

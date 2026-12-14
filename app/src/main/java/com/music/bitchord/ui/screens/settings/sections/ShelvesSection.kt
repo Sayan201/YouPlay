@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -217,6 +218,7 @@ fun ShelvesSection(
     val libraryReplayVisible by AppSettings.libraryReplayVisible.collectAsStateWithLifecycle()
     val replayDurationFormat by AppSettings.replayDurationFormat.collectAsStateWithLifecycle()
     val preferMusicOnly by AppSettings.preferMusicOnly.collectAsStateWithLifecycle()
+    val ytmAlgorithmEnabled by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     val showLivePreviews by AppSettings.showSettingsLivePreviews.collectAsStateWithLifecycle()
@@ -308,6 +310,12 @@ fun ShelvesSection(
             stringResource(R.string.left_swipe_action),
             "swipe", "gestures", "action",
     )
+    val showYtmAlgorithm = matchesSearch(
+        searchQuery,
+        stringResource(R.string.ytm_algorithm_title),
+        stringResource(R.string.ytm_algorithm_desc),
+        "youtube music", "algorithm", "ytm", "recommendations", "suggestions", "home",
+    )
     val showPreferMusicOnly = matchesSearch(
         searchQuery,
         stringResource(R.string.prefer_music_only),
@@ -339,7 +347,7 @@ fun ShelvesSection(
         stringResource(R.string.replay_time_format_hours_minutes),
         "replay", "library", "minutes", "hours", "time", "format", "duration", "cards",
     )
-    val hasPreferencesToggles = showPreferMusicOnly || showHideVideos || showSquareVideos || showLibraryReplayToggle || showReplayTimeFormat
+    val hasPreferencesToggles = showYtmAlgorithm || showPreferMusicOnly || showHideVideos || showSquareVideos || showLibraryReplayToggle || showReplayTimeFormat
 
     val previewItems = orderedIds
         .map { shelfDisplayMeta(id = it, hiddenSet = hiddenHomeShelves) }
@@ -483,7 +491,23 @@ fun ShelvesSection(
                         SettingsSectionDivider(title = stringResource(R.string.content_preferences_header))
                     }
                     var needsDivider = false
+                    if (showYtmAlgorithm) {
+                        needsDivider = true
+                        SettingsRow(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = stringResource(R.string.ytm_algorithm_title),
+                            subtitle = stringResource(R.string.ytm_algorithm_desc),
+                            trailing = {
+                                IosSwitch(
+                                    checked = ytmAlgorithmEnabled,
+                                    onCheckedChange = AppSettings::setYtmAlgorithmEnabled,
+                                )
+                            },
+                            onClick = { AppSettings.setYtmAlgorithmEnabled(!ytmAlgorithmEnabled) },
+                        )
+                    }
                     if (showPreferMusicOnly) {
+                        if (needsDivider) RowDivider()
                         needsDivider = true
                         SettingsRow(
                             icon = Icons.Rounded.MusicNote,

@@ -202,140 +202,147 @@ internal fun PortraitCredits(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        Row(
-            modifier = Modifier
-                .videoDockGlassPill(hazeState = playerHaze)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            if (signedIn && song.localUri == null) {
-                val liked = likeStatus == LikeStatus.LIKE
-                val heartTint by animateColorAsState(
-                    targetValue = if (liked) Color(0xFFFF2D55) else Color.White.copy(alpha = 0.85f),
-                    animationSpec = tween(durationMillis = 220),
-                    label = "portraitLikeTint",
-                )
-                val heartScale by animateFloatAsState(
-                    targetValue = if (liked) 1.06f else 1f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    label = "portraitLikeScale",
-                )
-                Box(
-                    modifier = Modifier
-                        .likeButtonTarget(likeBurstState)
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {
-                                val currentlyLiked = likeStatus == LikeStatus.LIKE
-                                haptics.play(if (currentlyLiked) Haptic.ToggleOff else Haptic.ToggleOn)
-                                likeBurstState.launchFromButton(currentlyLiked, onToggleLike)
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
-                        contentDescription = stringResource(
-                            if (liked) Res.string.remove_from_liked else Res.string.like,
-                        ),
-                        tint = heartTint,
-                        modifier = Modifier
-                            .size(19.dp)
-                            .graphicsLayer {
-                                scaleX = heartScale
-                                scaleY = heartScale
-                            },
+        val showLikeBtn = signedIn && song.localUri == null
+        val showShareLyrics = lyricsOpen && canShareLyrics && onShareLyrics != null
+        val showAddToPlaylist = onAddToPlaylist != null && (song.localUri == null || isModernOrVinyl)
+        val showSecondaryBtn = showShareLyrics || showAddToPlaylist
+        val showInlineMenu = !isWavePlay
+        if (showLikeBtn || showSecondaryBtn || showInlineMenu) {
+            Spacer(Modifier.width(10.dp))
+            Row(
+                modifier = Modifier
+                    .videoDockGlassPill(hazeState = playerHaze)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (showLikeBtn) {
+                    val liked = likeStatus == LikeStatus.LIKE
+                    val heartTint by animateColorAsState(
+                        targetValue = if (liked) Color(0xFFFF2D55) else Color.White.copy(alpha = 0.85f),
+                        animationSpec = tween(durationMillis = 220),
+                        label = "portraitLikeTint",
                     )
+                    val heartScale by animateFloatAsState(
+                        targetValue = if (liked) 1.06f else 1f,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                        label = "portraitLikeScale",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .likeButtonTarget(likeBurstState)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    val currentlyLiked = likeStatus == LikeStatus.LIKE
+                                    haptics.play(if (currentlyLiked) Haptic.ToggleOff else Haptic.ToggleOn)
+                                    likeBurstState.launchFromButton(currentlyLiked, onToggleLike)
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
+                            contentDescription = stringResource(
+                                if (liked) Res.string.remove_from_liked else Res.string.like,
+                            ),
+                            tint = heartTint,
+                            modifier = Modifier
+                                .size(19.dp)
+                                .graphicsLayer {
+                                    scaleX = heartScale
+                                    scaleY = heartScale
+                                },
+                        )
+                    }
                 }
-            }
-            val showShareLyrics = lyricsOpen && canShareLyrics && onShareLyrics != null
-            val showAddToPlaylist = onAddToPlaylist != null && (song.localUri == null || isModernOrVinyl)
-            if (showShareLyrics || showAddToPlaylist) {
-                AnimatedContent(
-                    targetState = showShareLyrics,
-                    transitionSpec = {
-                        if (reduceAnimation) {
-                            fadeIn(snap()) togetherWith fadeOut(snap())
-                        } else {
-                            (fadeIn(tween(180)) + scaleIn(initialScale = 0.84f, animationSpec = tween(180)))
-                                .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.84f, animationSpec = tween(140)))
-                        }
-                    },
-                    label = "portraitMiddlePillAction",
-                ) { shareLyricsActive ->
-                    if (shareLyricsActive) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = {
-                                        haptics.play(Haptic.Select)
-                                        onShareLyrics?.invoke()
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.IosShare,
-                                contentDescription = stringResource(Res.string.share_lyrics),
-                                tint = Color.White.copy(alpha = 0.90f),
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    } else if (showAddToPlaylist) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = {
-                                        haptics.play(Haptic.Tap)
-                                        onAddToPlaylist?.invoke()
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = BitChordIcons.PlaylistAdd,
-                                contentDescription = stringResource(Res.string.add_to_playlist),
-                                tint = Color.White.copy(alpha = 0.85f),
-                                modifier = Modifier.size(21.dp),
-                            )
+                if (showSecondaryBtn) {
+                    AnimatedContent(
+                        targetState = showShareLyrics,
+                        transitionSpec = {
+                            if (reduceAnimation) {
+                                fadeIn(snap()) togetherWith fadeOut(snap())
+                            } else {
+                                (fadeIn(tween(180)) + scaleIn(initialScale = 0.84f, animationSpec = tween(180)))
+                                    .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.84f, animationSpec = tween(140)))
+                            }
+                        },
+                        label = "portraitMiddlePillAction",
+                    ) { shareLyricsActive ->
+                        if (shareLyricsActive) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = {
+                                            haptics.play(Haptic.Select)
+                                            onShareLyrics?.invoke()
+                                        },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.IosShare,
+                                    contentDescription = stringResource(Res.string.share_lyrics),
+                                    tint = Color.White.copy(alpha = 0.90f),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        } else if (showAddToPlaylist) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = {
+                                            haptics.play(Haptic.Tap)
+                                            onAddToPlaylist?.invoke()
+                                        },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = BitChordIcons.PlaylistAdd,
+                                    contentDescription = stringResource(Res.string.add_to_playlist),
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
                         }
                     }
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .menuAnchor()
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            haptics.play(Haptic.Tap)
-                            onOpenMenu()
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
-                    contentDescription = stringResource(Res.string.more),
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(20.dp),
-                )
+                if (showInlineMenu) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .menuAnchor()
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    haptics.play(Haptic.Tap)
+                                    onOpenMenu()
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
+                            contentDescription = stringResource(Res.string.more),
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
         }
     }

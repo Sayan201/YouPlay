@@ -2042,4 +2042,6 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="playlist_short">Playlist</string>
     <string name="sleep_timer_custom">Kustom</string>
     <string name="start_sleep_timer">Mulai timer</string>
+    <string name="ytm_algorithm_title">Algoritma YouTube Music</string>
+    <string name="ytm_algorithm_desc">Gunakan beranda dan saran radio resmi YouTube Music</string>
 </resources>

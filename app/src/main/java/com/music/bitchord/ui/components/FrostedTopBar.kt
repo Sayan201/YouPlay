@@ -666,9 +666,9 @@ private fun HomeMorphingBrandLockup(
             }
         }
 
-        // Morphing ChordPlay wordmark: stacked beneath icon at rest, tucked beside icon when scrolled
+        // Morphing app wordmark: stacked beneath icon at rest, tucked beside icon when scrolled
         Text(
-            text = "ChordPlay",
+            text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontSize = expandedFontSize,
                 lineHeight = 30.sp,

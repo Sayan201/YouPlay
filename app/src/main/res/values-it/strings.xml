@@ -2004,4 +2004,6 @@ Abilitando questa opzione accetti questi termini.</string>
     <string name="playlist_short">Playlist</string>
     <string name="sleep_timer_custom">Personalizzato</string>
     <string name="start_sleep_timer">Avvia timer</string>
+    <string name="ytm_algorithm_title">Algoritmo YouTube Music</string>
+    <string name="ytm_algorithm_desc">Usa la home ufficiale e i suggerimenti radio di YouTube Music</string>
 </resources>

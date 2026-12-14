@@ -2022,4 +2022,6 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="playlist_short">Liste</string>
     <string name="sleep_timer_custom">Özel</string>
     <string name="start_sleep_timer">Zamanlayıcıyı başlat</string>
+    <string name="ytm_algorithm_title">YouTube Music algoritması</string>
+    <string name="ytm_algorithm_desc">Resmi YouTube Music ana sayfa ve radyo önerilerini kullan</string>
 </resources>

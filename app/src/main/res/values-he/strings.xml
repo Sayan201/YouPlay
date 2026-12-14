@@ -2069,4 +2069,6 @@
     <string name="playlist_short">רשימה</string>
     <string name="sleep_timer_custom">מותאם אישית</string>
     <string name="start_sleep_timer">הפעל טיימר</string>
+    <string name="ytm_algorithm_title">אלגוריתם YouTube Music</string>
+    <string name="ytm_algorithm_desc">השתמש בהצעות הרדיו ובמדפי הבית הרשמיים של YouTube Music</string>
 </resources>

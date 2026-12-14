@@ -1962,4 +1962,6 @@
     <string name="csv_import_ytm_requires_signin">Sign in to YouTube Music to create a cloud playlist.</string>
     <string name="csv_import_no_songs">No valid songs were found in this CSV file.</string>
     <string name="csv_import_failed">Couldn\'t import the CSV: %1$s</string>
+    <string name="ytm_algorithm_title">YouTube Music algorithm</string>
+    <string name="ytm_algorithm_desc">Use official YouTube Music home shelves and Up Next radio suggestions</string>
 </resources>

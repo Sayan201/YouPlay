@@ -768,6 +768,13 @@ object InnertubeParser {
         return collectRenderers(root, "nextContinuationData").firstOrNull().s("continuation")
     }
 
+    /** Continuation token for a `next` watch/radio queue response. */
+    fun parseWatchContinuation(root: JsonElement): String? {
+        collectRenderers(root, "nextRadioContinuationData").firstOrNull().s("continuation")
+            ?.let { return it }
+        return collectRenderers(root, "nextContinuationData").firstOrNull().s("continuation")
+    }
+
     // ---- Renderers ----------------------------------------------------------
 
     /**

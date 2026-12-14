@@ -2348,6 +2348,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             AppSettings.hiddenHomeShelves.drop(1).collect { publishHome() }
         }
         viewModelScope.launch {
+            AppSettings.ytmAlgorithmEnabled.drop(1).collect { loadHome() }
+        }
+        viewModelScope.launch {
             com.music.bitchord.data.aimusic.AiMusicFilter.changes.drop(1).collectLatest {
                 delay(1_000)
                 publishHome()
@@ -2846,6 +2849,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadHome() {
         val identity = listenerKey()
         val generation = homeLoadGeneration.incrementAndGet()
+        val ytmAlgo = AppSettings.ytmAlgorithmEnabled.value
         _homeRaw.value = emptyList()
         _homeShelfTitles.value = emptyList()
         _home.value = UiState.Loading
@@ -2853,32 +2857,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeSeenTitles.clear()
         mergedHomeLiveIds.clear()
         _homeLoadingMore.value = false
-        _homeRecentlyPlayedLoading.value = _signedIn.value
-        // The core feed plus one browse per supplement. Recently played is left
-        // out: it has its own skeleton at the head of the page rather than the
-        // one at the tail.
-        _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
+        _homeRecentlyPlayedLoading.value = if (ytmAlgo) false else _signedIn.value
+        // The core feed plus one browse per supplement (or just core FEmusic_home in pure YTM mode).
+        _homePendingShelves.value = if (ytmAlgo) 1 else (1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size)
         viewModelScope.launch {
             launch {
                 try {
-                    YtMusicRepository.home()
+                    YtMusicRepository.home(applyAiFilter = !ytmAlgo)
                         .onSuccess { feed ->
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homeContinuation = feed.continuation
-                            val topPicksItems = feed.shelves.flatMap { it.items }
-                                .distinctBy { it.videoId ?: it.browseId ?: it.title }
-                                .take(6)
-                            val synthesizedTopPicks = if (topPicksItems.isNotEmpty()) {
-                                HomeShelf(
-                                    title = "Top Picks for You",
-                                    subtitle = "",
-                                    items = topPicksItems,
-                                )
-                            } else null
-                            val shelvesToPublish = if (synthesizedTopPicks != null) {
-                                listOf(synthesizedTopPicks) + feed.shelves
-                            } else {
+                            val shelvesToPublish = if (ytmAlgo) {
                                 feed.shelves
+                            } else {
+                                val topPicksItems = feed.shelves.flatMap { it.items }
+                                    .distinctBy { it.videoId ?: it.browseId ?: it.title }
+                                    .take(6)
+                                val synthesizedTopPicks = if (topPicksItems.isNotEmpty()) {
+                                    HomeShelf(
+                                        title = "Top Picks for You",
+                                        subtitle = "",
+                                        items = topPicksItems,
+                                    )
+                                } else null
+                                if (synthesizedTopPicks != null) {
+                                    listOf(synthesizedTopPicks) + feed.shelves
+                                } else {
+                                    feed.shelves
+                                }
                             }
                             publishHomeShelves(shelvesToPublish)
                             prefetchPrioritizedHomeShelves(identity, generation)
@@ -2893,41 +2899,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     homeShelfRequestSettled(identity, generation)
                 }
             }
-            launch {
-                YtMusicRepository.homeQuickPicksShelf()
-                    .onSuccess { shelf ->
-                        if (isCurrentHomeLoad(identity, generation)) {
-                            _homeRecentlyPlayedLoading.value = false
-                            shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
+            if (!ytmAlgo) {
+                launch {
+                    YtMusicRepository.homeQuickPicksShelf()
+                        .onSuccess { shelf ->
+                            if (isCurrentHomeLoad(identity, generation)) {
+                                _homeRecentlyPlayedLoading.value = false
+                                shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
+                            }
+                        }
+                        .onFailure {
+                            if (isCurrentHomeLoad(identity, generation)) _homeRecentlyPlayedLoading.value = false
+                        }
+                }
+                // Defer secondary shelves slightly (400ms) so core home and quick picks load
+                // instantly and render the first frame without CPU or network contention.
+                launch {
+                    delay(400)
+                    if (!isCurrentHomeLoad(identity, generation)) return@launch
+                    launch {
+                        YtMusicRepository.homeRemixesShelf().onSuccess { shelf ->
+                            if (isCurrentHomeLoad(identity, generation)) shelf?.let { publishHomeShelves(listOf(it)) }
                         }
                     }
-                    .onFailure {
-                        if (isCurrentHomeLoad(identity, generation)) _homeRecentlyPlayedLoading.value = false
-                    }
-            }
-            // Defer secondary shelves slightly (400ms) so core home and quick picks load
-            // instantly and render the first frame without CPU or network contention.
-            launch {
-                delay(400)
-                if (!isCurrentHomeLoad(identity, generation)) return@launch
-                launch {
-                    YtMusicRepository.homeRemixesShelf().onSuccess { shelf ->
-                        if (isCurrentHomeLoad(identity, generation)) shelf?.let { publishHomeShelves(listOf(it)) }
-                    }
-                }
-                launch {
-                    YtMusicRepository.homeMusicVideosShelf().onSuccess { shelf ->
-                        if (isCurrentHomeLoad(identity, generation)) shelf?.let { publishHomeShelves(listOf(it)) }
-                    }
-                }
-                YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.forEach { browseId ->
                     launch {
-                        try {
-                            YtMusicRepository.homeSupplement(browseId).onSuccess { shelves ->
-                                if (isCurrentHomeLoad(identity, generation)) publishHomeShelves(shelves)
+                        YtMusicRepository.homeMusicVideosShelf().onSuccess { shelf ->
+                            if (isCurrentHomeLoad(identity, generation)) shelf?.let { publishHomeShelves(listOf(it)) }
+                        }
+                    }
+                    YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.forEach { browseId ->
+                        launch {
+                            try {
+                                YtMusicRepository.homeSupplement(browseId).onSuccess { shelves ->
+                                    if (isCurrentHomeLoad(identity, generation)) publishHomeShelves(shelves)
+                                }
+                            } finally {
+                                homeShelfRequestSettled(identity, generation)
                             }
-                        } finally {
-                            homeShelfRequestSettled(identity, generation)
                         }
                     }
                 }
@@ -2950,9 +2958,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun publishHome() {
         val raw = _homeRaw.value
         if (raw.isEmpty() && _home.value !is UiState.Success) return
+        val ytmAlgo = AppSettings.ytmAlgorithmEnabled.value
         val order = AppSettings.homeShelfOrder.value
         val hidden = AppSettings.hiddenHomeShelves.value
-        val ordered = orderRawHomeShelves(raw, order)
+        val ordered = if (ytmAlgo && order.isEmpty()) raw else orderRawHomeShelves(raw, order)
         _homeShelfTitles.value = orderHomeShelfIds(
             rawShelfTitles = raw.map { it.title },
             savedOrder = order,
@@ -2961,10 +2970,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             includeReplay = false,
             includeFindYourMood = false,
         )
+        val filtered = ordered.filterNot { it.title in hidden }.let { list ->
+            if (ytmAlgo) list else com.music.bitchord.data.aimusic.AiMusicFilter.shelves(list)
+        }
         _home.value = UiState.Success(
-            com.music.bitchord.data.aimusic.AiMusicFilter.shelves(
-                ordered.filterNot { it.title in hidden },
-            ).mapNotNull { shelf ->
+            filtered.mapNotNull { shelf ->
                 val music = shelf.items.filterNot { it.isPodcastTile() }
                 if (music.isEmpty()) null else shelf.copy(items = music)
             },
@@ -3015,29 +3025,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Refreshes the core feed without blanking the current Play page first. */
     private suspend fun refreshHome(identity: String?) = coroutineScope {
-        val quickPicks = async { YtMusicRepository.homeQuickPicksShelf() }
-        val remixes = async { YtMusicRepository.homeRemixesShelf().getOrNull() }
-        val videos = async { YtMusicRepository.homeMusicVideosShelf().getOrNull() }
-        val supplements = async {
-            YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.flatMap { browseId ->
-                YtMusicRepository.homeSupplement(browseId).getOrDefault(emptyList())
+        val ytmAlgo = AppSettings.ytmAlgorithmEnabled.value
+        val quickPicks = if (ytmAlgo) null else async { YtMusicRepository.homeQuickPicksShelf() }
+        val remixes = if (ytmAlgo) null else async { YtMusicRepository.homeRemixesShelf().getOrNull() }
+        val videos = if (ytmAlgo) null else async { YtMusicRepository.homeMusicVideosShelf().getOrNull() }
+        val supplements = if (ytmAlgo) {
+            null
+        } else {
+            async {
+                YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.flatMap { browseId ->
+                    YtMusicRepository.homeSupplement(browseId).getOrDefault(emptyList())
+                }
             }
         }
-        YtMusicRepository.home().onSuccess { feed ->
+        YtMusicRepository.home(applyAiFilter = !ytmAlgo).onSuccess { feed ->
             if (identity != listenerKey()) return@onSuccess
             homeContinuation = feed.continuation
             homeSeenTitles.clear()
-            val topPicksItems = feed.shelves.flatMap { it.items }
-                .distinctBy { it.videoId ?: it.browseId ?: it.title }
-                .take(6)
-            val synthesizedTopPicks = if (topPicksItems.isNotEmpty()) {
-                HomeShelf(
-                    title = "Top Picks for You",
-                    subtitle = "",
-                    items = topPicksItems,
-                )
-            } else null
-            val baseShelves = (listOfNotNull(synthesizedTopPicks) + feed.shelves + listOfNotNull(remixes.await(), videos.await()) + supplements.await())
+            val baseShelves = if (ytmAlgo) {
+                feed.shelves
+            } else {
+                val topPicksItems = feed.shelves.flatMap { it.items }
+                    .distinctBy { it.videoId ?: it.browseId ?: it.title }
+                    .take(6)
+                val synthesizedTopPicks = if (topPicksItems.isNotEmpty()) {
+                    HomeShelf(
+                        title = "Top Picks for You",
+                        subtitle = "",
+                        items = topPicksItems,
+                    )
+                } else null
+                listOfNotNull(synthesizedTopPicks) + feed.shelves +
+                    listOfNotNull(remixes?.await(), videos?.await()) +
+                    supplements?.await().orEmpty()
+            }
             val shelves = baseShelves.withoutRepeatsOf(emptyList())
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
             if (shelves.isNotEmpty()) {
@@ -3048,7 +3069,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 refreshMixesDial()
             }
         }
-        quickPicks.await().onSuccess { shelf ->
+        quickPicks?.await()?.onSuccess { shelf ->
             if (identity == listenerKey()) shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
         }
     }
@@ -3082,7 +3103,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     isCurrentHomeLoad(identity, generation)
                 ) {
                     val token = homeContinuation ?: break
-                    val result = YtMusicRepository.moreHome(token)
+                    val result = YtMusicRepository.moreHome(token, applyAiFilter = !AppSettings.ytmAlgorithmEnabled.value)
                     val feed = result.getOrNull() ?: break
                     if (!isCurrentHomeLoad(identity, generation)) break
                     val existing = _homeRaw.value
@@ -3117,7 +3138,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homeLoadingMore.value = true
         viewModelScope.launch {
             try {
-                YtMusicRepository.moreHome(token).onSuccess { feed ->
+                YtMusicRepository.moreHome(token, applyAiFilter = !AppSettings.ytmAlgorithmEnabled.value).onSuccess { feed ->
                     if (identity == listenerKey()) {
                         val existing = _homeRaw.value
                         val added = feed.shelves.withoutRepeatsOf(existing)

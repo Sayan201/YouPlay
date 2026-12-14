@@ -46,7 +46,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,11 +81,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.ic_logo
+import com.music.bitchord.sharedui.resources.more
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.menuFrost
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 internal val PLAYER_GUTTER = 30.dp
@@ -198,6 +203,8 @@ internal fun NowPlayingTopBar(
     palette: MeshPalette,
     reduceAnimation: Boolean = false,
     onToggleAnimatedCanvas: () -> Unit,
+    onOpenMenu: () -> Unit = {},
+    showRevertCue: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -286,15 +293,31 @@ internal fun NowPlayingTopBar(
                     } else {
                         Spacer(modifier = Modifier.weight(1f))
                     }
-                    ChordPlayCanvasToggleButton(
-                        animatedCanvas = animatedCanvas,
-                        isTopBright = isTopBright,
-                        topBarGlyphTint = topBarGlyphTint,
-                        palette = palette,
-                        reduceAnimation = reduceAnimation,
+                    val menuInteraction = remember { MutableInteractionSource() }
+                    val menuPressed by menuInteraction.collectIsPressedAsState()
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(38.dp)
+                            .menuAnchor()
+                            .playerTopBarGlassButton(
+                                isTopBright = isTopBright,
+                                accentColor = topAccents.primary,
+                                pressed = menuPressed,
+                            )
+                            .clickable(
+                                interactionSource = menuInteraction,
+                                indication = null,
+                                onClick = onOpenMenu,
+                            ),
                         contentAlignment = Alignment.Center,
-                        onToggle = onToggleAnimatedCanvas,
-                    )
+                    ) {
+                        Icon(
+                            imageVector = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
+                            contentDescription = stringResource(Res.string.more),
+                            tint = topBarGlyphTint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
         } else if (!hideSongStatus) {
