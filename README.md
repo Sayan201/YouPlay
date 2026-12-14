@@ -1,10 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/youplay-banner-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/youplay-banner-light.png" />
-  <img src="assets/youplay-banner-dark.png" alt="YouPlay" width="460" />
-</picture>
+<img src="assets/banner.png" alt="YouPlay" width="520" />
 
 # YouPlay
 
