@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/youplay-banner.jpg" alt="YouPlay Banner" width="520" />
+<img src="assets/youplay-icon.png" alt="YouPlay Logo" width="160" />
 
 # YouPlay
 
