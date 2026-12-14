@@ -2046,4 +2046,6 @@
     <string name="player_card_song_info">ข้อมูลเพลง</string>
     <string name="player_card_artist">เกี่ยวกับศิลปิน</string>
     <string name="playlist_short">เพลย์ลิสต์</string>
+    <string name="sleep_timer_custom">กำหนดเอง</string>
+    <string name="start_sleep_timer">เริ่มตัวจับเวลา</string>
 </resources>

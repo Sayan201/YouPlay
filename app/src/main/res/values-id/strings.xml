@@ -2040,4 +2040,6 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="player_card_song_info">Info Lagu</string>
     <string name="player_card_artist">Tentang Artis</string>
     <string name="playlist_short">Playlist</string>
+    <string name="sleep_timer_custom">Kustom</string>
+    <string name="start_sleep_timer">Mulai timer</string>
 </resources>

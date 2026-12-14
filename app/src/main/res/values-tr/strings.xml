@@ -2020,4 +2020,6 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="player_card_song_info">Şarkı Bilgisi</string>
     <string name="player_card_artist">Sanatçı Hakkında</string>
     <string name="playlist_short">Liste</string>
+    <string name="sleep_timer_custom">Özel</string>
+    <string name="start_sleep_timer">Zamanlayıcıyı başlat</string>
 </resources>

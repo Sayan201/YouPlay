@@ -2146,4 +2146,6 @@
     <string name="player_card_song_info">Informacje o utworze</string>
     <string name="player_card_artist">O artyście</string>
     <string name="playlist_short">Playlista</string>
+    <string name="sleep_timer_custom">Własny</string>
+    <string name="start_sleep_timer">Uruchom minutnik</string>
 </resources>

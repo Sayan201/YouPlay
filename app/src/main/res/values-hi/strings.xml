@@ -2107,4 +2107,6 @@
     <string name="player_card_song_info">गाने की जानकारी</string>
     <string name="player_card_artist">कलाकार के बारे में</string>
     <string name="playlist_short">प्लेलिस्ट</string>
+    <string name="sleep_timer_custom">कस्टम</string>
+    <string name="start_sleep_timer">टाइमर शुरू करें</string>
 </resources>

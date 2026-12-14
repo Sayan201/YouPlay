@@ -2064,4 +2064,6 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="player_card_song_info">Infos du titre</string>
     <string name="player_card_artist">À propos de l\'artiste</string>
     <string name="playlist_short">Playlist</string>
+    <string name="sleep_timer_custom">Personnalisé</string>
+    <string name="start_sleep_timer">Démarrer le minuteur</string>
 </resources>

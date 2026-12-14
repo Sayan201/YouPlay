@@ -2041,4 +2041,6 @@
     <string name="player_card_song_info">曲情報</string>
     <string name="player_card_artist">アーティストについて</string>
     <string name="playlist_short">プレイリスト</string>
+    <string name="sleep_timer_custom">カスタム</string>
+    <string name="start_sleep_timer">タイマーを開始</string>
 </resources>

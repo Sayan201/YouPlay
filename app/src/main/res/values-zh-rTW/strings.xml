@@ -2042,4 +2042,6 @@
     <string name="player_card_song_info">歌曲資訊</string>
     <string name="player_card_artist">關於藝人</string>
     <string name="playlist_short">播放清單</string>
+    <string name="sleep_timer_custom">自訂</string>
+    <string name="start_sleep_timer">開始計時</string>
 </resources>

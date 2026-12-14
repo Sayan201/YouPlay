@@ -2095,4 +2095,6 @@
     <string name="player_card_song_info">О треке</string>
     <string name="player_card_artist">Об исполнителе</string>
     <string name="playlist_short">Плейлист</string>
+    <string name="sleep_timer_custom">Своё время</string>
+    <string name="start_sleep_timer">Запустить таймер</string>
 </resources>
