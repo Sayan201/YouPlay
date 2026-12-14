@@ -132,11 +132,11 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.dev.chordplay"
-            resValue("string", "app_name", "YouPlay")
+            resValue("string", "app_name", "ChordPlay")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "YouPlay")
+            resValue("string", "app_name", "ChordPlay")
         }
     }
 
