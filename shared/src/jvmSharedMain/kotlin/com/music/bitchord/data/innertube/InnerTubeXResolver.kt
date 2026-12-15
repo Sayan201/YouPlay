@@ -21,25 +21,37 @@ import com.metrolist.innertubex.cipher.YouTubeCipherService
 import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
+import com.metrolist.innertubex.extraction.PlayerConfig
 import com.metrolist.innertubex.extraction.PoTokenResult
+import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.TokenProviderCapabilities
+import com.metrolist.innertubex.extraction.YtConfigParser
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
 import com.metrolist.innertubex.sabr.SabrVideoStream
 import kotlinx.coroutines.flow.Flow
 
-import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
+import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.YouTubeLocale
+import com.metrolist.innertubex.models.response.PlayerResponse
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -52,8 +64,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
 /** YouTube stream extraction through InnerTubeX's live-benchmarked client catalog and cipher tiers. */
@@ -124,9 +138,7 @@ object InnerTubeXResolver {
             delay(delayMs)
             val start = MonotonicClock.nowMs()
             runCatching {
-                innerTube.cookie = Innertube.cookie
-                innerTube.visitorData = Innertube.ensureVisitorData()
-                innerTube.locale = YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage)
+                syncInnerTubeSession()
                 extractor.prewarm()
             }.onFailure { if (it is CancellationException) throw it }
                 .onFailure { TrackLog.w(TAG, "InnerTubeX warm-up failed: ${it.message}") }
@@ -170,10 +182,12 @@ object InnerTubeXResolver {
         }
     }
 
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
+
     private val http = HttpClient(OkHttp) {
         engine { preconfigured = Http.client }
         install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true })
+            json(json)
         }
         install(HttpTimeout) {
             requestTimeoutMillis = 30_000
@@ -211,13 +225,112 @@ object InnerTubeXResolver {
     private val innerTube = InnerTube(http, logger = logger)
     private val remoteStore = RemotePlayerConfigStore(http, repository, logger)
     private val cipherService = YouTubeCipherService(http, remoteStore, logger)
+    private val baseConfigParser = YtConfigParserImpl(http, innerTube, remoteStore, logger, cipherService)
+
+    private val stsByPlayerUrl = ConcurrentHashMap<String, Int>()
+    private val recentPlayerConfigs = ConcurrentHashMap<Boolean, CachedFallbackConfig>()
+
+    @Volatile
+    private var latestKnownSts: Int? = null
+
+    private class CachedFallbackConfig(
+        val cookieSnapshot: String?,
+        val config: PlayerConfig,
+        val fetchedAtMs: Long,
+    )
+
+    /**
+     * Wraps [YtConfigParserImpl] so YouTube's newer 8-digit `signatureTimestamp` /
+     * `STS` values (e.g. `20796001`) are still recovered when the upstream 5-digit
+     * scanner returns `null`.
+     */
+    private val configParser = object : YtConfigParser {
+        override suspend fun fetchConfig(videoId: String, useLoginCookies: Boolean): PlayerConfig {
+            val cookieSnapshot = Innertube.cookie.takeIf { useLoginCookies }
+            val resolved = ensureSignatureTimestamp(baseConfigParser.fetchConfig(videoId, useLoginCookies))
+            rememberFallbackConfig(useLoginCookies, cookieSnapshot, resolved)
+            return resolved
+        }
+
+        override suspend fun fetchEmbeddedConfig(videoId: String, useLoginCookies: Boolean): PlayerConfig =
+            ensureSignatureTimestamp(baseConfigParser.fetchEmbeddedConfig(videoId, useLoginCookies))
+    }
+
     private val extractor = InnerTubeExtractor(
-        configParser = YtConfigParserImpl(http, innerTube, remoteStore, logger),
+        configParser = configParser,
         cipherService = cipherService,
         innerTube = innerTube,
         tokenProvider = tokenProvider,
         logger = logger,
     )
+
+    fun cachedSignatureTimestamp(): Int? = latestKnownSts
+
+    private suspend fun syncInnerTubeSession(): Innertube.StreamSessionSnapshot {
+        val session = Innertube.ensureStreamSession()
+        innerTube.locale = YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage)
+        innerTube.replaceSession(
+            cookie = session.cookie,
+            visitorData = session.visitorData,
+            dataSyncId = session.dataSyncId,
+            authUser = session.authUser,
+            useLoginForBrowse = session.cookie != null,
+            delegatedSessionId = session.delegatedSessionId,
+        )
+        return session
+    }
+
+    private fun rememberFallbackConfig(useLoginCookies: Boolean, cookieSnapshot: String?, config: PlayerConfig) {
+        if (config.playerUrl.isBlank()) return
+        recentPlayerConfigs[useLoginCookies] = CachedFallbackConfig(cookieSnapshot, config, MonotonicClock.nowMs())
+    }
+
+    private suspend fun fallbackPlayerConfig(videoId: String, useLoginCookies: Boolean): PlayerConfig {
+        val cookieSnapshot = Innertube.cookie.takeIf { useLoginCookies }
+        val cached = recentPlayerConfigs[useLoginCookies]
+        if (cached != null &&
+            cached.cookieSnapshot == cookieSnapshot &&
+            cached.config.signatureTimestamp != null &&
+            MonotonicClock.nowMs() - cached.fetchedAtMs < FALLBACK_CONFIG_TTL_MS
+        ) {
+            return cached.config
+        }
+        return configParser.fetchConfig(videoId, useLoginCookies)
+    }
+
+    private suspend fun ensureSignatureTimestamp(config: PlayerConfig): PlayerConfig {
+        config.signatureTimestamp?.let { sts ->
+            latestKnownSts = sts
+            if (config.playerUrl.isNotBlank()) stsByPlayerUrl[config.playerUrl] = sts
+            return config
+        }
+        val playerUrl = config.playerUrl.takeIf { isApprovedYouTubePlayerUrl(it) } ?: return config
+        val recovered = stsByPlayerUrl[playerUrl] ?: fetchSignatureTimestampFromPlayerJs(playerUrl)?.also { sts ->
+            stsByPlayerUrl[playerUrl] = sts
+            TrackLog.d(TAG, "InnerTubeX recovered 5..9 digit STS=$sts from player JS")
+        }
+        if (recovered != null) {
+            latestKnownSts = recovered
+            return config.copy(signatureTimestamp = recovered)
+        }
+        return config
+    }
+
+    private suspend fun fetchSignatureTimestampFromPlayerJs(playerUrl: String): Int? =
+        withTimeoutOrNull(PLAYER_STS_FETCH_TIMEOUT_MS) {
+            runCatching {
+                val response = http.get(playerUrl) {
+                    header(HttpHeaders.UserAgent, YouTubeClient.USER_AGENT_WEB)
+                    timeout {
+                        requestTimeoutMillis = PLAYER_STS_FETCH_TIMEOUT_MS
+                        connectTimeoutMillis = PLAYER_STS_FETCH_TIMEOUT_MS
+                        socketTimeoutMillis = PLAYER_STS_FETCH_TIMEOUT_MS
+                    }
+                }
+                if (!response.status.isSuccess()) return@runCatching null
+                parseSignatureTimestamp(response.bodyAsText())
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -251,31 +364,55 @@ object InnerTubeXResolver {
         isLive: Boolean = false,
         premium: Boolean = false,
     ): Extracted? {
-        innerTube.cookie = Innertube.cookie
-        innerTube.visitorData = Innertube.ensureVisitorData()
-        innerTube.locale = YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage)
+        val session = syncInnerTubeSession()
         val initialAllowHls = allowHls || isLive
         val premiumOpus = premium && !requireM4a && !isLive && maxKbps >= PREMIUM_OPUS_KBPS
-        var stream = extractor.extract(
-            videoId = videoId,
-            hints = ContentHints(
-                isLive = true.takeIf { isLive },
+        val excludedNow = excludedFor(videoId) + skipClients
+        var resolveFailure: StreamResolveException? = null
+        var stream = try {
+            extractor.extract(
+                videoId = videoId,
+                hints = ContentHints(
+                    isLive = true.takeIf { isLive },
+                )
+                    .withPremium(premiumOpus)
+                    .withStreamCapabilities(
+                        allowHls = initialAllowHls,
+                        allowSabr = false,
+                        allowBoundedRange = true,
+                    ),
+                excludedClients = excludedNow,
+                audioQuality = when {
+                    requireM4a -> AudioQuality.MP4
+                    maxKbps <= LOW_KBPS -> AudioQuality.LOW
+                    premiumOpus -> AudioQuality.HIGH
+                    else -> AudioQuality.AUTO
+                },
+                clientPlaybackNonce = generateClientPlaybackNonce(),
             )
-                .withPremium(premiumOpus)
-                .withStreamCapabilities(
-                    allowHls = initialAllowHls,
-                    allowSabr = false,
-                    allowBoundedRange = true,
-                ),
-            excludedClients = excludedFor(videoId) + skipClients,
-            audioQuality = when {
-                requireM4a -> AudioQuality.MP4
-                maxKbps <= LOW_KBPS -> AudioQuality.LOW
-                premiumOpus -> AudioQuality.HIGH
-                else -> AudioQuality.AUTO
-            },
-            clientPlaybackNonce = generateClientPlaybackNonce(),
-        ) ?: return null
+        } catch (e: StreamResolveException) {
+            resolveFailure = e
+            val summary = e.diagnostics?.attempts?.joinToString(", ") {
+                "${it.profileId ?: it.clientName}=${it.outcome}"
+            }.orEmpty()
+            if (summary.isNotEmpty()) {
+                TrackLog.w(TAG, "InnerTubeX diagnostics for $videoId (${e.reason}): $summary", about = videoId)
+            }
+            null
+        } ?: run {
+            if (!isLive) {
+                extractWithTokenizedFallback(
+                    videoId = videoId,
+                    maxKbps = maxKbps,
+                    excluded = excludedNow,
+                    requireM4a = requireM4a,
+                    premiumOpus = premiumOpus,
+                    session = session,
+                )?.let { return it }
+            }
+            resolveFailure?.let { throw it }
+            return null
+        }
 
         var detectedLive = isLive || stream.mediaMetadata?.isLive == true || StreamResolver.isLiveUrl(stream.audioUrl)
         val initialIsHls = StreamResolver.isHlsManifestUrl(stream.audioUrl) ||
@@ -397,6 +534,152 @@ object InnerTubeXResolver {
      *   [AGE_RESTRICTED][com.metrolist.innertubex.extraction.StreamResolveException.Reason.AGE_RESTRICTED]
      *   when every client asked was turned away by the age gate.
      */
+    /**
+     * Retries signed-in / BotGuard-attested web & TV clients with an explicit
+     * `serviceIntegrityDimensions.poToken` when [InnerTubeExtractor] leaves
+     * `poToken=false` on non-upload/non-age-restricted rejections (or skips TVHTML5).
+     */
+    private suspend fun extractWithTokenizedFallback(
+        videoId: String,
+        maxKbps: Int,
+        excluded: Set<String>,
+        requireM4a: Boolean,
+        premiumOpus: Boolean,
+        session: Innertube.StreamSessionSnapshot,
+    ): Extracted? {
+        val webRemixClient = session.webRemixVersion
+            ?.takeIf { it.isNotBlank() }
+            ?.let { YouTubeClient.WEB_REMIX.copy(clientVersion = it) }
+            ?: YouTubeClient.WEB_REMIX
+        val candidates = buildList {
+            add("WEB_REMIX__TOKENIZED" to webRemixClient)
+            add("TVHTML5__TOKENIZED" to YouTubeClient.TVHTML5)
+            if (!session.cookie.isNullOrBlank()) {
+                add("WEB_CREATOR__TOKENIZED" to YouTubeClient.WEB_CREATOR)
+            }
+        }.filterNot { (profileId, client) ->
+            profileId in excluded || client.clientName in excluded
+        }
+        if (candidates.isEmpty()) return null
+
+        val useLoginCookies = !session.cookie.isNullOrBlank()
+        val playerConfig = runCatching { fallbackPlayerConfig(videoId, useLoginCookies) }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
+            ?: return null
+        val visitorData = innerTube.sessionSnapshot().visitorData
+            ?: playerConfig.visitorData
+            ?: session.visitorData
+            ?: return null
+
+        val poToken = if (tokenProvider.capabilities.providers.isNotEmpty()) {
+            runCatching { tokenProvider.getPoToken(videoId, visitorData, session.cookie) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()
+        } else {
+            null
+        }
+        if (poToken == null && !useLoginCookies) return null
+
+        for ((profileId, client) in candidates) {
+            val responseText = runCatching {
+                val httpResponse = innerTube.player(
+                    client = client,
+                    videoId = videoId,
+                    signatureTimestamp = playerConfig.signatureTimestamp,
+                    poToken = poToken?.playerRequestPoToken,
+                    requestVisitorData = visitorData,
+                )
+                if (!httpResponse.status.isSuccess()) {
+                    TrackLog.w(TAG, "InnerTubeX $profileId HTTP ${httpResponse.status.value} for $videoId", about = videoId)
+                    return@runCatching null
+                }
+                httpResponse.bodyAsText()
+            }.onFailure {
+                if (it is CancellationException) throw it
+                TrackLog.w(TAG, "InnerTubeX $profileId request failed for $videoId: ${it.message}", about = videoId)
+            }.getOrNull() ?: continue
+
+            val parsed = runCatching { json.decodeFromString<PlayerResponse>(responseText) }
+                .onFailure { TrackLog.w(TAG, "InnerTubeX $profileId decode failed for $videoId: ${it.message}", about = videoId) }
+                .getOrNull() ?: continue
+
+            val status = parsed.playabilityStatus.status
+            if (status != "OK") {
+                TrackLog.w(
+                    TAG,
+                    "InnerTubeX $profileId rejected $videoId: status=$status reason=${parsed.playabilityStatus.reason.orEmpty()}",
+                    about = videoId,
+                )
+                continue
+            }
+
+            val streamingData = parsed.streamingData ?: continue
+            if (parsed.videoDetails?.isLiveContent == true) continue
+            val rawAudio = (streamingData.formats.orEmpty() + streamingData.adaptiveFormats)
+                .filter { format ->
+                    format.width == null &&
+                        (!format.url.isNullOrBlank() || !format.signatureCipher.isNullOrBlank() || !format.cipher.isNullOrBlank())
+                }
+            if (rawAudio.isEmpty()) continue
+
+            val processed = runCatching { cipherService.processFormats(playerConfig.playerUrl, rawAudio) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    TrackLog.w(TAG, "InnerTubeX $profileId cipher failed for $videoId: ${it.message}", about = videoId)
+                }
+                .getOrNull().orEmpty()
+
+            val chosen = pickFallbackAudioFormat(processed, maxKbps, requireM4a, premiumOpus) ?: continue
+            val baseUrl = chosen.url?.takeIf { isApprovedMediaUrl(it) } ?: continue
+            val withPot = appendQueryParamIfMissing(baseUrl, "pot", poToken?.streamingDataPoToken)
+            val resolvedUrl = appendQueryParamIfMissing(withPot, "cpn", generateClientPlaybackNonce())
+            val effectiveMime = chosen.mimeType.substringBefore(';').trim()
+            val codecs = CODECS_REGEX.find(chosen.mimeType)?.groupValues?.getOrNull(1)
+            val headers = buildFallbackHeaders(client)
+            val extracted = Extracted(
+                videoId = videoId,
+                url = resolvedUrl,
+                kbps = chosen.bitrate / 1000,
+                mimeType = if (codecs.isNullOrBlank()) effectiveMime else "$effectiveMime; codecs=\"$codecs\"",
+                loudnessDb = parsed.playerConfig?.audioConfig?.loudnessDb ?: chosen.loudnessDb,
+                clientName = client.clientName,
+                profileId = profileId,
+                headers = headers,
+                isLive = false,
+                isHls = false,
+            )
+            if (minted.size >= MAX_REMEMBERED) minted.clear()
+            minted[resolvedUrl] = extracted
+            TrackLog.d(TAG, "InnerTubeX tokenized fallback succeeded via $profileId @ ${extracted.kbps}kbps", about = videoId)
+            return extracted
+        }
+        return null
+    }
+
+    private fun buildFallbackHeaders(client: YouTubeClient): Map<String, String> {
+        val headers = linkedMapOf(
+            "User-Agent" to client.userAgent,
+            "Accept" to "*/*",
+            "Accept-Language" to YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage).acceptLanguageHeader(),
+        )
+        when (client.clientName) {
+            "WEB_REMIX" -> {
+                headers["Origin"] = "https://music.youtube.com"
+                headers["Referer"] = "https://music.youtube.com/"
+            }
+            "WEB_CREATOR" -> {
+                headers["Origin"] = "https://studio.youtube.com"
+                headers["Referer"] = "https://studio.youtube.com/"
+            }
+            "WEB", "TVHTML5" -> {
+                headers["Origin"] = "https://www.youtube.com"
+                headers["Referer"] = "https://www.youtube.com/"
+            }
+        }
+        return headers
+    }
+
     suspend fun extractVideo(
         videoId: String,
         maxHeight: Int,
@@ -406,9 +689,7 @@ object InnerTubeXResolver {
         allowSabr: Boolean = true,
         isLive: Boolean = false,
     ): VideoStream? {
-        innerTube.cookie = Innertube.cookie
-        innerTube.visitorData = Innertube.ensureVisitorData()
-        innerTube.locale = YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage)
+        syncInnerTubeSession()
         val initialAllowHls = allowHls || isLive
         val initialStream = extractor.extract(
             videoId = videoId,
@@ -583,6 +864,7 @@ object InnerTubeXResolver {
         excluded.clear()
         minted.clear()
         mintedVideoHeaders.clear()
+        recentPlayerConfigs.clear()
         // A new cookie or visitor means a new player config and PoToken binding.
         if (prefs != null) warm(0)
         _sessionGeneration.update { it + 1 }
@@ -600,8 +882,90 @@ object InnerTubeXResolver {
     private const val LOW_KBPS = 64
     private const val PREMIUM_OPUS_KBPS = 256
     private const val EXCLUDE_MS = 10 * 60 * 1000L
+    private const val FALLBACK_CONFIG_TTL_MS = 30 * 60 * 1000L
+    private const val PLAYER_STS_FETCH_TIMEOUT_MS = 8_000L
     private const val MAX_REMEMBERED = 64
     /** Off the cold-start path; the first tap on a track is rarely sooner. */
     private const val WARM_DELAY_MS = 2_000L
     private const val KEPT_PLAYERS = 3
+    private val CODECS_REGEX = Regex("""codecs="([^"]+)"""")
+}
+
+private val SIGNATURE_TIMESTAMP_JS_REGEX =
+    Regex("""\bsignatureTimestamp\s*:\s*(\d{5,9})(?![A-Za-z0-9_.])""")
+private val SIGNATURE_TIMESTAMP_CONFIG_REGEX =
+    Regex("""(?:"(?:STS|sts|signatureTimestamp)"|\b(?:STS|sts))\s*:\s*(\d{5,9})(?![A-Za-z0-9_.])""")
+
+internal fun parseSignatureTimestamp(source: String): Int? =
+    (SIGNATURE_TIMESTAMP_JS_REGEX.find(source) ?: SIGNATURE_TIMESTAMP_CONFIG_REGEX.find(source))
+        ?.groupValues
+        ?.getOrNull(1)
+        ?.toIntOrNull()
+
+internal fun isApprovedYouTubePlayerUrl(value: String): Boolean {
+    val url = runCatching { Url(value) }.getOrNull() ?: return false
+    return url.protocol == URLProtocol.HTTPS &&
+        url.port == 443 &&
+        (url.host == "youtube.com" || url.host.endsWith(".youtube.com")) &&
+        url.encodedPath.startsWith("/s/player/") &&
+        url.user == null &&
+        url.password == null
+}
+
+private fun isApprovedMediaUrl(value: String): Boolean {
+    val url = runCatching { Url(value) }.getOrNull() ?: return false
+    return url.protocol == URLProtocol.HTTPS &&
+        url.port == 443 &&
+        (
+            url.host == "googlevideo.com" || url.host.endsWith(".googlevideo.com") ||
+                url.host == "youtube.com" || url.host.endsWith(".youtube.com")
+            ) &&
+        url.encodedPath == "/videoplayback" &&
+        url.user == null &&
+        url.password == null
+}
+
+internal fun appendQueryParamIfMissing(url: String, key: String, value: String?): String {
+    if (value.isNullOrBlank()) return url
+    val query = url.substringBefore('#').substringAfter('?', "")
+    if (query.split('&').any { it.substringBefore('=') == key }) return url
+    val fragmentStart = url.indexOf('#').takeIf { it >= 0 } ?: url.length
+    val separator = if (url.indexOf('?').let { it >= 0 && it < fragmentStart }) "&" else "?"
+    val encoded = URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
+    return buildString(url.length + key.length + encoded.length + 2) {
+        append(url, 0, fragmentStart)
+        append(separator)
+        append(key)
+        append('=')
+        append(encoded)
+        append(url, fragmentStart, url.length)
+    }
+}
+
+internal fun pickFallbackAudioFormat(
+    formats: List<PlayerResponse.StreamingData.Format>,
+    maxKbps: Int,
+    requireM4a: Boolean,
+    premiumOpus: Boolean,
+): PlayerResponse.StreamingData.Format? {
+    val usable = formats.filter { !it.url.isNullOrBlank() && it.width == null }
+    if (usable.isEmpty()) return null
+    val containerPool = if (requireM4a) {
+        usable.filter { it.mimeType.contains("mp4", ignoreCase = true) || it.mimeType.contains("m4a", ignoreCase = true) }
+            .ifEmpty { usable }
+    } else {
+        usable.filter { it.mimeType.contains("opus", ignoreCase = true) || it.mimeType.contains("webm", ignoreCase = true) }
+            .ifEmpty { usable }
+    }
+    if (maxKbps <= 64) {
+        return containerPool.minByOrNull { it.bitrate }
+    }
+    val ceilingBps = if (maxKbps == Int.MAX_VALUE) Int.MAX_VALUE else maxKbps * 1000
+    val filteredPool = if (premiumOpus) {
+        containerPool
+    } else {
+        containerPool.filter { it.itag != 774 }.ifEmpty { containerPool }
+    }
+    val withinCeiling = filteredPool.filter { it.bitrate <= ceilingBps }
+    return (withinCeiling.maxByOrNull { it.bitrate } ?: filteredPool.minByOrNull { it.bitrate })
 }

@@ -2,6 +2,7 @@ package com.music.bitchord.data.innertube
 
 import com.music.bitchord.auth.normalizeDataSyncId
 import com.music.bitchord.data.DebugLog as Log
+import com.music.bitchord.data.TrackLog
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -375,6 +376,30 @@ object Innertube {
     private val webRemixVersion: String
         get() = scope?.clientVersion ?: WEB_REMIX_VERSION
 
+    /** Session context needed by sibling InnerTubeX clients so auth and channel scope match [postMusic]. */
+    internal data class StreamSessionSnapshot(
+        val cookie: String?,
+        val visitorData: String?,
+        val dataSyncId: String?,
+        val delegatedSessionId: String?,
+        val authUser: String,
+        val webRemixVersion: String?,
+    )
+
+    internal suspend fun ensureStreamSession(): StreamSessionSnapshot {
+        if (cookie != null) ensureSessionScope()
+        val session = scope
+        val resolvedVisitorData = ensureVisitorData()
+        return StreamSessionSnapshot(
+            cookie = cookie,
+            visitorData = resolvedVisitorData,
+            dataSyncId = dataSyncIdFor(session),
+            delegatedSessionId = pageIdFor(session),
+            authUser = authUserFor(session),
+            webRemixVersion = session?.clientVersion,
+        )
+    }
+
     /**
      * Reads the session scope, once per cookie, before anything that depends on
      * being the right account.
@@ -437,6 +462,13 @@ object Innertube {
                         "dataSyncId=${if (fresh.dataSyncId != null) "present" else "none"} " +
                         "cver=${fresh.clientVersion ?: WEB_REMIX_VERSION}",
                 )
+                TrackLog.d(
+                    TAG,
+                    "session scope: authUser=${fresh.authUser} " +
+                        "pageIdPresent=${fresh.pageId != null} " +
+                        "dataSyncIdPresent=${fresh.dataSyncId != null} " +
+                        "cver=${fresh.clientVersion ?: WEB_REMIX_VERSION}",
+                )
             }
     }
 
@@ -464,6 +496,7 @@ object Innertube {
         val clientVersion = CONFIG_CLIENT_VERSION.find(html)?.groupValues?.get(1)
         if (!signedIn) {
             Log.w(TAG, "music.youtube.com served a signed-out shell; not scoping requests")
+            TrackLog.w(TAG, "music.youtube.com served a signed-out shell; account session may need sign-in")
             // Still worth the client version — that part is true either way.
             return clientVersion?.let { SessionScope(null, null, "0", it) }
         }

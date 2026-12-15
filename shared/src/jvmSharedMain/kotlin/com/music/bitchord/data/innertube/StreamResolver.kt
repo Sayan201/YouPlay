@@ -970,11 +970,14 @@ object StreamResolver {
     suspend fun signatureTimestamp(videoId: String): Int? {
         cachedSignatureTimestamp?.let { return it }
         init
-        return runCatching {
-            jsPlayerManager { YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId) }
-        }
-            .onFailure { TrackLog.w(TAG, "no signature timestamp: ${it.message}") }
-            .getOrNull()
+        return (
+            runCatching {
+                jsPlayerManager { YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId) }
+            }
+                .onFailure { TrackLog.w(TAG, "no signature timestamp: ${it.message}") }
+                .getOrNull()
+                ?: InnerTubeXResolver.cachedSignatureTimestamp()
+            )
             ?.also { cachedSignatureTimestamp = it }
     }
 
