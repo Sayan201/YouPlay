@@ -1421,8 +1421,7 @@ class PrecisionAudioSinkTest {
         assertSame(input, fakeDelegate.lastHandledBuffer)
 
         // DSP activates before MediaCodecAudioRenderer retries the same pending inputBuffer.
-        eq.setEnabled(true)
-        eq.setPreampDb(3f)
+        eq.setTuning(enabled = true, curve = com.music.bitchord.playback.EqCurve.FLAT, balance = 1f)
         assertFalse(chain.isIdle)
 
         // Retry MUST keep forwarding the exact same input ByteBuffer (never switch to outputByteBuffer mid-buffer).
