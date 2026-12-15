@@ -223,7 +223,6 @@ internal fun WelcomeStep(
                 tagline = stringResource(R.string.onboarding_github_tag),
                 accentPrimary = Color(0xFF818CF8),
                 accentSecondary = Color(0xFFE2E8F0),
-                isReddit = false,
                 onClick = {
                     runCatching {
                         context.startActivity(
@@ -244,7 +243,6 @@ private fun CommunityShowcaseCard(
     tagline: String,
     accentPrimary: Color,
     accentSecondary: Color,
-    isReddit: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -275,31 +273,19 @@ private fun CommunityShowcaseCard(
                     center = Offset(size.width * 0.88f, size.height * 0.86f),
                 )
 
-                if (isReddit) {
-                    val center = Offset(size.width * 0.86f, size.height * 0.22f)
-                    repeat(2) { idx ->
-                        drawCircle(
-                            color = accentSecondary.copy(alpha = 0.20f - idx * 0.06f),
-                            radius = size.width * (0.20f + idx * 0.14f),
-                            center = center,
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-                    }
-                } else {
-                    // Subtle 4-point star sparkle for GitHub
-                    val cx = size.width * 0.76f
-                    val cy = size.height * 0.28f
-                    val r = 7.dp.toPx()
-                    val star = Path().apply {
-                        moveTo(cx, cy - r)
-                        quadraticTo(cx, cy, cx + r, cy)
-                        quadraticTo(cx, cy, cx, cy + r)
-                        quadraticTo(cx, cy, cx - r, cy)
-                        quadraticTo(cx, cy, cx, cy - r)
-                        close()
-                    }
-                    drawPath(star, color = accentSecondary.copy(alpha = 0.38f))
+                // Subtle 4-point star sparkle for GitHub
+                val cx = size.width * 0.76f
+                val cy = size.height * 0.28f
+                val r = 7.dp.toPx()
+                val star = Path().apply {
+                    moveTo(cx, cy - r)
+                    quadraticTo(cx, cy, cx + r, cy)
+                    quadraticTo(cx, cy, cx, cy + r)
+                    quadraticTo(cx, cy, cx - r, cy)
+                    quadraticTo(cx, cy, cx, cy - r)
+                    close()
                 }
+                drawPath(star, color = accentSecondary.copy(alpha = 0.38f))
             }
 
             Column(
@@ -313,11 +299,7 @@ private fun CommunityShowcaseCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top,
                 ) {
-                    if (isReddit) {
-                        RedditIconBadge(size = 44.dp)
-                    } else {
-                        GitHubIconBadge(size = 44.dp)
-                    }
+                    GitHubIconBadge(size = 44.dp)
                     Box(
                         modifier = Modifier
                             .size(28.dp)

@@ -58,7 +58,7 @@ class UpdateAssetSelectionTest {
     @Test
     fun `package and signing certificate checks enforce exact match`() {
         assertTrue(AppUpdateChecker.isExpectedPackage("com.music.youplay", "com.music.youplay"))
-        assertFalse(AppUpdateChecker.isExpectedPackage("com.dev.chordplay", "com.music.youplay"))
+        assertFalse(AppUpdateChecker.isExpectedPackage("com.music.youplay.dev", "com.music.youplay"))
         assertFalse(AppUpdateChecker.isExpectedPackage(null, "com.music.youplay"))
 
         assertTrue(AppUpdateChecker.doSigningCertsMatch(setOf("abc123"), setOf("abc123", "def456")))

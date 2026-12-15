@@ -131,7 +131,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.music.youplay"
+            applicationIdSuffix = ".dev"
             resValue("string", "app_name", "YouPlay")
         }
         create("prod") {
@@ -474,10 +474,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.music.youplay on $serial")
+            logger.lifecycle("verifyDevInstall: compiling com.music.youplay.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.music.youplay",
+                "-m", "verify", "-f", "com.music.youplay.dev",
             ).inheritIO().start().waitFor()
         }
     }
