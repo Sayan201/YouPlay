@@ -39,6 +39,7 @@ import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.YouTubeLocale
 import com.metrolist.innertubex.models.response.PlayerResponse
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.LocaleTags
 import com.music.bitchord.data.TrackLog
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -587,7 +588,7 @@ object InnerTubeXResolver {
                     client = client,
                     videoId = videoId,
                     signatureTimestamp = playerConfig.signatureTimestamp,
-                    poToken = poToken?.playerRequestPoToken,
+                    poToken = poToken?.playerRequestToken,
                     requestVisitorData = visitorData,
                 )
                 if (!httpResponse.status.isSuccess()) {
@@ -632,7 +633,7 @@ object InnerTubeXResolver {
 
             val chosen = pickFallbackAudioFormat(processed, maxKbps, requireM4a, premiumOpus) ?: continue
             val baseUrl = chosen.url?.takeIf { isApprovedMediaUrl(it) } ?: continue
-            val withPot = appendQueryParamIfMissing(baseUrl, "pot", poToken?.streamingDataPoToken)
+            val withPot = appendQueryParamIfMissing(baseUrl, "pot", poToken?.streamingDataToken)
             val resolvedUrl = appendQueryParamIfMissing(withPot, "cpn", generateClientPlaybackNonce())
             val effectiveMime = chosen.mimeType.substringBefore(';').trim()
             val codecs = CODECS_REGEX.find(chosen.mimeType)?.groupValues?.getOrNull(1)
@@ -661,7 +662,7 @@ object InnerTubeXResolver {
         val headers = linkedMapOf(
             "User-Agent" to client.userAgent,
             "Accept" to "*/*",
-            "Accept-Language" to YouTubeLocale(gl = Innertube.currentRegion, hl = Innertube.currentLanguage).acceptLanguageHeader(),
+            "Accept-Language" to LocaleTags.acceptLanguage(Innertube.currentLocaleTag),
         )
         when (client.clientName) {
             "WEB_REMIX" -> {
