@@ -60,8 +60,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.ImageBitmap
@@ -260,9 +262,18 @@ internal fun BoxScope.SpotifyCanvasDeckScrim(
     }
 }
 
+private data class AboveTitleLyricsWindow(
+    val index: Int,
+    val prevText: String,
+    val activeText: String,
+    val currentLine: LyricLine?,
+    val nextText: String,
+)
+
 /**
- * Bold two-line inline lyrics rendered directly above the Song Title (matching Photo 3):
- * shows the previous sung line in dimmed bold white above the highlighted currently playing line.
+ * Three-line scrolling lyrics directly above the Song Title:
+ * top previous line and bottom upcoming line softly fade like scrolling lyrics,
+ * while the middle active line stays bold, bright, and synced to the track.
  */
 @Composable
 internal fun AboveTitleLyricsBlock(
@@ -286,10 +297,21 @@ internal fun AboveTitleLyricsBlock(
     val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
     val intro = instrumental && firstSung >= 0 && index < firstSung
 
-    val prevLineText = remember(lines, index) {
-        if (index > 0) {
+    val prevLineText = remember(lines, index, isSynced) {
+        if (isSynced && index > 0) {
             lines.subList(0, index)
                 .lastOrNull { !it.isGap && it.text.isNotBlank() }
+                ?.text
+                .orEmpty()
+        } else {
+            ""
+        }
+    }
+    val nextLineText = remember(lines, index, isSynced) {
+        val searchStart = (index + 1).coerceAtLeast(0)
+        if (isSynced && searchStart < lines.size) {
+            lines.subList(searchStart, lines.size)
+                .firstOrNull { !it.isGap && it.text.isNotBlank() }
                 ?.text
                 .orEmpty()
         } else {
@@ -320,6 +342,13 @@ internal fun AboveTitleLyricsBlock(
             blurRadius = 8f,
         )
     }
+    val windowState = AboveTitleLyricsWindow(
+        index = index,
+        prevText = prevLineText,
+        activeText = activeText,
+        currentLine = current,
+        nextText = nextLineText,
+    )
 
     Column(
         modifier = modifier
@@ -328,38 +357,56 @@ internal fun AboveTitleLyricsBlock(
             .padding(start = titleStart, end = 4.dp),
     ) {
         AnimatedContent(
-            targetState = Triple(index, prevLineText, activeText to current),
+            targetState = windowState,
             transitionSpec = {
-                val duration = if (reduceAnimation) 0 else 300
+                val duration = if (reduceAnimation) 0 else 320
                 if (reduceAnimation) {
                     (fadeIn(snap()) togetherWith fadeOut(snap())).using(
                         SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> snap() }),
                     )
                 } else {
+                    val forward = targetState.index >= initialState.index
+                    val enterShift = if (forward) 0.32f else -0.32f
+                    val exitShift = if (forward) -0.32f else 0.32f
                     (fadeIn(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
-                        slideInVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) { (it * 0.25f).toInt() })
+                        slideInVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) {
+                            (it * enterShift).toInt()
+                        })
                         .togetherWith(
                             fadeOut(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
-                                slideOutVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) { -(it * 0.25f).toInt() },
+                                slideOutVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) {
+                                    (it * exitShift).toInt()
+                                },
                         ).using(SizeTransform(clip = false))
                 }
             },
             label = "AboveTitleLyricsTransition",
-        ) { (_, prevText, activePair) ->
-            val (activeStr, lineItem) = activePair
+        ) { state ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (prevText.isNotBlank()) {
+                if (state.prevText.isNotBlank()) {
                     Text(
-                        text = prevText,
+                        text = state.prevText,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            lineHeight = 23.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
                             shadow = textShadow,
                         ),
-                        color = Color.White.copy(alpha = 0.58f),
+                        color = Color.White.copy(alpha = 0.48f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        0f to Color.Black.copy(alpha = 0.25f),
+                                        1f to Color.Black,
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            },
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -372,10 +419,10 @@ internal fun AboveTitleLyricsBlock(
                         )
                         Spacer(Modifier.width(6.dp))
                     }
-                    val swept = lineItem?.takeIf { !isInstrumental && it.isWordSynced }
+                    val swept = state.currentLine?.takeIf { !isInstrumental && it.isWordSynced }
                     val activeStyle = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 20.sp,
-                        lineHeight = 25.sp,
+                        fontSize = 19.sp,
+                        lineHeight = 24.sp,
                         fontWeight = FontWeight.Bold,
                         shadow = textShadow,
                     )
@@ -384,20 +431,46 @@ internal fun AboveTitleLyricsBlock(
                             line = swept,
                             clock = clock,
                             style = activeStyle,
-                            dimAlpha = 0.56f,
+                            dimAlpha = 0.54f,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             rise = false,
                         )
                     } else {
                         Text(
-                            text = if (isInstrumental) activeStr else (lineItem?.text ?: activeStr),
+                            text = if (isInstrumental) state.activeText else (state.currentLine?.text ?: state.activeText),
                             style = activeStyle,
                             color = if (isInstrumental) Color.White.copy(alpha = 0.80f) else Color.White,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                }
+                if (state.nextText.isNotBlank()) {
+                    Text(
+                        text = state.nextText,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            shadow = textShadow,
+                        ),
+                        color = Color.White.copy(alpha = 0.48f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        0f to Color.Black,
+                                        1f to Color.Black.copy(alpha = 0.25f),
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            },
+                    )
                 }
             }
         }

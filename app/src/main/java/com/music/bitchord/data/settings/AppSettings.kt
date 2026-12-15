@@ -1406,17 +1406,28 @@ object AppSettings {
                 .getOrDefault(CoverAnimationMode.DIRECTIONAL_SWEEP)
         }
         miniPlayerTimelineStyle.value = MiniPlayerTimelineStyle.AURORA_SILK
-        val rawPlayerWaveStyle = prefs.getString(KEY_PLAYER_WAVE_STYLE, null)
-        playerWaveStyle.value = when (rawPlayerWaveStyle) {
-            PlayerWaveStyle.AURORA_SILK.name -> PlayerWaveStyle.AURORA_SILK
-            PlayerWaveStyle.IOS.name -> PlayerWaveStyle.IOS
-            else -> PlayerWaveStyle.SAMY_WAVE
-        }
-        val rawProgressBarStyle = prefs.getString(KEY_PROGRESS_BAR_STYLE, null)
-        progressBarStyle.value = if (rawProgressBarStyle == null || rawProgressBarStyle == "wave") {
-            ProgressBarStyle.fromPlayerWaveStyle(playerWaveStyle.value)
+        val migratedSamyDefault = prefs.getBoolean(KEY_SAMY_WAVE_DEFAULT_MIGRATED, false)
+        if (!migratedSamyDefault) {
+            playerWaveStyle.value = PlayerWaveStyle.SAMY_WAVE
+            progressBarStyle.value = ProgressBarStyle.SAMY_WAVE
+            prefs.edit()
+                .putString(KEY_PLAYER_WAVE_STYLE, PlayerWaveStyle.SAMY_WAVE.name)
+                .putString(KEY_PROGRESS_BAR_STYLE, ProgressBarStyle.SAMY_WAVE.storageKey)
+                .putBoolean(KEY_SAMY_WAVE_DEFAULT_MIGRATED, true)
+                .apply()
         } else {
-            ProgressBarStyle.fromStorage(rawProgressBarStyle)
+            val rawPlayerWaveStyle = prefs.getString(KEY_PLAYER_WAVE_STYLE, null)
+            playerWaveStyle.value = when (rawPlayerWaveStyle) {
+                PlayerWaveStyle.AURORA_SILK.name -> PlayerWaveStyle.AURORA_SILK
+                PlayerWaveStyle.IOS.name -> PlayerWaveStyle.IOS
+                else -> PlayerWaveStyle.SAMY_WAVE
+            }
+            val rawProgressBarStyle = prefs.getString(KEY_PROGRESS_BAR_STYLE, null)
+            progressBarStyle.value = if (rawProgressBarStyle == null || rawProgressBarStyle == "wave") {
+                ProgressBarStyle.fromPlayerWaveStyle(playerWaveStyle.value)
+            } else {
+                ProgressBarStyle.fromStorage(rawProgressBarStyle)
+            }
         }
         playerElasticConfig.value = PlayerElasticConfig(
             enabled = prefs.getBoolean(KEY_PLAYER_ELASTIC_ENABLED, true),
@@ -4117,6 +4128,7 @@ object AppSettings {
     private const val KEY_MINIPLAYER_TIMELINE_STYLE = "miniplayer_timeline_style"
     private const val KEY_PLAYER_WAVE_STYLE = "player_wave_style"
     private const val KEY_PROGRESS_BAR_STYLE = "progress_bar_style"
+    private const val KEY_SAMY_WAVE_DEFAULT_MIGRATED = "youplay_samy_wave_default_v1"
     private const val KEY_PLAYER_ELASTIC_ENABLED = "player_elastic_enabled"
     private const val KEY_PLAYER_ELASTIC_PODCAST_ENABLED = "player_elastic_podcast_enabled"
     private const val KEY_PLAYER_ELASTIC_PLAY_PILL = "player_elastic_play_pill"

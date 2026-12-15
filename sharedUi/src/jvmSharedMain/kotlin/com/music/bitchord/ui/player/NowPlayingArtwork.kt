@@ -528,17 +528,7 @@ internal fun BoxScope.PortraitSleeve(
                 translationX = swipeSettle * (1f - p())
             },
     ) {
-        WhileShown({ !collapse.pastHalf }) {
-            SleeveNerdStats(
-                song = song,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .graphicsLayer {
-                        alpha = (1f - p() * 2f) * spotifyChromeAlpha
-                    },
-            )
-        }
+        // Nerd stats moved below the quality pill in PortraitControlDeck so they never overlap above-title lyrics.
     }
 
     // Inline music video card (non-hero mode)
@@ -641,11 +631,11 @@ internal fun BoxScope.PortraitSleeve(
         )
     }
 
-    // Persistent bold lyrics directly above the song name (like Photo 3)
+    // Persistent 3-line scrolling lyrics directly above the song name
     if (syncedLyricsEnabled && !hideLyricsPreview && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
         val lyricsAlpha = ((1f - p() * 2f) * spotifyChromeAlpha).coerceIn(0f, 1f)
         if (lyricsAlpha > 0.01f) {
-            var blockHeightPx by remember { mutableIntStateOf(with(density) { 48.dp.roundToPx() }) }
+            var blockHeightPx by remember { mutableIntStateOf(with(density) { 68.dp.roundToPx() }) }
             AboveTitleLyricsBlock(
                 lines = lyricsTranslation.displayedLyrics,
                 trackKey = song.videoId,

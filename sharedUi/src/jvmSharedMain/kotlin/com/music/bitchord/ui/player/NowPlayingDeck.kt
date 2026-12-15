@@ -244,14 +244,22 @@ internal fun PortraitControlDeck(
                     palette = synesthesiaPalette,
                 )
             } else if (isWavePlay) {
-                ChordPlayQualityBadgePill(
-                    song = song,
-                    isLoading = isLoading || audioVersionSwitching,
-                    onOpenPipeline = onOpenPipeline,
-                    palette = synesthesiaPalette,
-                    isVideoPlayback = isVideoPlayback,
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(bottom = 8.dp),
-                )
+                ) {
+                    ChordPlayQualityBadgePill(
+                        song = song,
+                        isLoading = isLoading || audioVersionSwitching,
+                        onOpenPipeline = onOpenPipeline,
+                        palette = synesthesiaPalette,
+                        isVideoPlayback = isVideoPlayback,
+                    )
+                    SleeveNerdStats(
+                        song = song,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 SynesthesiaWaveformScrubber(
                     shown = shown,
                     durationMs = durationMs,
@@ -282,6 +290,10 @@ internal fun PortraitControlDeck(
                             .padding(horizontal = 8.dp),
                     )
                 }
+                SleeveNerdStats(
+                    song = song,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             Spacer(Modifier.height(if (isWavePlay) (4.dp + controlSpread * 0.12f) else (8.dp + controlSpread / 2)))

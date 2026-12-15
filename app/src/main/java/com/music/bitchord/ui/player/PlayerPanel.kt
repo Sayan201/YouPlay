@@ -22,9 +22,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import com.music.bitchord.data.model.Song
@@ -70,6 +74,7 @@ internal fun PlayerPanel(
     }
 
     val interactive = motion?.closing != true
+    val pullTracker = remember(motion) { PullGestureTracker() }
 
     Box(
         modifier
@@ -85,7 +90,45 @@ internal fun PlayerPanel(
                 if (open > 0f && !(open >= 1f && dock.attached)) {
                     drawRect(Color.Black.copy(alpha = scrimAlpha * open))
                 }
-            },
+            }
+            .then(
+                if (motion != null && interactive) {
+                    Modifier
+                        .pointerInput(pullTracker) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial,
+                                )
+                                pullTracker.reset()
+                                pullTracker.record(down)
+                                var activeId = down.id
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val samePointer = event.changes.firstOrNull { it.id == activeId }
+                                    val change = if (samePointer != null) {
+                                        samePointer
+                                    } else {
+                                        val next = event.changes.firstOrNull { it.pressed } ?: break
+                                        activeId = next.id
+                                        pullTracker.reset()
+                                        next
+                                    }
+                                    pullTracker.record(change)
+                                    if (!change.pressed) {
+                                        val remaining = event.changes.firstOrNull { it.pressed } ?: break
+                                        activeId = remaining.id
+                                        pullTracker.reset()
+                                        pullTracker.record(remaining)
+                                    }
+                                }
+                            }
+                        }
+                        .playerPullDown(motion, pullTracker)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Box(
             Modifier
@@ -104,13 +147,33 @@ internal fun PlayerPanel(
                     } else {
                         Modifier
                     },
-                )
-                .then(if (motion != null && interactive) Modifier.playerPullDown(motion) else Modifier),
+                ),
         ) {
             content()
         }
         overlay()
     }
+}
+
+private class PullGestureTracker {
+    private val velocityTracker = VelocityTracker()
+    var hadInnerScroll = false
+    var hasSamples = false
+        private set
+
+    fun reset() {
+        velocityTracker.resetTracking()
+        hadInnerScroll = false
+        hasSamples = false
+    }
+
+    fun record(change: PointerInputChange) {
+        velocityTracker.addPointerInputChange(change)
+        hasSamples = true
+    }
+
+    fun velocityY(maxVelocityPx: Float): Float =
+        velocityTracker.calculateVelocity(Velocity(maxVelocityPx, maxVelocityPx)).y
 }
 
 /**
@@ -121,7 +184,30 @@ internal fun PlayerPanel(
  */
 @Composable
 internal fun Modifier.playerPullDown(motion: PlayerSheetMotion): Modifier {
-    val connection = remember(motion) {
+    val fallbackTracker = remember(motion) { PullGestureTracker() }
+    return playerPullDown(motion, fallbackTracker)
+}
+
+@Composable
+private fun Modifier.playerPullDown(
+    motion: PlayerSheetMotion,
+    pullTracker: PullGestureTracker,
+): Modifier {
+    val maxFlingVelocityPx = LocalViewConfiguration.current.maximumFlingVelocity
+    val releaseWithVelocity = remember(motion, pullTracker, maxFlingVelocityPx) {
+        { fallbackVelocity: Float ->
+            val effective = if (pullTracker.hasSamples) {
+                pullTracker.velocityY(maxFlingVelocityPx)
+            } else {
+                fallbackVelocity
+            }
+            motion.releasePull(
+                velocity = effective,
+                allowFlick = !pullTracker.hadInnerScroll,
+            )
+        }
+    }
+    val connection = remember(motion, pullTracker, releaseWithVelocity) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 // Back up first: a pulled panel returns before the list scrolls again.
@@ -134,7 +220,13 @@ internal fun Modifier.playerPullDown(motion: PlayerSheetMotion): Modifier {
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (source != NestedScrollSource.UserInput || available.y <= 0f) {
+                if (source != NestedScrollSource.UserInput) {
+                    return Offset.Zero
+                }
+                if (consumed.y != 0f) {
+                    pullTracker.hadInnerScroll = true
+                }
+                if (available.y <= 0f) {
                     return Offset.Zero
                 }
                 return Offset(0f, motion.pullBy(available.y))
@@ -142,7 +234,7 @@ internal fun Modifier.playerPullDown(motion: PlayerSheetMotion): Modifier {
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (!motion.pulling) return Velocity.Zero
-                motion.releasePull(available.y)
+                releaseWithVelocity(available.y)
                 return available
             }
         }
@@ -153,7 +245,7 @@ internal fun Modifier.playerPullDown(motion: PlayerSheetMotion): Modifier {
         .draggable(
             state = dragState,
             orientation = Orientation.Vertical,
-            onDragStopped = { velocity -> motion.releasePull(velocity) },
+            onDragStopped = { velocity -> releaseWithVelocity(velocity) },
         )
 }
 

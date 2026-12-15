@@ -927,6 +927,7 @@ private fun BitChordApp(
     val activeDock = playerDock.takeIf { !reducePlayerMotion }
     playerSheetMotion.animationSpeed = miniplayerAnimationSpeed
     playerSheetMotion.flingVelocity = with(LocalDensity.current) { PLAYER_PULL_FLING_VELOCITY.toPx() }
+    playerSheetMotion.dismissDistance = with(LocalDensity.current) { PLAYER_PULL_DISMISS_DISTANCE.toPx() }
     // How the app takes the player down, whatever for: a back press, or a page
     // opened from inside it. Set straight to false, the sheet left in one frame
     // on its window's own exit animation — the old fast drop, with a copy of the
@@ -7172,6 +7173,7 @@ private val DETAIL_TITLE_DROP = 320.dp
  * the distance it covered.
  */
 private val PLAYER_PULL_FLING_VELOCITY = 400.dp
+private val PLAYER_PULL_DISMISS_DISTANCE = 100.dp
 
 private const val TAB_HOME = 0
 private const val TAB_RADIO = 1

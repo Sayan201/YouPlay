@@ -298,6 +298,11 @@ internal fun PodcastPlayerDeck(
                 hazeState = hazeState,
             )
 
+            SleeveNerdStats(
+                song = song,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+
             Spacer(Modifier.height(18.dp))
         }
     }
