@@ -469,7 +469,7 @@ internal fun BoxScope.PortraitSleeve(
                         }
                     },
                     refreshFrameEveryMs = if (
-                        tabletArtworkBackdrop || panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || dockMoving
+                        tabletArtworkBackdrop || panels.lyricsOpen || panels.queueOpen || dockMoving
                     ) {
                         null
                     } else {
@@ -482,7 +482,7 @@ internal fun BoxScope.PortraitSleeve(
     }
 
     // The card's slot: takes click gestures (20/60/20 double-tap edges to ±10s) and holds nerd stats.
-    val cardPanelOpen = panels.queueOpen || panels.lyricsOpen || panels.playAlongOpen
+    val cardPanelOpen = panels.queueOpen || panels.lyricsOpen
     val cardSingleTap: (() -> Unit)? = when {
         cardPanelOpen -> { { panels.closePanels() } }
         videoHeroMode -> onToggleVideoControls
@@ -631,11 +631,11 @@ internal fun BoxScope.PortraitSleeve(
         )
     }
 
-    // Persistent 3-line scrolling lyrics directly above the song name
-    if (syncedLyricsEnabled && !hideLyricsPreview && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
+    // Persistent scrolling lyrics directly above the song name
+    if (syncedLyricsEnabled && !hideLyricsPreview && !panels.lyricsOpen && !panels.queueOpen) {
         val lyricsAlpha = ((1f - p() * 2f) * spotifyChromeAlpha).coerceIn(0f, 1f)
         if (lyricsAlpha > 0.01f) {
-            var blockHeightPx by remember { mutableIntStateOf(with(density) { 68.dp.roundToPx() }) }
+            var blockHeightPx by remember { mutableIntStateOf(with(density) { 104.dp.roundToPx() }) }
             AboveTitleLyricsBlock(
                 lines = lyricsTranslation.displayedLyrics,
                 trackKey = song.videoId,

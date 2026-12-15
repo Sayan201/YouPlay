@@ -11,28 +11,26 @@
  */
 package com.music.bitchord.ui.player
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -43,6 +41,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -64,11 +67,13 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +91,7 @@ import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -262,18 +268,15 @@ internal fun BoxScope.SpotifyCanvasDeckScrim(
     }
 }
 
-private data class AboveTitleLyricsWindow(
-    val index: Int,
-    val prevText: String,
-    val activeText: String,
-    val currentLine: LyricLine?,
-    val nextText: String,
-)
+private val ABOVE_LYRIC_VIEWPORT_HEIGHT = 104.dp
+private val ABOVE_LYRIC_EASING = CubicBezierEasing(0.41f, 0f, 0.12f, 0.99f)
+private const val ABOVE_LYRIC_SETTLE_MS = 400
+private const val ABOVE_LYRIC_SCROLL_MS = 420
 
 /**
- * Three-line scrolling lyrics directly above the Song Title:
- * top previous line and bottom upcoming line softly fade like scrolling lyrics,
- * while the middle active line stays bold, bright, and synced to the track.
+ * Scrolling lyrics block directly above the Song Title styled identically to
+ * the synced lyrics preview: smooth vertical scroll with feathered word sweep,
+ * ExtraBold crisp active line, and scaled/blurred/faded surrounding lines.
  */
 @Composable
 internal fun AboveTitleLyricsBlock(
@@ -288,192 +291,203 @@ internal fun AboveTitleLyricsBlock(
     modifier: Modifier = Modifier,
 ) {
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
-    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-    val index by remember(lines) {
-        derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
-    }
-    val current = lines.getOrNull(index)
-    val instrumental = current == null || current.isGap
-    val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
-    val intro = instrumental && firstSung >= 0 && index < firstSung
-
-    val prevLineText = remember(lines, index, isSynced) {
-        if (isSynced && index > 0) {
-            lines.subList(0, index)
-                .lastOrNull { !it.isGap && it.text.isNotBlank() }
-                ?.text
-                .orEmpty()
-        } else {
-            ""
-        }
-    }
-    val nextLineText = remember(lines, index, isSynced) {
-        val searchStart = (index + 1).coerceAtLeast(0)
-        if (isSynced && searchStart < lines.size) {
-            lines.subList(searchStart, lines.size)
-                .firstOrNull { !it.isGap && it.text.isNotBlank() }
-                ?.text
-                .orEmpty()
-        } else {
-            ""
+    val visibleLines = remember(lines) {
+        lines.mapIndexedNotNull { idx, line ->
+            if (!line.isGap && line.text.isNotBlank()) idx to line else null
         }
     }
 
-    val (activeText, isInstrumental) = when {
-        lines.isNotEmpty() && isSynced -> {
-            when {
-                intro -> stringResource(Res.string.instrumental) to true
-                instrumental -> stringResource(Res.string.instrumental) to true
-                else -> (current.text.takeIf { it.isNotBlank() } ?: "") to false
-            }
-        }
-        lines.isNotEmpty() && !isSynced -> stringResource(Res.string.open_lyrics) to false
-        !lyricsUnavailable && loadingText.isNotBlank() -> loadingText to false
-        else -> "" to false
-    }
-
-    if (activeText.isBlank()) return
-
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val textShadow = remember {
         Shadow(
-            color = Color.Black.copy(alpha = 0.55f),
+            color = Color.Black.copy(alpha = 0.45f),
             offset = Offset(0f, 2f),
             blurRadius = 8f,
         )
     }
-    val windowState = AboveTitleLyricsWindow(
-        index = index,
-        prevText = prevLineText,
-        activeText = activeText,
-        currentLine = current,
-        nextText = nextLineText,
-    )
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = titleStart, end = 4.dp),
-    ) {
-        AnimatedContent(
-            targetState = windowState,
-            transitionSpec = {
-                val duration = if (reduceAnimation) 0 else 320
-                if (reduceAnimation) {
-                    (fadeIn(snap()) togetherWith fadeOut(snap())).using(
-                        SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> snap() }),
-                    )
-                } else {
-                    val forward = targetState.index >= initialState.index
-                    val enterShift = if (forward) 0.32f else -0.32f
-                    val exitShift = if (forward) -0.32f else 0.32f
-                    (fadeIn(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
-                        slideInVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) {
-                            (it * enterShift).toInt()
-                        })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
-                                slideOutVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) {
-                                    (it * exitShift).toInt()
-                                },
-                        ).using(SizeTransform(clip = false))
-                }
-            },
-            label = "AboveTitleLyricsTransition",
-        ) { state ->
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (state.prevText.isNotBlank()) {
-                    Text(
-                        text = state.prevText,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            shadow = textShadow,
+    if (lines.isNotEmpty() && isSynced && visibleLines.isNotEmpty()) {
+        val clock = rememberLyricClock(trackKey = trackKey, playhead = playhead, isPlaying = isPlaying)
+        val activeRows by remember(lines, clock) {
+            derivedStateOf { activeLyricRows(lines, clock.longValue) }
+        }
+        val activeLineIdx = activeRows.lastOrNull() ?: visibleLines.first().first
+        val activePos = visibleLines.indexOfFirst { (idx, _) -> idx >= activeLineIdx }
+            .let { if (it < 0) visibleLines.lastIndex else it }
+
+        val listState = rememberLazyListState()
+        val density = LocalDensity.current
+        val targetAnchorPx = with(density) { 26.dp.roundToPx() }
+        var hasPlaced by remember(trackKey, visibleLines.size) { mutableStateOf(false) }
+
+        LaunchedEffect(activePos, reduceAnimation) {
+            if (activePos !in visibleLines.indices) return@LaunchedEffect
+            val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activePos }
+            if (!hasPlaced || reduceAnimation) {
+                listState.scrollToItem(index = activePos, scrollOffset = -targetAnchorPx)
+                hasPlaced = true
+            } else if (visible != null) {
+                val delta = visible.offset.toFloat() - targetAnchorPx
+                listState.animateScrollBy(
+                    value = delta,
+                    animationSpec = tween(durationMillis = ABOVE_LYRIC_SCROLL_MS, easing = ABOVE_LYRIC_EASING),
+                )
+            } else {
+                listState.animateScrollToItem(index = activePos, scrollOffset = -targetAnchorPx)
+            }
+        }
+
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(ABOVE_LYRIC_VIEWPORT_HEIGHT)
+                .clickable(onClick = onClick)
+                .padding(start = titleStart, end = 16.dp)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.18f to Color.Black,
+                            0.78f to Color.Black,
+                            1.0f to Color.Transparent,
                         ),
-                        color = Color.White.copy(alpha = 0.48f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        0f to Color.Black.copy(alpha = 0.25f),
-                                        1f to Color.Black,
-                                    ),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            },
+                        blendMode = BlendMode.DstIn,
                     )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isInstrumental) {
-                        Icon(
-                            imageVector = BitChordIcons.MusicNote,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
+                },
+        ) {
+            LazyColumn(
+                state = listState,
+                userScrollEnabled = false,
+                contentPadding = PaddingValues(top = 24.dp, bottom = 46.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(
+                    items = visibleLines,
+                    key = { pos, (origIdx, _) -> "${trackKey}_${origIdx}_$pos" },
+                ) { itemPos, (origIdx, line) ->
+                    val isActive = origIdx in activeRows || (activeRows.isEmpty() && itemPos == 0)
+                    val distance = abs(itemPos - activePos)
+
+                    val targetAlpha = when {
+                        isActive -> 1f
+                        distance == 1 -> 0.42f
+                        else -> 0.25f
                     }
-                    val swept = state.currentLine?.takeIf { !isInstrumental && it.isWordSynced }
-                    val activeStyle = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 19.sp,
-                        lineHeight = 24.sp,
-                        fontWeight = FontWeight.Bold,
+                    val targetScale = if (isActive) 1.0f else 0.92f
+                    val targetBlur = when {
+                        reduceDynamicBlur || reduceAnimation || isActive -> 0.dp
+                        distance == 1 -> 1.0.dp
+                        else -> 2.0.dp
+                    }
+
+                    val lineAlpha by animateFloatAsState(
+                        targetValue = targetAlpha,
+                        animationSpec = if (reduceAnimation) snap() else tween(ABOVE_LYRIC_SETTLE_MS, easing = ABOVE_LYRIC_EASING),
+                        label = "aboveLyricAlpha",
+                    )
+                    val lineScale by animateFloatAsState(
+                        targetValue = targetScale,
+                        animationSpec = if (reduceAnimation) snap() else tween(ABOVE_LYRIC_SETTLE_MS, easing = ABOVE_LYRIC_EASING),
+                        label = "aboveLyricScale",
+                    )
+                    val lineBlur by animateDpAsState(
+                        targetValue = targetBlur,
+                        animationSpec = if (reduceAnimation) snap() else tween(ABOVE_LYRIC_SETTLE_MS, easing = ABOVE_LYRIC_EASING),
+                        label = "aboveLyricBlur",
+                    )
+
+                    val lineStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = if (isActive) 20.sp else 15.5.sp,
+                        lineHeight = if (isActive) 25.sp else 20.sp,
+                        fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
                         shadow = textShadow,
                     )
-                    if (swept != null) {
-                        SweptLyricLine(
-                            line = swept,
-                            clock = clock,
-                            style = activeStyle,
-                            dimAlpha = 0.54f,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            rise = false,
-                        )
-                    } else {
-                        Text(
-                            text = if (isInstrumental) state.activeText else (state.currentLine?.text ?: state.activeText),
-                            style = activeStyle,
-                            color = if (isInstrumental) Color.White.copy(alpha = 0.80f) else Color.White,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (state.nextText.isNotBlank()) {
-                    Text(
-                        text = state.nextText,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            shadow = textShadow,
-                        ),
-                        color = Color.White.copy(alpha = 0.48f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        0f to Color.Black,
-                                        1f to Color.Black.copy(alpha = 0.25f),
-                                    ),
-                                    blendMode = BlendMode.DstIn,
-                                )
+
+                    val rowModifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = lineAlpha
+                            scaleX = lineScale
+                            scaleY = lineScale
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                        }
+                        .then(
+                            if (lineBlur > 0.dp) {
+                                Modifier.blur(lineBlur, BlurredEdgeTreatment.Unbounded)
+                            } else {
+                                Modifier
                             },
-                    )
+                        )
+
+                    Box(modifier = rowModifier) {
+                        if (isActive && line.isWordSynced) {
+                            SweptLyricLine(
+                                line = line,
+                                clock = clock,
+                                style = lineStyle,
+                                dimAlpha = 0.50f,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                feather = true,
+                                rise = false,
+                            )
+                        } else {
+                            Text(
+                                text = line.text,
+                                style = lineStyle,
+                                color = Color.White,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
+        return
+    }
+
+    val fallbackText = when {
+        lines.isNotEmpty() && isSynced -> stringResource(Res.string.instrumental)
+        lines.isNotEmpty() && !isSynced -> stringResource(Res.string.open_lyrics)
+        !lyricsUnavailable && loadingText.isNotBlank() -> loadingText
+        else -> ""
+    }
+    if (fallbackText.isBlank()) return
+
+    val isInstrumentalFallback = lines.isNotEmpty() && isSynced
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = titleStart, end = 16.dp),
+    ) {
+        if (isInstrumentalFallback) {
+            Icon(
+                imageVector = BitChordIcons.MusicNote,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = fallbackText,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 18.sp,
+                lineHeight = 23.sp,
+                fontWeight = FontWeight.Bold,
+                shadow = textShadow,
+            ),
+            color = Color.White.copy(alpha = if (isInstrumentalFallback) 0.80f else 0.92f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -1945,17 +1945,6 @@
     <string name="extra_low_volume_subtitle">將輸出音量大幅降低 85%（-16.5 dB），適合極安靜聆聽</string>
     <string name="smooth_pause">平滑暫停</string>
     <string name="smooth_pause_subtitle">播放時平滑淡入、暫停時平滑淡出</string>
-    <string name="play_along_settings_header">跟彈</string>
-    <string name="play_along_neural_model_title">增強和弦偵測（神經網路模型）</string>
-    <string name="play_along_neural_model_not_downloaded">下載選用神經網路模型（約 %1$s MB），提升複雜混音的偵測準確度</string>
-    <string name="play_along_neural_model_downloading">正在下載神經網路和弦模型（%1$d%%）…</string>
-    <string name="play_along_neural_model_verifying">正在驗證神經網路模型校驗碼（SHA-256）…</string>
-    <string name="play_along_neural_model_ready_active">神經網路模型已啟用（%1$s MB）</string>
-    <string name="play_along_neural_model_ready_paused">神經網路模型已下載（%1$s MB）· 快速 DSP 已啟用</string>
-    <string name="play_along_neural_model_error_subtitle">下載或驗證失敗（輕觸重試）</string>
-    <string name="play_along_neural_model_retry">重試下載模型</string>
-    <string name="play_along_neural_model_delete">移除已下載的神經網路模型</string>
-    <string name="play_along_neural_model_delete_subtitle">釋放 %1$s MB 儲存空間並使用裝置端快速 DSP</string>
     <string name="youtube_premium_audio">YouTube Premium 音訊</string>
     <string name="youtube_premium_audio_subtitle">我有 Premium：串流更高音質的約 256 kbps Opus，而非標準的 160 kbps</string>
     <string name="artist_signatures">演出者簽名</string>
@@ -2037,8 +2026,6 @@
     <string name="csv_import_no_songs">No valid songs were found in this CSV file.</string>
     <string name="csv_import_failed">Couldn\'t import the CSV: %1$s</string>
     <string name="customize_player_ui">自訂播放器介面</string>
-    <string name="player_card_lyrics">歌詞</string>
-    <string name="player_card_play_along">Play Along</string>
     <string name="player_card_song_info">歌曲資訊</string>
     <string name="player_card_artist">關於藝人</string>
     <string name="playlist_short">播放清單</string>

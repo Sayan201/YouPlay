@@ -122,8 +122,6 @@ fun PlayerCustomizeSheet(
     val hiddenPlayerCards by AppSettings.hiddenPlayerCards.collectAsStateWithLifecycle()
 
     val orderedCards = remember(playerCardOrder) { orderPlayerCardIds(playerCardOrder) }
-    val lyricsLabel = stringResource(R.string.player_card_lyrics)
-    val playAlongLabel = stringResource(R.string.player_card_play_along)
     val songInfoLabel = stringResource(R.string.player_card_song_info)
     val artistLabel = stringResource(R.string.player_card_artist)
 
@@ -192,8 +190,6 @@ fun PlayerCustomizeSheet(
                         },
                         label = { id ->
                             when (id) {
-                                PlayerCardSlot.LYRICS -> lyricsLabel
-                                PlayerCardSlot.PLAY_ALONG -> playAlongLabel
                                 PlayerCardSlot.SONG_INFO -> songInfoLabel
                                 PlayerCardSlot.ARTIST -> artistLabel
                                 else -> id

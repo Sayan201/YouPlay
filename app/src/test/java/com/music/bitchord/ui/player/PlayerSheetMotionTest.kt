@@ -153,4 +153,36 @@ class PlayerSheetMotionTest {
         assertTrue(motion.held.isNaN())
         assertTrue(isShown())
     }
+
+    @Test
+    fun reduceMotionStillDismissesImmediatelyOnDownwardSwipe() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val clock = TestFrameClock()
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
+        motion.reduceMotion = true
+
+        motion.pullBy(320f)
+        nanoClock.nanos += 300_000_000L
+        motion.releasePull(velocity = 40f)
+        assertFalse(isShown())
+    }
+
+    @Test
+    fun reduceMotionDismissesOnFastDownwardFlickAndCancelsOnShortSlowPull() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val clock = TestFrameClock()
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
+        motion.reduceMotion = true
+
+        motion.pullBy(80f)
+        nanoClock.nanos += 1_000_000_000L
+        motion.releasePull(velocity = 40f)
+        assertTrue(isShown())
+        assertTrue(motion.held.isNaN())
+
+        motion.pullBy(120f)
+        nanoClock.nanos += 80_000_000L
+        motion.releasePull(velocity = 650f)
+        assertFalse(isShown())
+    }
 }

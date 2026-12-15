@@ -185,6 +185,7 @@ private val CONTROL_GAP_SPREAD_MAX = 24.dp
 private var lastControlSpread: Dp = 0.dp
 private var lastHeroSettled = false
 private const val DOCK_FADE_LEAD = 0.15f
+private val RESTING_CARDS_PEEK_LIP_HEIGHT = 24.dp
 
 /** Crisp fast-in, ease-out curve for portrait player deck and panel morphs. */
 internal val FastInEaseOutEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
@@ -260,7 +261,6 @@ fun NowPlayingScreen(
     lyricsUnavailable: Boolean,
     lyricsOffsetOpen: Boolean,
     onDismissLyricsOffset: () -> Unit,
-    openPlayAlongNonce: Int = 0,
     onCustomizePlayerCards: (() -> Unit)? = null,
     windowWidth: Dp,
     windowHeight: Dp,
@@ -399,26 +399,7 @@ fun NowPlayingScreen(
 
     val restoredPlayerScreen = remember { PlayerSettings.lastPlayerScreen.value }
     val panels = remember { PlayerPanelState(restoredPlayerScreen) }
-    val playAlongEligible = !effectiveIsLive && !song.isSpokenWord
-    val playAlongSource = PlayerPlatform.host.chordTimelineSource
-    val playAlongState by remember(song.videoId, playAlongSource) {
-        playAlongSource.stateFor(song.videoId)
-    }.collectAsStateWithLifecycle()
-    val playAlongSession = rememberPlayAlongSessionState(song.videoId)
-    val playAlongTuning by PlayerSettings.playAlongTuning.collectAsStateWithLifecycle()
-    val playAlongShowFingerNumbers by PlayerSettings.playAlongShowFingerNumbers.collectAsStateWithLifecycle()
-    val playAlongLeftHanded by PlayerSettings.playAlongLeftHanded.collectAsStateWithLifecycle()
-    val playAlongScrollState = rememberScrollState()
-    LaunchedEffect(playAlongEligible) {
-        if (!playAlongEligible && panels.playAlongOpen) {
-            panels.closePlayAlong()
-        }
-    }
-    LaunchedEffect(openPlayAlongNonce, playAlongEligible) {
-        if (openPlayAlongNonce > 0 && playAlongEligible) {
-            panels.openPlayAlong()
-        }
-    }
+    val restingCardsScrollState = rememberScrollState()
     var localLyricsOffsetOpen by remember { mutableStateOf(false) }
     val effectiveLyricsOffsetOpen = lyricsOffsetOpen || localLyricsOffsetOpen
     val dismissLyricsOffset = {
@@ -450,11 +431,10 @@ fun NowPlayingScreen(
     val playerDeckSettledOpen by remember(playerDeckReveal) {
         derivedStateOf { playerDeckReveal.value >= 0.999f }
     }
-    LaunchedEffect(panels.lyricsOpen, panels.queueOpen, panels.playAlongOpen) {
+    LaunchedEffect(panels.lyricsOpen, panels.queueOpen) {
         PlayerSettings.setLastPlayerScreen(
             when {
                 panels.lyricsOpen -> LastPlayerScreen.LYRICS
-                panels.playAlongOpen -> LastPlayerScreen.PLAY_ALONG
                 panels.queueOpen -> LastPlayerScreen.QUEUE
                 else -> LastPlayerScreen.MAIN
             },
@@ -500,7 +480,7 @@ fun NowPlayingScreen(
         showRevertCue = false
     }
 
-    KeepScreenOn(enabled = panels.lyricsOpen || panels.playAlongOpen)
+    KeepScreenOn(enabled = panels.lyricsOpen)
 
     PlayerBackHandlers(
         sideways = sideways,
@@ -584,7 +564,7 @@ fun NowPlayingScreen(
     }
 
     val animatedCollapse = animateFloatAsState(
-        targetValue = if (panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen) 1f else 0f,
+        targetValue = if (panels.lyricsOpen || panels.queueOpen) 1f else 0f,
         animationSpec = panelAnimSpec,
         label = "sleeveCollapse",
     )
@@ -597,14 +577,9 @@ fun NowPlayingScreen(
         label = "lyricsReveal",
     )
     val queueReveal by animateFloatAsState(
-        targetValue = if (!panels.lyricsOpen && !panels.playAlongOpen && panels.queueOpen) 1f else 0f,
+        targetValue = if (!panels.lyricsOpen && panels.queueOpen) 1f else 0f,
         animationSpec = panelAnimSpec,
         label = "queueReveal",
-    )
-    val playAlongReveal by animateFloatAsState(
-        targetValue = if (playAlongEligible && panels.playAlongOpen) 1f else 0f,
-        animationSpec = panelAnimSpec,
-        label = "playAlongReveal",
     )
 
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
@@ -642,17 +617,17 @@ fun NowPlayingScreen(
     val canvasFirstPortrait = !spotifyCanvasFullscreen &&
         heroClip != null && clipState.aspect > 0f && clipState.aspect < 1f
     val heroClipMounted = canvas?.takeIf {
-        heroMode && coverPresentation == null && (!(panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen) || !collapse.done)
+        heroMode && coverPresentation == null && (!(panels.lyricsOpen || panels.queueOpen) || !collapse.done)
     }
     val clipFullscreen = spotifyCanvasOnPhone && heroClipMounted?.source == CanvasSource.SPOTIFY
     val clipPortrait = !clipFullscreen &&
         heroClipMounted != null && clipState.aspect > 0f && clipState.aspect < 1f
 
     val canvasAutoHideBlocked = !isPlaying || scrub.scrubbing || volume.dragging ||
-        panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || effectiveLyricsOffsetOpen ||
-        overlays.lyricsStyle || overlays.playAlongControls ||
+        panels.lyricsOpen || panels.queueOpen || effectiveLyricsOffsetOpen ||
+        overlays.lyricsStyle ||
         overlays.audioPipeline || overlays.videoQuality || overlays.cast || overlays.audioOutput ||
-        overlays.lyricsProviders || mixing || playAlongScrollState.value > 0
+        overlays.lyricsProviders || mixing || restingCardsScrollState.value > 0
     LaunchedEffect(
         spotifyCanvasPresentation,
         clipState.spotifyControlsOpen,
@@ -665,8 +640,8 @@ fun NowPlayingScreen(
         delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
         clipState.spotifyControlsOpen = false
     }
-    LaunchedEffect(spotifyCanvasPresentation, panels.lyricsOpen, panels.queueOpen, panels.playAlongOpen) {
-        if (spotifyCanvasPresentation && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
+    LaunchedEffect(spotifyCanvasPresentation, panels.lyricsOpen, panels.queueOpen) {
+        if (spotifyCanvasPresentation && !panels.lyricsOpen && !panels.queueOpen) {
             clipState.spotifyControlsOpen = true
         }
     }
@@ -689,10 +664,10 @@ fun NowPlayingScreen(
 
     val measures = remember { PlayerMeasures() }
     val darkTopBarIcons by remember(isTopBright) {
-        derivedStateOf { isTopBright && heroT.value > 0.5f && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen }
+        derivedStateOf { isTopBright && heroT.value > 0.5f && !panels.lyricsOpen && !panels.queueOpen }
     }
     val topBarGlyphTint by animateColorAsState(
-        targetValue = if (isTopBright && heroMode && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
+        targetValue = if (isTopBright && heroMode && !panels.lyricsOpen && !panels.queueOpen) {
             Color(0xFF161616).copy(alpha = 0.88f)
         } else {
             Color.White.copy(alpha = 0.85f)
@@ -793,11 +768,6 @@ fun NowPlayingScreen(
         }
     }
 
-    val importAudioTrigger: (() -> Unit)? = if (PlayerPlatform.host.audioImportSupported) {
-        remember { { PlayerPlatform.host.launchAudioImportPicker() } }
-    } else {
-        null
-    }
     val openAutomixStudio: () -> Unit = { automixStudioOpen = true }
     val playerOverlays: @Composable () -> Unit = {
         LikeBurstOverlay(
@@ -817,17 +787,6 @@ fun NowPlayingScreen(
             onSelectLyricsProvider = onSelectLyricsProvider,
             lyricsOffsetOpen = effectiveLyricsOffsetOpen,
             onDismissLyricsOffset = dismissLyricsOffset,
-            trackId = song.videoId,
-            trackTitle = song.title,
-            durationMs = durationMs,
-            palette = synesthesiaPalette,
-            playAlongState = playAlongState,
-            playAlongSession = playAlongSession,
-            playAlongTuning = playAlongTuning,
-            playAlongShowFingerNumbers = playAlongShowFingerNumbers,
-            playAlongLeftHanded = playAlongLeftHanded,
-            onImportAudio = importAudioTrigger,
-            onReanalyzePlayAlong = { playAlongSource.retry(song, durationMs) },
         )
         if (automixStudioOpen) {
             AutomixStudioSheet(playerHaze, synesthesiaPalette.colors.firstOrNull()) { automixStudioOpen = false }
@@ -843,7 +802,7 @@ fun NowPlayingScreen(
     val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasOpaque &&
         legacyMesh && !canvasFirstPortrait
     val fullCoverBackdropVisible = landscape ||
-        (!legacyMeshBackdrop && (tabletArtworkBackdrop || panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen))
+        (!legacyMeshBackdrop && (tabletArtworkBackdrop || panels.lyricsOpen || panels.queueOpen))
     val meshLiveFrames = if (
         spotifyCanvasPresentation || fullCoverBackdropVisible
     ) {
@@ -856,7 +815,7 @@ fun NowPlayingScreen(
         imageUrl = remoteArt,
         artPx = artPx,
         prepare = sheetSettled || landscape || tabletArtworkBackdrop || panels.lyricsOpen || panels.queueOpen ||
-            panels.playAlongOpen || playerPrewarmStage >= 1,
+            playerPrewarmStage >= 1,
     )
     val currentFullArtworkBlurImage = rememberUpdatedState(fullArtworkBlurImage)
     val currentLiveBlurFrames = rememberUpdatedState(
@@ -920,7 +879,7 @@ fun NowPlayingScreen(
                 (coverPresentation == null && canvas != null && clipState.rendered.value)
             )
     } else {
-        !dockMoving && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen && !panels.queueDragging &&
+        !dockMoving && !panels.lyricsOpen && !panels.queueOpen && !panels.queueDragging &&
             !collapse.pastHalf && (canvasActiveOnPlayer || (videoHeroMode && videoRendered))
     }
     LaunchedEffect(liveCanvasVisualActive) {
@@ -935,7 +894,6 @@ fun NowPlayingScreen(
         overlays.cast ||
         overlays.videoQuality ||
         overlays.lyricsStyle ||
-        overlays.playAlongControls ||
         overlays.queueSearch ||
         automixStudioOpen
 
@@ -1048,19 +1006,6 @@ fun NowPlayingScreen(
                     onToggleAutoplay = onToggleAutoplay,
                     audioVersionSwitching = audioVersionSwitching,
                     hideVolumeBar = hideVolumeBar,
-                    playAlongEligible = playAlongEligible,
-                    playAlongState = playAlongState,
-                    playAlongSession = playAlongSession,
-                    playAlongTuning = playAlongTuning,
-                    playAlongShowFingerNumbers = playAlongShowFingerNumbers,
-                    playAlongLeftHanded = playAlongLeftHanded,
-                    onAnalyzePlayAlong = { playAlongSource.requestAnalysis(song, durationMs) },
-                    onRetryPlayAlong = { playAlongSource.retry(song, durationMs) },
-                    onSeek = onSeek,
-                    onOpenPlayAlongControls = { overlays.playAlongControls = true },
-                    onImportAudio = if (PlayerPlatform.host.audioImportSupported) {
-                        { PlayerPlatform.host.launchAudioImportPicker() }
-                    } else null,
                     playerActions = playerActions,
                     playerOverlays = playerOverlays,
                     modifier = Modifier,
@@ -1106,7 +1051,7 @@ fun NowPlayingScreen(
                 PortraitBackdrop(
                 legacyMesh = legacyMeshBackdrop,
                 tablet = tabletArtworkBackdrop,
-                panelOpen = panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen,
+                panelOpen = panels.lyricsOpen || panels.queueOpen,
                 collapseP = p,
                 canvasFirstPortrait = canvasFirstPortrait,
                 spotifyCanvasPresentation = spotifyCanvasOpaque,
@@ -1177,7 +1122,7 @@ fun NowPlayingScreen(
                         canvas = clip,
                         isPlaying = isPlaying,
                         positionMs = if (scrub.scrubbing) (scrub.value * durationMs).toLong() else position.positionMs,
-                        pausedForTransition = panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || panels.queueDragging ||
+                        pausedForTransition = panels.lyricsOpen || panels.queueOpen || panels.queueDragging ||
                             collapse.started || dockMoving || !sheetSettled,
                         contentMode = if (clipFullscreen) {
                             CanvasContentMode.CROP
@@ -1191,14 +1136,14 @@ fun NowPlayingScreen(
                         onRenderedChanged = { clipState.rendered.value = it },
                         onFrameCaptured = { frame ->
                             if (!clipFullscreen && !tabletArtworkBackdrop &&
-                                !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen && !panels.queueDragging
+                                !panels.lyricsOpen && !panels.queueOpen && !panels.queueDragging
                             ) {
                                 clipState.frames.offer(frame)
                             }
                         },
                         refreshFrameEveryMs = if (
                             song.isVideo || clipFullscreen || tabletArtworkBackdrop ||
-                            panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || panels.queueDragging ||
+                            panels.lyricsOpen || panels.queueOpen || panels.queueDragging ||
                             dockMoving || !sheetSettled
                         ) {
                             null
@@ -1224,9 +1169,9 @@ fun NowPlayingScreen(
                 }
             }
 
-            val playerSubviewOpen = panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || effectiveLyricsOffsetOpen ||
+            val playerSubviewOpen = panels.lyricsOpen || panels.queueOpen || effectiveLyricsOffsetOpen ||
                 overlays.audioPipeline || overlays.videoQuality || overlays.cast || overlays.audioOutput ||
-                overlays.lyricsProviders || overlays.playAlongControls || overlays.lyricsShare != null
+                overlays.lyricsProviders || overlays.lyricsShare != null
             val heroScrimAlpha = ((artTopLuminance ?: 0f) - 0.58f).coerceAtLeast(0f) * 0.70f * heroT.value
             val targetTopGradientAlpha = if (playerSubviewOpen) {
                 maxOf(heroScrimAlpha, SUBVIEW_STATUS_SCRIM_MIN_ALPHA)
@@ -1270,20 +1215,16 @@ fun NowPlayingScreen(
             val orderedCardSlots = remember(playerCardOrder) { orderPlayerCardIds(playerCardOrder) }
             val musicInfoEligible = !effectiveIsLive && !song.isSpokenWord &&
                 song.localUri == null && song.videoId.isNotBlank()
-            val lyricsCardEligible = !effectiveIsLive && !song.isSpokenWord &&
-                syncedLyricsEnabled && !lyricsUnavailable
-            val restingDeckOpen = !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen &&
+            val restingDeckOpen = !panels.lyricsOpen && !panels.queueOpen &&
                 !panels.queueDragging && !videoMode &&
                 (!spotifyCanvasPresentation || clipState.spotifyControlsOpen)
-            val lyricsCardVisible = lyricsCardEligible && restingDeckOpen && (PlayerCardSlot.LYRICS !in hiddenPlayerCards)
-            val playAlongCardVisible = playAlongEligible && restingDeckOpen && (PlayerCardSlot.PLAY_ALONG !in hiddenPlayerCards)
             val songInfoCardVisible = musicInfoEligible && restingDeckOpen && (PlayerCardSlot.SONG_INFO !in hiddenPlayerCards)
             val artistCardVisible = musicInfoEligible && restingDeckOpen && (PlayerCardSlot.ARTIST !in hiddenPlayerCards)
-            val hasVisibleCards = lyricsCardVisible || playAlongCardVisible || songInfoCardVisible || artistCardVisible
+            val hasVisibleCards = songInfoCardVisible || artistCardVisible
             val hasHiddenCustomizeOnly = !hasVisibleCards && restingDeckOpen && onCustomizePlayerCards != null
             val restingCardsScrollable = hasVisibleCards || hasHiddenCustomizeOnly
-            val scrollContainerActive = restingCardsScrollable || playAlongScrollState.value > 0
-            val playAlongPeekReveal by animateFloatAsState(
+            val scrollContainerActive = restingCardsScrollable || restingCardsScrollState.value > 0
+            val cardsPeekReveal by animateFloatAsState(
                 targetValue = if (hasVisibleCards) 1f else 0f,
                 animationSpec = if (reduceAnimation) {
                     snap()
@@ -1293,18 +1234,16 @@ fun NowPlayingScreen(
                         easing = FastInEaseOutEasing,
                     )
                 },
-                label = "playAlongPeekReveal",
+                label = "cardsPeekReveal",
             )
-            val playAlongCardMounted = playAlongCardVisible || (playAlongEligible && PlayerCardSlot.PLAY_ALONG !in hiddenPlayerCards && playAlongPeekReveal > 0.005f)
-            val lyricsCardMounted = lyricsCardVisible || (lyricsCardEligible && PlayerCardSlot.LYRICS !in hiddenPlayerCards && playAlongPeekReveal > 0.005f)
-            val songInfoCardMounted = songInfoCardVisible || (musicInfoEligible && PlayerCardSlot.SONG_INFO !in hiddenPlayerCards && playAlongPeekReveal > 0.005f)
-            val artistCardMounted = artistCardVisible || (musicInfoEligible && PlayerCardSlot.ARTIST !in hiddenPlayerCards && playAlongPeekReveal > 0.005f)
+            val songInfoCardMounted = songInfoCardVisible || (musicInfoEligible && PlayerCardSlot.SONG_INFO !in hiddenPlayerCards && cardsPeekReveal > 0.005f)
+            val artistCardMounted = artistCardVisible || (musicInfoEligible && PlayerCardSlot.ARTIST !in hiddenPlayerCards && cardsPeekReveal > 0.005f)
             LaunchedEffect(restingCardsScrollable, reduceAnimation, animSpeed) {
-                if (!restingCardsScrollable && playAlongScrollState.value != 0) {
+                if (!restingCardsScrollable && restingCardsScrollState.value != 0) {
                     if (reduceAnimation) {
-                        playAlongScrollState.scrollTo(0)
+                        restingCardsScrollState.scrollTo(0)
                     } else {
-                        playAlongScrollState.animateScrollTo(
+                        restingCardsScrollState.animateScrollTo(
                             value = 0,
                             animationSpec = tween(
                                 durationMillis = (340f / animSpeed).roundToInt().coerceIn(140, 700),
@@ -1314,11 +1253,11 @@ fun NowPlayingScreen(
                     }
                 }
             }
-            LaunchedEffect(hasHiddenCustomizeOnly, playAlongScrollState.isScrollInProgress, reduceAnimation) {
-                if (hasHiddenCustomizeOnly && !playAlongScrollState.isScrollInProgress && playAlongScrollState.value > 0) {
-                    val maxScroll = playAlongScrollState.maxValue
-                    if (maxScroll > 0 && playAlongScrollState.value >= (maxScroll * 0.45f).roundToInt()) {
-                        playAlongScrollState.animateScrollTo(
+            LaunchedEffect(hasHiddenCustomizeOnly, restingCardsScrollState.isScrollInProgress, reduceAnimation) {
+                if (hasHiddenCustomizeOnly && !restingCardsScrollState.isScrollInProgress && restingCardsScrollState.value > 0) {
+                    val maxScroll = restingCardsScrollState.maxValue
+                    if (maxScroll > 0 && restingCardsScrollState.value >= (maxScroll * 0.45f).roundToInt()) {
+                        restingCardsScrollState.animateScrollTo(
                             value = maxScroll,
                             animationSpec = if (reduceAnimation) {
                                 snap()
@@ -1327,7 +1266,7 @@ fun NowPlayingScreen(
                             },
                         )
                         delay(2800L)
-                        playAlongScrollState.animateScrollTo(
+                        restingCardsScrollState.animateScrollTo(
                             value = 0,
                             animationSpec = if (reduceAnimation) {
                                 snap()
@@ -1336,7 +1275,7 @@ fun NowPlayingScreen(
                             },
                         )
                     } else {
-                        playAlongScrollState.animateScrollTo(
+                        restingCardsScrollState.animateScrollTo(
                             value = 0,
                             animationSpec = if (reduceAnimation) {
                                 snap()
@@ -1399,7 +1338,7 @@ fun NowPlayingScreen(
                     )
                 }
 
-                // Only pin the top bar when Play Along isn't part of the resting scroll;
+                // Only pin the top bar when resting cards aren't part of the resting scroll;
                 // in resting portrait mode it scrolls off-screen naturally with the artwork.
                 if (!scrollContainerActive) {
                     topBarContent()
@@ -1418,24 +1357,22 @@ fun NowPlayingScreen(
                         viewportHeight + statusBarTop + topStrip
                     }
                     val anyCardEligibleAndEnabled =
-                        (lyricsCardEligible && PlayerCardSlot.LYRICS !in hiddenPlayerCards) ||
-                            (playAlongEligible && PlayerCardSlot.PLAY_ALONG !in hiddenPlayerCards) ||
-                            (musicInfoEligible && (PlayerCardSlot.SONG_INFO !in hiddenPlayerCards || PlayerCardSlot.ARTIST !in hiddenPlayerCards))
+                        musicInfoEligible && (PlayerCardSlot.SONG_INFO !in hiddenPlayerCards || PlayerCardSlot.ARTIST !in hiddenPlayerCards)
                     val fullPeekLipHeight = if (anyCardEligibleAndEnabled && !videoMode && fullHeightEstimate >= 520.dp) {
-                        PLAY_ALONG_PEEK_LIP_HEIGHT
+                        RESTING_CARDS_PEEK_LIP_HEIGHT
                     } else {
                         0.dp
                     }
-                    val peekLipHeight = fullPeekLipHeight * playAlongPeekReveal.coerceIn(0f, 1f)
+                    val peekLipHeight = fullPeekLipHeight * cardsPeekReveal.coerceIn(0f, 1f)
                     val primaryViewportHeight = (viewportHeight - peekLipHeight).coerceAtLeast(320.dp)
 
                     val immersionFadeOutPx = with(density) { 64.dp.toPx() }
                     val immersionAlpha by remember(immersionFadeOutPx) {
                         derivedStateOf {
                             val scrollProgress = if (immersionFadeOutPx > 0f) {
-                                (playAlongScrollState.value / immersionFadeOutPx).coerceIn(0f, 1f)
+                                (restingCardsScrollState.value / immersionFadeOutPx).coerceIn(0f, 1f)
                             } else 1f
-                            (1f - scrollProgress) * playAlongPeekReveal.coerceIn(0f, 1f)
+                            (1f - scrollProgress) * cardsPeekReveal.coerceIn(0f, 1f)
                         }
                     }
 
@@ -1482,7 +1419,7 @@ fun NowPlayingScreen(
                             .then(
                                 if (scrollContainerActive) {
                                     Modifier.verticalScroll(
-                                        state = playAlongScrollState,
+                                        state = restingCardsScrollState,
                                         enabled = restingCardsScrollable && !overlays.audioPipeline && !overlays.cast && !panelScrolling,
                                     )
                                 } else {
@@ -1529,7 +1466,7 @@ fun NowPlayingScreen(
                             .coerceAtLeast(THUMB_SIZE)
                         val slack = (roomy - wantArt - ART_TITLE_GAP - HEADER_HEIGHT).coerceAtLeast(0.dp)
                         val controlDeckIsMeasured = !spotifyCanvasPresentation || playerDeckSettledOpen
-                        if (!panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen && !panels.queueDragging && collapse.atRest && controlDeckIsMeasured) {
+                        if (!panels.lyricsOpen && !panels.queueOpen && !panels.queueDragging && collapse.atRest && controlDeckIsMeasured) {
                             val target = with(density) {
                                 val half = slack.coerceAtMost(CONTROL_GAP_SPREAD_MAX * 2).toPx().div(2f).roundToInt()
                                 (half * 2).toDp()
@@ -1581,7 +1518,7 @@ fun NowPlayingScreen(
                             statusBarTop + topStrip + ART_BOX_TOP_PAD + groupTop + fullArt + ART_TITLE_GAP / 2
                         }
                         val cardBottom = statusBarTop + topStrip + ART_BOX_TOP_PAD + groupTop + fullArt
-                        val bannerSettled = (!panels.lyricsOpen && !panels.playAlongOpen) || measures.heroHeight == 0.dp
+                        val bannerSettled = !panels.lyricsOpen || measures.heroHeight == 0.dp
                         if (bannerSettled && (bannerBottom != measures.heroHeight || cardBottom != measures.cardBottom)) {
                             SideEffect {
                                 measures.heroHeight = bannerBottom
@@ -1696,13 +1633,13 @@ fun NowPlayingScreen(
                                 val target = (position.positionMs + deltaMs).coerceIn(0L, maxDur)
                                 onSeek(target)
                             },
-                            onToggleFullBleedArtwork = if (!canvasActiveOnPlayer && !videoMode && tapArtworkToToggleFullScreen && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
+                            onToggleFullBleedArtwork = if (!canvasActiveOnPlayer && !videoMode && tapArtworkToToggleFullScreen && !panels.lyricsOpen && !panels.queueOpen) {
                                 {
                                     haptics.play(Haptic.Tap)
                                     PlayerSettings.setFullBleedArtwork(!fullBleedArt)
                                 }
                             } else null,
-                            onToggleCanvasControls = if (spotifyCanvasPresentation && !mixing && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
+                            onToggleCanvasControls = if (spotifyCanvasPresentation && !mixing && !panels.lyricsOpen && !panels.queueOpen) {
                                 { clipState.spotifyControlsOpen = !clipState.spotifyControlsOpen }
                             } else null,
                         )
@@ -1718,7 +1655,7 @@ fun NowPlayingScreen(
                             titleStart = ::titleStart,
                             p = p,
                             scrolls = {
-                                !(panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || panels.queueDragging) && !collapse.pastSettling
+                                !(panels.lyricsOpen || panels.queueOpen || panels.queueDragging) && !collapse.pastSettling
                             },
                             headerHeight = HEADER_HEIGHT,
                             thumbSize = THUMB_SIZE,
@@ -1731,7 +1668,7 @@ fun NowPlayingScreen(
                             onOpenAlbum = onOpenAlbum,
                             onOpenArtist = onOpenArtist,
                             onDismissBandBottom = { measures.dismissBandBottom = it },
-                            onCollapsedTap = if (panels.playAlongOpen) panels.closePlayAlong else null,
+                            onCollapsedTap = null,
                             lyricsOpen = panels.lyricsOpen,
                             canShareLyrics = lyricsShareEnabled && !lyrics.isNullOrEmpty(),
                             onShareLyrics = {
@@ -1769,7 +1706,7 @@ fun NowPlayingScreen(
                             )
                         }
 
-                        val queuePanelVisible = !panels.lyricsOpen && !panels.playAlongOpen &&
+                        val queuePanelVisible = !panels.lyricsOpen &&
                             (panels.queueDragging || panels.queueOpen || queueReveal > 0.005f)
                         if (queuePanelVisible || playerPrewarmStage >= 3) {
                             PortraitQueuePane(
@@ -1788,33 +1725,6 @@ fun NowPlayingScreen(
                                 onPlayNext = { onPlayNext?.invoke(it) },
                             )
                         }
-
-                        val playAlongPanelVisible = playAlongEligible && (panels.playAlongOpen || playAlongReveal > 0.005f)
-                        if (playAlongPanelVisible) {
-                            PortraitPlayAlongPane(
-                                visible = playAlongPanelVisible,
-                                reveal = { playAlongReveal },
-                                analysisState = playAlongState,
-                                session = playAlongSession,
-                                tuning = playAlongTuning,
-                                showFingerNumbers = playAlongShowFingerNumbers,
-                                leftHanded = playAlongLeftHanded,
-                                isPlaying = isPlaying,
-                                position = position,
-                                palette = synesthesiaPalette,
-                                onAnalyze = { playAlongSource.requestAnalysis(song, durationMs) },
-                                onRetry = { playAlongSource.retry(song, durationMs) },
-                                onSeek = onSeek,
-                                onOpenControls = { overlays.playAlongControls = true },
-                                onImportAudio = importAudioTrigger,
-                                onClose = panels.closePlayAlong,
-                                trackKey = song.videoId,
-                                syncedLyricsEnabled = syncedLyricsEnabled,
-                                lyrics = lyricsTranslation.displayedLyrics,
-                                lyricsPlayhead = lyricsPlayhead,
-                                trackDurationMs = durationMs,
-                            )
-                        }
                     }
 
                     SlidingPlayerDeck(
@@ -1829,7 +1739,7 @@ fun NowPlayingScreen(
                                 panels.queueTransportActivity++
                             }
                         } else Modifier,
-                        fadeIn = { !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen && p() > 0f },
+                        fadeIn = { !panels.lyricsOpen && !panels.queueOpen && p() > 0f },
                     ) {
                         PortraitControlDeck(
                             panels = panels,
@@ -1904,12 +1814,12 @@ fun NowPlayingScreen(
                     }
                         }
 
-                        val cardSlidePx = with(density) { (PLAY_ALONG_PEEK_LIP_HEIGHT + 36.dp).toPx() }
+                        val cardSlidePx = with(density) { (RESTING_CARDS_PEEK_LIP_HEIGHT + 36.dp).toPx() }
                         val cardRevealMod = Modifier
                             .padding(horizontal = PLAYER_GUTTER)
                             .widthIn(max = PLAYER_MAX_WIDTH)
                             .graphicsLayer {
-                                val reveal = playAlongPeekReveal
+                                val reveal = cardsPeekReveal
                                 translationY = (1f - reveal) * cardSlidePx
                                 alpha = reveal.coerceIn(0f, 1f)
                                 val scale = 0.94f + 0.06f * reveal.coerceIn(0f, 1.05f)
@@ -1918,8 +1828,6 @@ fun NowPlayingScreen(
                             }
                         val mountedCards = orderedCardSlots.filter { slot ->
                             when (slot) {
-                                PlayerCardSlot.LYRICS -> lyricsCardMounted
-                                PlayerCardSlot.PLAY_ALONG -> playAlongCardMounted
                                 PlayerCardSlot.SONG_INFO -> songInfoCardMounted
                                 PlayerCardSlot.ARTIST -> artistCardMounted
                                 else -> false
@@ -1929,32 +1837,6 @@ fun NowPlayingScreen(
                             val topPad = if (index == 0) 4.dp else 0.dp
                             val bottomPad = if (index == mountedCards.lastIndex && onCustomizePlayerCards == null) 28.dp else 14.dp
                             when (slot) {
-                                PlayerCardSlot.LYRICS -> PortraitLyricsCard(
-                                    song = song,
-                                    lyrics = lyricsTranslation.displayedLyrics,
-                                    lyricsPlayhead = lyricsPlayhead,
-                                    isPlaying = isPlaying,
-                                    lyricsSourceLabel = lyricsSource?.label,
-                                    palette = synesthesiaPalette,
-                                    hazeState = playerHaze,
-                                    interactive = lyricsCardVisible,
-                                    onOpenLyrics = panels.openLyrics,
-                                    modifier = cardRevealMod.padding(top = topPad, bottom = bottomPad),
-                                )
-                                PlayerCardSlot.PLAY_ALONG -> PlayAlongCard(
-                                    analysisState = playAlongState,
-                                    session = playAlongSession,
-                                    tuning = playAlongTuning,
-                                    position = position,
-                                    palette = synesthesiaPalette,
-                                    hazeState = playerHaze,
-                                    onAnalyze = { playAlongSource.requestAnalysis(song, durationMs) },
-                                    onRetry = { playAlongSource.retry(song, durationMs) },
-                                    onOpenPanel = panels.openPlayAlong,
-                                    onImportAudio = importAudioTrigger,
-                                    interactive = playAlongCardVisible,
-                                    modifier = cardRevealMod.padding(top = topPad, bottom = bottomPad),
-                                )
                                 PlayerCardSlot.SONG_INFO -> PortraitSongInfoCard(
                                     song = song,
                                     palette = synesthesiaPalette,
@@ -1983,7 +1865,7 @@ fun NowPlayingScreen(
                                     onCustomizePlayerCards()
                                     if (hasHiddenCustomizeOnly) {
                                         customizeScope.launch {
-                                            playAlongScrollState.animateScrollTo(0)
+                                            restingCardsScrollState.animateScrollTo(0)
                                         }
                                     }
                                 },
@@ -1992,9 +1874,9 @@ fun NowPlayingScreen(
                                     .padding(top = 4.dp, bottom = 28.dp)
                                     .graphicsLayer {
                                         if (hasVisibleCards) {
-                                            alpha = playAlongPeekReveal.coerceIn(0f, 1f)
+                                            alpha = cardsPeekReveal.coerceIn(0f, 1f)
                                         } else {
-                                            val t = (playAlongScrollState.value / customizeRevealFadePx).coerceIn(0f, 1f)
+                                            val t = (restingCardsScrollState.value / customizeRevealFadePx).coerceIn(0f, 1f)
                                             alpha = t
                                             val s = 0.92f + 0.08f * t
                                             scaleX = s
@@ -2009,7 +1891,7 @@ fun NowPlayingScreen(
             }
 
             if (videoHeroMode && measures.heroHeight > 0.dp && !collapse.pastHalf &&
-                !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen && (videoControlsVisible || videoControlsAlpha > 0f)
+                !panels.lyricsOpen && !panels.queueOpen && (videoControlsVisible || videoControlsAlpha > 0f)
             ) {
                 Box(
                     modifier = Modifier

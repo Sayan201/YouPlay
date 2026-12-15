@@ -96,7 +96,7 @@ private object PortraitSongInfoCache {
 }
 
 /**
- * Shared frosted-glass card decoration matching [PlayAlongCard] for resting portrait player cards.
+ * Shared frosted-glass card decoration for resting portrait player cards.
  */
 @Composable
 internal fun rememberPortraitCardSurface(
@@ -153,7 +153,7 @@ internal fun rememberPortraitCardSurface(
 }
 
 /**
- * Frosted-glass Song Info card displayed below [PlayAlongCard] in the resting portrait player.
+ * Frosted-glass Song Info card displayed in the resting portrait player.
  */
 @Composable
 internal fun PortraitSongInfoCard(

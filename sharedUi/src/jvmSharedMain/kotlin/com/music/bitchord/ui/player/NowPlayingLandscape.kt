@@ -52,9 +52,6 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.isEpisode
-import com.music.bitchord.data.model.isSpokenWord
-import com.music.bitchord.data.playalong.ChordAnalysisState
-import com.music.bitchord.data.playalong.GuitarTuning
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.lyrics_not_available
@@ -166,17 +163,6 @@ internal fun LandscapeAndVideoNowPlaying(
     onToggleAutoplay: () -> Unit,
     audioVersionSwitching: Boolean,
     hideVolumeBar: Boolean,
-    playAlongEligible: Boolean,
-    playAlongState: ChordAnalysisState,
-    playAlongSession: PlayAlongSessionState,
-    playAlongTuning: GuitarTuning,
-    playAlongShowFingerNumbers: Boolean,
-    playAlongLeftHanded: Boolean,
-    onAnalyzePlayAlong: () -> Unit,
-    onRetryPlayAlong: () -> Unit,
-    onSeek: (Long) -> Unit,
-    onOpenPlayAlongControls: () -> Unit,
-    onImportAudio: (() -> Unit)?,
     playerActions: @Composable () -> Unit,
     playerOverlays: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -346,7 +332,7 @@ internal fun LandscapeAndVideoNowPlaying(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val disableInfiniteLoops by PlayerSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val panelOpen = panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen
+    val panelOpen = panels.lyricsOpen || panels.queueOpen
 
     fun landscapeDockPose(): LandscapeDockPose? {
         if (dock == null) return null
@@ -392,7 +378,6 @@ internal fun LandscapeAndVideoNowPlaying(
                 modifier = backdropSourceModifier,
                 pane = when {
                     panels.lyricsOpen -> PlayerPane.Lyrics
-                    panels.playAlongOpen && playAlongEligible -> PlayerPane.PlayAlong
                     panels.queueOpen -> PlayerPane.Queue
                     else -> PlayerPane.Main
                 },
@@ -400,11 +385,9 @@ internal fun LandscapeAndVideoNowPlaying(
                     when (selectedPane) {
                         PlayerPane.Main -> panels.closePanels()
                         PlayerPane.Lyrics -> panels.openLyrics()
-                        PlayerPane.PlayAlong -> if (playAlongEligible) panels.openPlayAlong()
                         PlayerPane.Queue -> {
                             panels.queueOpen = true
                             panels.closeLyrics()
-                            panels.closePlayAlong()
                         }
                     }
                 },
@@ -526,7 +509,6 @@ internal fun LandscapeAndVideoNowPlaying(
                         palette = synesthesiaPalette,
                         currentPane = when {
                             panels.lyricsOpen -> PlayerPane.Lyrics
-                            panels.playAlongOpen && playAlongEligible -> PlayerPane.PlayAlong
                             panels.queueOpen -> PlayerPane.Queue
                             else -> PlayerPane.Main
                         },
@@ -772,31 +754,6 @@ internal fun LandscapeAndVideoNowPlaying(
                         onClear = onClearQueue,
                         onDragActiveChange = onQueueDragActiveChange,
                         onPlayNext = onPlayNext,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                },
-                playAlongEligible = playAlongEligible,
-                playAlongPane = {
-                    PlayAlongPane(
-                        analysisState = playAlongState,
-                        session = playAlongSession,
-                        tuning = playAlongTuning,
-                        showFingerNumbers = playAlongShowFingerNumbers,
-                        leftHanded = playAlongLeftHanded,
-                        isPlaying = isPlaying,
-                        position = position,
-                        palette = synesthesiaPalette,
-                        onAnalyze = onAnalyzePlayAlong,
-                        onRetry = onRetryPlayAlong,
-                        onSeek = onSeek,
-                        onOpenControls = onOpenPlayAlongControls,
-                        onImportAudio = onImportAudio,
-                        onClose = null,
-                        trackKey = song.videoId,
-                        syncedLyricsEnabled = syncedLyricsEnabled,
-                        lyrics = lyricsTranslation.displayedLyrics,
-                        lyricsPlayhead = lyricsPlayhead,
-                        trackDurationMs = durationMs,
                         modifier = Modifier.fillMaxSize(),
                     )
                 },

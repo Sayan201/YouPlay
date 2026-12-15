@@ -1970,17 +1970,6 @@ Ao ativar esta opção, você concorda com estes termos.</string>
     <string name="extra_low_volume_subtitle">Corta o volume de saída em 85% (-16,5 dB) para ouvir bem baixinho</string>
     <string name="smooth_pause">Pausa suave</string>
     <string name="smooth_pause_subtitle">Aumenta e diminui o som suavemente ao reproduzir e pausar</string>
-    <string name="play_along_settings_header">Tocar junto</string>
-    <string name="play_along_neural_model_title">Detecção aprimorada de acordes (modelo neural)</string>
-    <string name="play_along_neural_model_not_downloaded">Baixe o modelo neural opcional (~%1$s MB) para maior precisão em mixagens densas</string>
-    <string name="play_along_neural_model_downloading">Baixando modelo neural de acordes (%1$d%%)…</string>
-    <string name="play_along_neural_model_verifying">Verificando checksum do modelo neural (SHA-256)…</string>
-    <string name="play_along_neural_model_ready_active">Modelo neural ativo (%1$s MB)</string>
-    <string name="play_along_neural_model_ready_paused">Modelo neural baixado (%1$s MB) · DSP rápido ativo</string>
-    <string name="play_along_neural_model_error_subtitle">Falha no download ou verificação (toque para tentar novamente)</string>
-    <string name="play_along_neural_model_retry">Tentar baixar modelo novamente</string>
-    <string name="play_along_neural_model_delete">Remover modelo neural baixado</string>
-    <string name="play_along_neural_model_delete_subtitle">Libere %1$s MB de espaço e use DSP rápido local</string>
     <string name="youtube_premium_audio">Áudio do YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Tenho Premium: transmitir o Opus de maior qualidade a ~256 kbps em vez dos 160 kbps padrão</string>
     <string name="artist_signatures">Assinaturas de artistas</string>
@@ -2062,8 +2051,6 @@ Ao ativar esta opção, você concorda com estes termos.</string>
     <string name="csv_import_no_songs">No valid songs were found in this CSV file.</string>
     <string name="csv_import_failed">Couldn\'t import the CSV: %1$s</string>
     <string name="customize_player_ui">Personalizar player</string>
-    <string name="player_card_lyrics">Letras</string>
-    <string name="player_card_play_along">Play Along</string>
     <string name="player_card_song_info">Info da música</string>
     <string name="player_card_artist">Sobre o artista</string>
     <string name="playlist_short">Playlist</string>

@@ -113,6 +113,9 @@ class PlayerSheetMotion(
     /** How far a downward pull has to travel, in pixels, to dismiss without a flick. */
     var dismissDistance = 0f
 
+    /** When true, open/close/release settle immediately without spring/tween travel. */
+    var reduceMotion = false
+
     /** Clock source for pull duration & fallback velocity; overridden in unit tests. */
     internal var nanoTime: () -> Long = System::nanoTime
 
@@ -146,6 +149,11 @@ class PlayerSheetMotion(
             if (closing && holding) {
                 settle?.cancel()
                 reopening()
+                if (reduceMotion) {
+                    held = Float.NaN
+                    GlassMotion.sheet.settled()
+                    return
+                }
                 val from = held
                 settle = scope.launch {
                     slide(from = from, to = 0f)
@@ -157,6 +165,12 @@ class PlayerSheetMotion(
         }
         settle?.cancel()
         closing = false
+        if (reduceMotion) {
+            held = Float.NaN
+            setShown(true)
+            GlassMotion.sheet.settled()
+            return
+        }
         val travel = travel()
         held = travel
         // The raise is motion from its first frame: the docked artwork is
@@ -189,6 +203,10 @@ class PlayerSheetMotion(
         closing = true
         settle?.cancel()
         dismissPull = false
+        if (reduceMotion) {
+            dismissQuietly()
+            return
+        }
         val from = position().takeUnless { it.isNaN() } ?: run {
             dismissQuietly()
             return
@@ -256,6 +274,15 @@ class PlayerSheetMotion(
         } else if (closing) {
             // Caught by the mini player on its way down and pulled back up.
             reopening()
+        }
+        if (reduceMotion) {
+            if (open) {
+                held = Float.NaN
+                GlassMotion.sheet.settled()
+            } else {
+                dismissQuietly()
+            }
+            return
         }
         val from = held
         // The spring stamps per frame; this covers the handoff into it.

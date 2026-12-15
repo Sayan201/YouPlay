@@ -4,12 +4,10 @@ package com.music.bitchord.ui.player
  * Canonical identifiers and ordering for below-the-fold portrait player cards.
  */
 object PlayerCardSlot {
-    const val LYRICS = "lyrics"
-    const val PLAY_ALONG = "play_along"
     const val SONG_INFO = "song_info"
     const val ARTIST = "artist"
 
-    val DEFAULT_ORDER: List<String> = listOf(LYRICS, PLAY_ALONG, SONG_INFO, ARTIST)
+    val DEFAULT_ORDER: List<String> = listOf(SONG_INFO, ARTIST)
 }
 
 /**

@@ -32,7 +32,6 @@ import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.innertube.StreamResolver
-import com.music.bitchord.data.playalong.GuitarTuning
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.LocalPlaybackVolume
 import com.music.bitchord.playback.EqLayout
@@ -856,18 +855,6 @@ object AppSettings {
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
 
-    /** Global guitar tuning used by the Play Along chord diagram engine. */
-    val playAlongTuning = MutableStateFlow(GuitarTuning.STANDARD)
-
-    /** Whether finger numbers (1-4) render inside chord fretboard dots. */
-    val playAlongShowFingerNumbers = MutableStateFlow(true)
-
-    /** Whether the Play Along fretboard mirrors strings left-to-right for left-handed players. */
-    val playAlongLeftHanded = MutableStateFlow(false)
-
-    /** Whether Stage B optional downloadable ONNX chord model inference is enabled when locally ready. */
-    val playAlongNeuralModelEnabled = MutableStateFlow(false)
-
     /**
      * Time-synced lyrics on the player, lit up as they are sung.
      *
@@ -1536,14 +1523,6 @@ object AppSettings {
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
-        playAlongTuning.value = runCatching {
-            GuitarTuning.valueOf(
-                prefs.getString(KEY_PLAY_ALONG_TUNING, null) ?: GuitarTuning.STANDARD.name,
-            )
-        }.getOrDefault(GuitarTuning.STANDARD)
-        playAlongShowFingerNumbers.value = prefs.getBoolean(KEY_PLAY_ALONG_FINGER_NUMBERS, true)
-        playAlongLeftHanded.value = prefs.getBoolean(KEY_PLAY_ALONG_LEFT_HANDED, false)
-        playAlongNeuralModelEnabled.value = prefs.getBoolean(KEY_PLAY_ALONG_NEURAL_MODEL, false)
         syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
@@ -3011,38 +2990,6 @@ object AppSettings {
         prefs.edit().putString(KEY_LAST_PLAYER_SCREEN, value.name).apply()
     }
 
-    fun setPlayAlongTuning(value: GuitarTuning) {
-        if (playAlongTuning.value == value) return
-        playAlongTuning.value = value
-        if (this::prefs.isInitialized) {
-            prefs.edit().putString(KEY_PLAY_ALONG_TUNING, value.name).apply()
-        }
-    }
-
-    fun setPlayAlongShowFingerNumbers(value: Boolean) {
-        if (playAlongShowFingerNumbers.value == value) return
-        playAlongShowFingerNumbers.value = value
-        if (this::prefs.isInitialized) {
-            prefs.edit().putBoolean(KEY_PLAY_ALONG_FINGER_NUMBERS, value).apply()
-        }
-    }
-
-    fun setPlayAlongLeftHanded(value: Boolean) {
-        if (playAlongLeftHanded.value == value) return
-        playAlongLeftHanded.value = value
-        if (this::prefs.isInitialized) {
-            prefs.edit().putBoolean(KEY_PLAY_ALONG_LEFT_HANDED, value).apply()
-        }
-    }
-
-    fun setPlayAlongNeuralModelEnabled(value: Boolean) {
-        if (playAlongNeuralModelEnabled.value == value) return
-        playAlongNeuralModelEnabled.value = value
-        if (this::prefs.isInitialized) {
-            prefs.edit().putBoolean(KEY_PLAY_ALONG_NEURAL_MODEL, value).apply()
-        }
-    }
-
     /**
      * Clamped to [DEFAULT_CACHE_LIMIT_BYTES]..[MAX_CACHE_LIMIT_BYTES] — the floor is the default, not zero.
      * Anything past [MAX_CACHE_LIMIT_BYTES] is [UNLIMITED_CACHE_LIMIT_BYTES].
@@ -4167,10 +4114,6 @@ object AppSettings {
     private const val KEY_ENABLE_BREATHING_AURA = "enable_breathing_aura"
     private const val KEY_LANDSCAPE_FONT_SCALE = "landscape_font_scale"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
-    private const val KEY_PLAY_ALONG_TUNING = "play_along_tuning"
-    private const val KEY_PLAY_ALONG_FINGER_NUMBERS = "play_along_finger_numbers"
-    private const val KEY_PLAY_ALONG_LEFT_HANDED = "play_along_left_handed"
-    private const val KEY_PLAY_ALONG_NEURAL_MODEL = "play_along_neural_model_enabled"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"
     private const val KEY_LYRICS_SOURCES = "lyrics_sources"
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"

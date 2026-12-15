@@ -253,7 +253,6 @@ import com.music.bitchord.ui.screens.SpotifyCanvasAuthScreen
 import com.music.bitchord.ui.screens.SpotifyLibraryScreen
 import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.bitchord.playback.AudioCache
-import com.music.bitchord.playback.AudioImportLink
 import com.music.bitchord.playback.LinkRequest
 import com.music.bitchord.playback.MusicLink
 import com.music.bitchord.playback.OriginalVersion
@@ -385,9 +384,7 @@ import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.media3.common.Player
 import com.music.bitchord.data.YtMusicRepository
-import com.music.bitchord.ui.player.AudioImportSheet
 import com.music.bitchord.ui.player.NowPlayingScreen
-import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.ui.player.NowPlayingQueueTools
 import com.music.bitchord.ui.player.PlayerPanelHost
 import com.music.bitchord.ui.player.rememberFullArtworkBlurImage
@@ -603,10 +600,7 @@ class MainActivity : AppCompatActivity() {
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
-        val handledByMusicLink = MusicLink.consume(intent)
-        if (!handledByMusicLink) {
-            AudioImportLink.consume(this, intent)
-        }
+        MusicLink.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val performancePolicy by AppSettings.performancePolicy.collectAsStateWithLifecycle()
@@ -805,10 +799,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
-        val handledByMusicLink = MusicLink.consume(intent)
-        if (!handledByMusicLink) {
-            AudioImportLink.consume(this, intent)
-        }
+        MusicLink.consume(intent)
     }
 }
 
@@ -898,7 +889,6 @@ private fun BitChordApp(
      * permanent pane.
      */
     var showNowPlaying by remember { mutableStateOf(false) }
-    var openPlayAlongNonce by remember { mutableIntStateOf(0) }
     var queueSaveOpen by rememberSaveable { mutableStateOf(false) }
     // Where the two ends of opening and closing the player meet: the mini
     // player's cover reports itself here, the sheet its offset, and the player
@@ -925,6 +915,7 @@ private fun BitChordApp(
     val reducePlayerMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val miniplayerAnimationSpeed by AppSettings.miniplayerAnimationSpeed.collectAsStateWithLifecycle()
     val activeDock = playerDock.takeIf { !reducePlayerMotion }
+    playerSheetMotion.reduceMotion = reducePlayerMotion
     playerSheetMotion.animationSpeed = miniplayerAnimationSpeed
     playerSheetMotion.flingVelocity = with(LocalDensity.current) { PLAYER_PULL_FLING_VELOCITY.toPx() }
     playerSheetMotion.dismissDistance = with(LocalDensity.current) { PLAYER_PULL_DISMISS_DISTANCE.toPx() }
@@ -2650,22 +2641,6 @@ private fun BitChordApp(
                 .show()
         }
     }
-    val audioImportPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            AudioImportLink.importUri(context, uri)
-        }
-    }
-    DisposableEffect(audioImportPicker) {
-        AndroidPlayerHost.onLaunchAudioImportPicker = {
-            audioImportPicker.launch(arrayOf("audio/*"))
-        }
-        onDispose {
-            AndroidPlayerHost.onLaunchAudioImportPicker = null
-        }
-    }
-    val audioImportState by AudioImportLink.state.collectAsStateWithLifecycle()
 
     val csvImportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -3422,7 +3397,6 @@ private fun BitChordApp(
             lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
             lyricsOffsetOpen = showLyricsOffset,
             onDismissLyricsOffset = { showLyricsOffset = false },
-            openPlayAlongNonce = openPlayAlongNonce,
             onCustomizePlayerCards = { showPlayerCardsCustomizeDialog = true },
             onListenTogether = {
                 // The player is a sheet over the page, so it has to come down
@@ -7076,33 +7050,6 @@ private fun BitChordApp(
         shareSongTarget = shareSongTarget,
         onDismissShareSong = { shareSongTarget = null },
     )
-    }
-
-    audioImportState?.let { importState ->
-        BackHandler { AudioImportLink.dismiss() }
-        AudioImportSheet(
-            state = importState,
-            hazeState = hazeState,
-            accentColor = MaterialTheme.colorScheme.primary,
-            onOpenInPlayer = { importedSong, _ ->
-                AudioImportLink.dismiss()
-                AppSettings.setLastPlayerScreen(LastPlayerScreen.PLAY_ALONG)
-                openPlayAlongNonce++
-                scope.launch {
-                    controller?.playSongs(listOf(importedSong), 0)
-                }
-                showNowPlaying = true
-            },
-            onPickLocalFile = {
-                audioImportPicker.launch(arrayOf("audio/*"))
-            },
-            onRetry = {
-                AudioImportLink.retry(context)
-            },
-            onDismiss = {
-                AudioImportLink.dismiss()
-            },
-        )
     }
 }
 

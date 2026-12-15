@@ -2010,17 +2010,6 @@
     <string name="extra_low_volume_subtitle">बेहद धीमी आवाज़ में सुनने के लिए आउटपुट वॉल्यूम को 85% (-16.5 dB) कम करता है</string>
     <string name="smooth_pause">स्मूथ पॉज़</string>
     <string name="smooth_pause_subtitle">चलाने पर आवाज़ धीरे-धीरे बढ़ती है और रोकने पर स्मूथ फ़ेड-आउट होती है</string>
-    <string name="play_along_settings_header">प्ले अलॉन्ग</string>
-    <string name="play_along_neural_model_title">उन्नत कॉर्ड पहचान (न्यूरल मॉडल)</string>
-    <string name="play_along_neural_model_not_downloaded">घने मिक्स में अधिक सटीकता के लिए वैकल्पिक न्यूरल मॉडल (~%1$s MB) डाउनलोड करें</string>
-    <string name="play_along_neural_model_downloading">न्यूरल कॉर्ड मॉडल डाउनलोड हो रहा है (%1$d%%)…</string>
-    <string name="play_along_neural_model_verifying">न्यूरल मॉडल चेकसम सत्यापित हो रहा है (SHA-256)…</string>
-    <string name="play_along_neural_model_ready_active">न्यूरल मॉडल सक्रिय (%1$s MB)</string>
-    <string name="play_along_neural_model_ready_paused">न्यूरल मॉडल डाउनलोड है (%1$s MB) · तेज़ DSP सक्रिय</string>
-    <string name="play_along_neural_model_error_subtitle">डाउनलोड या सत्यापन विफल (पुनः प्रयास के लिए टैप करें)</string>
-    <string name="play_along_neural_model_retry">मॉडल डाउनलोड पुनः प्रयास करें</string>
-    <string name="play_along_neural_model_delete">डाउनलोड किया गया न्यूरल मॉडल हटाएं</string>
-    <string name="play_along_neural_model_delete_subtitle">%1$s MB स्टोरेज खाली करें और तेज़ ऑन-डिवाइस DSP उपयोग करें</string>
     <string name="youtube_premium_audio">YouTube Premium ऑडियो</string>
     <string name="youtube_premium_audio_subtitle">मेरे पास Premium है: सामान्य 160 kbps के बजाय उच्च गुणवत्ता वाला ~256 kbps Opus स्ट्रीम करें</string>
     <string name="artist_signatures">कलाकारों के हस्ताक्षर</string>
@@ -2102,8 +2091,6 @@
     <string name="csv_import_no_songs">No valid songs were found in this CSV file.</string>
     <string name="csv_import_failed">Couldn\'t import the CSV: %1$s</string>
     <string name="customize_player_ui">प्लेयर UI कस्टमाइज़ करें</string>
-    <string name="player_card_lyrics">बोल</string>
-    <string name="player_card_play_along">Play Along</string>
     <string name="player_card_song_info">गाने की जानकारी</string>
     <string name="player_card_artist">कलाकार के बारे में</string>
     <string name="playlist_short">प्लेलिस्ट</string>

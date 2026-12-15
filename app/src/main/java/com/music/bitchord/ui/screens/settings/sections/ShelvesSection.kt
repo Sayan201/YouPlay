@@ -272,9 +272,9 @@ fun ShelvesSection(
         searchQuery,
         stringResource(R.string.customize),
         stringResource(R.string.customize_player_ui),
-        stringResource(R.string.player_card_lyrics),
-        stringResource(R.string.player_card_play_along),
-        "player", "lyrics", "play along", "song info", "artist", "cards", "customisation", "customization", "reorder", "hide", "show",
+        stringResource(R.string.player_card_song_info),
+        stringResource(R.string.player_card_artist),
+        "player", "song info", "artist", "cards", "customisation", "customization", "reorder", "hide", "show",
     )
     val showDockCustomizeRow = matchesSearch(
         searchQuery,

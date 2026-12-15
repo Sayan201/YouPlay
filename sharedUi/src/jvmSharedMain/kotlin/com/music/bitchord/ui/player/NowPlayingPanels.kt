@@ -49,8 +49,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.playalong.ChordAnalysisState
-import com.music.bitchord.data.playalong.GuitarTuning
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.playback.PlaybackPosition
 import dev.chrisbanes.haze.HazeState
@@ -64,7 +62,6 @@ import kotlinx.coroutines.delay
 internal class PlayerPanelState(restored: LastPlayerScreen) {
     var queueOpen by mutableStateOf(restored == LastPlayerScreen.QUEUE)
     var lyricsOpen by mutableStateOf(restored == LastPlayerScreen.LYRICS)
-    var playAlongOpen by mutableStateOf(restored == LastPlayerScreen.PLAY_ALONG)
 
     val queueSlide: MutableFloatState = mutableFloatStateOf(0f)
 
@@ -82,7 +79,6 @@ internal class PlayerPanelState(restored: LastPlayerScreen) {
     val openLyrics: () -> Unit = {
         lyricsControlsOpen = true
         lyricsOpen = true
-        playAlongOpen = false
         queueOpen = false
     }
     val closeLyrics: () -> Unit = {
@@ -92,30 +88,17 @@ internal class PlayerPanelState(restored: LastPlayerScreen) {
     val toggleLyrics: () -> Unit = {
         if (lyricsOpen) closeLyrics() else openLyrics()
     }
-    val openPlayAlong: () -> Unit = {
-        playAlongOpen = true
-        closeLyrics()
-        queueOpen = false
-    }
-    val closePlayAlong: () -> Unit = {
-        playAlongOpen = false
-    }
-    val togglePlayAlong: () -> Unit = {
-        if (playAlongOpen) closePlayAlong() else openPlayAlong()
-    }
     val toggleQueue: () -> Unit = {
         val opening = !queueOpen
-        if (opening && (lyricsOpen || playAlongOpen)) queueSlide.floatValue = 1f
+        if (opening && lyricsOpen) queueSlide.floatValue = 1f
         if (opening) queueControlsOpen = true
         queueOpen = opening
         if (opening) {
             closeLyrics()
-            playAlongOpen = false
         }
     }
     val closePanels: () -> Unit = {
         queueOpen = false
-        playAlongOpen = false
         closeLyrics()
     }
 }
@@ -127,7 +110,7 @@ internal class PlayerPanelState(restored: LastPlayerScreen) {
 @Stable
 internal class PlayerCollapse(panels: PlayerPanelState, animated: State<Float>) {
     val p: () -> Float = {
-        val queueOwnsCollapse = !panels.lyricsOpen && !panels.playAlongOpen &&
+        val queueOwnsCollapse = !panels.lyricsOpen &&
             (panels.queueOpen || panels.queueDragging || panels.queueSlide.floatValue > 0.001f)
         if (queueOwnsCollapse) panels.queueSlide.floatValue else animated.value
     }
@@ -320,92 +303,6 @@ internal fun PortraitQueuePane(
             onHidePlayer = { panels.queueControlsOpen = false },
             onPlayNext = onPlayNext,
             modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-/**
- * The mid-screen Play Along panel of the portrait player, anchored between the
- * collapsed track header and the live WavePlay transport deck.
- */
-@Composable
-internal fun PortraitPlayAlongPane(
-    visible: Boolean,
-    reveal: () -> Float,
-    analysisState: ChordAnalysisState,
-    session: PlayAlongSessionState,
-    tuning: GuitarTuning,
-    showFingerNumbers: Boolean,
-    leftHanded: Boolean,
-    isPlaying: Boolean,
-    position: PlaybackPosition,
-    palette: MeshPalette,
-    onAnalyze: () -> Unit,
-    onRetry: () -> Unit,
-    onSeek: (Long) -> Unit,
-    onOpenControls: () -> Unit,
-    onImportAudio: (() -> Unit)?,
-    onClose: () -> Unit,
-    trackKey: String = "",
-    syncedLyricsEnabled: Boolean = false,
-    lyrics: List<LyricLine> = emptyList(),
-    lyricsPlayhead: LyricPlayhead? = null,
-    trackDurationMs: Long = 0L,
-) {
-    val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(top = 60.dp)
-            .offset {
-                if (visible) IntOffset.Zero else IntOffset(100_000, 0)
-            }
-            .graphicsLayer {
-                if (visible) applyPanelReveal(reveal()) else resetHiddenPanelLayer()
-            }
-            .pointerInput(visible, onClose) {
-                if (!visible) return@pointerInput
-                var totalDrag = 0f
-                var closed = false
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        totalDrag = 0f
-                        closed = false
-                    },
-                    onVerticalDrag = { _, dragAmount ->
-                        if (closed) return@detectVerticalDragGestures
-                        totalDrag = (totalDrag + dragAmount).coerceAtLeast(0f)
-                        if (totalDrag >= swipeThresholdPx) {
-                            closed = true
-                            onClose()
-                        }
-                    },
-                    onDragEnd = { totalDrag = 0f },
-                    onDragCancel = { totalDrag = 0f },
-                )
-            },
-    ) {
-        PlayAlongPane(
-            analysisState = analysisState,
-            session = session,
-            tuning = tuning,
-            showFingerNumbers = showFingerNumbers,
-            leftHanded = leftHanded,
-            isPlaying = isPlaying,
-            position = position,
-            palette = palette,
-            onAnalyze = onAnalyze,
-            onRetry = onRetry,
-            onSeek = onSeek,
-            onOpenControls = onOpenControls,
-            onImportAudio = onImportAudio,
-            onClose = onClose,
-            trackKey = trackKey,
-            syncedLyricsEnabled = syncedLyricsEnabled,
-            lyrics = lyrics,
-            lyricsPlayhead = lyricsPlayhead,
-            trackDurationMs = trackDurationMs,
-            modifier = Modifier.fillMaxSize(),
         )
     }
 }

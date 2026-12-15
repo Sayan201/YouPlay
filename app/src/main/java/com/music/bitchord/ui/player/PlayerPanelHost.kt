@@ -106,7 +106,7 @@ internal fun PlayerPanelHost(
 
     PlayerPanel(
         dock = activeDock,
-        motion = motion.takeIf { !reducePlayerMotion },
+        motion = motion,
         song = song,
         isPlaying = isPlaying,
         isLoading = isLoading,
