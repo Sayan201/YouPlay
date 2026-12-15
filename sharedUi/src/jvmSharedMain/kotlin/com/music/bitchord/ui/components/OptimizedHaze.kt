@@ -68,6 +68,22 @@ private const val LIVE_FROST_INPUT_SCALE = 0.10f
 /** How much of the slab covers the frost on the player's drawers and popups. */
 const val MENU_FROST_ALPHA = 0.80f
 
+/**
+ * Crystal-clear frosted glass [HazeStyle] matching the NexText lower capsule:
+ * blurs the backdrop cleanly with a light milky film instead of a dark grey slab.
+ */
+fun crystalGlassFrost(
+    tintColor: Color = Color.White,
+    tintAlpha: Float = 0.07f,
+    blurRadiusDp: Float = 14f,
+): HazeStyle = HazeStyle(
+    backgroundColor = Color.Transparent,
+    tints = listOf(HazeTint(tintColor.copy(alpha = tintAlpha))),
+    blurRadius = blurRadiusDp.dp,
+    noiseFactor = 0.02f,
+    fallbackTint = HazeTint(tintColor.copy(alpha = tintAlpha)),
+)
+
 /** The menu panel's charcoal, and the player's — which is dark whatever the theme. */
 val MenuFrostDark = Color(0xFF1C1C1E)
 

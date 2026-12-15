@@ -491,75 +491,14 @@ internal fun VideoLoadingBackdrop(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun Modifier.videoDockGlassPill(
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalPlayerHazeState.current,
     accentColor: Color? = null,
-): Modifier {
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val liquidGlassMod = PlayerPlatform.host.playerControlGlassModifier(
-        shape = CircleShape,
-        accentColor = accentColor,
-        showBorder = true,
-    )
-    if (liquidGlassMod != null) {
-        return this
-            .clip(CircleShape)
-            .then(
-                if (!reduceDynamicBlur && hazeState != null) {
-                    Modifier.optimizedHazeEffect(
-                        state = hazeState,
-                        style = HazeMaterials.ultraThin(),
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .then(liquidGlassMod)
-    }
-    val dockGradient = remember {
-        Brush.horizontalGradient(
-            0.0f to Color.White.copy(alpha = 0.12f),
-            0.48f to Color.White.copy(alpha = 0.06f),
-            1.0f to Color.White.copy(alpha = 0.14f),
-        )
-    }
-    val dockSheen = remember {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.18f),
-                Color.White.copy(alpha = 0.04f),
-                Color.Transparent,
-                Color.White.copy(alpha = 0.04f),
-            ),
-        )
-    }
-    val borderBrush = remember {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.25f),
-                Color.White.copy(alpha = 0.08f),
-            ),
-        )
-    }
-    return this
-        .clip(CircleShape)
-        .then(
-            if (!reduceDynamicBlur && hazeState != null) {
-                Modifier.optimizedHazeEffect(
-                    state = hazeState,
-                    style = HazeMaterials.ultraThin(),
-                )
-            } else {
-                Modifier.background(Color.Black.copy(alpha = 0.42f), CircleShape)
-            },
-        )
-        .background(dockGradient)
-        .background(dockSheen)
-        .border(
-            width = 0.6.dp,
-            brush = borderBrush,
-            shape = CircleShape,
-        )
-}
+): Modifier = playerLiquidGlassSurface(
+    shape = CircleShape,
+    hazeState = hazeState ?: LocalPlayerHazeState.current,
+    accentColor = accentColor,
+    showBorder = true,
+)
 
 @Composable
 internal fun VideoControlsDock(

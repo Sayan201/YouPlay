@@ -1350,59 +1350,11 @@ private fun Pill(
     content: @Composable RowScope.() -> Unit,
 ) {
     val secondary = secondaryAccent ?: accentColor
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val hazeState = LocalPlayerHazeState.current
-    val pillSheen = remember(accentColor, secondary) {
-        if (accentColor != null) {
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.16f),
-                    accentColor.copy(alpha = 0.05f),
-                    Color.Transparent,
-                ),
-            )
-        } else {
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.04f),
-                    Color.Transparent,
-                ),
-            )
-        }
-    }
-    val liquidGlassSurface = PlayerPlatform.host.playerControlGlassModifier(
+    val surfaceModifier = Modifier.playerLiquidGlassSurface(
         shape = CircleShape,
         accentColor = accentColor ?: secondary,
-        showBorder = false,
+        showBorder = true,
     )
-    val hazeMod = if (!reduceDynamicBlur && hazeState != null) {
-        Modifier.optimizedHazeEffect(
-            state = hazeState,
-            style = HazeMaterials.ultraThin(),
-        )
-    } else {
-        Modifier
-    }
-    val surfaceModifier = if (liquidGlassSurface != null) {
-        Modifier
-            .clip(CircleShape)
-            .then(hazeMod)
-            .then(liquidGlassSurface)
-            .background(accentColor?.copy(alpha = 0.08f) ?: Color.White.copy(alpha = 0.05f))
-    } else {
-        Modifier
-            .clip(CircleShape)
-            .then(
-                if (!reduceDynamicBlur && hazeState != null) {
-                    hazeMod
-                } else {
-                    Modifier.background(Color.Black.copy(alpha = 0.28f))
-                },
-            )
-            .background(accentColor?.copy(alpha = 0.13f) ?: Color.White.copy(alpha = 0.09f))
-            .background(pillSheen)
-    }
     Row(
         modifier = modifier
             .height(BOTTOM_ACTION_SIZE)
@@ -1823,8 +1775,7 @@ private fun BottomGlyph(
             )
         }
 
-        // Pure borderless translucent frosted glass droplet (40.dp inside 48.dp hit box)
-        val dropletIdleAlpha = 0.072f * (1f - activeGlow.coerceIn(0f, 1f))
+        // Crystal Liquid Glass droplet (40.dp inside 48.dp hit box)
         Box(
             modifier = Modifier
                 .size(BOTTOM_DROPLET_SIZE)
@@ -1832,15 +1783,11 @@ private fun BottomGlyph(
                     scaleX = dropletScaleX
                     scaleY = dropletScaleY
                 }
-                .clip(CircleShape)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = (dropletIdleAlpha + 0.23f * dropletGlow).coerceIn(0f, 0.44f)),
-                            primaryGlow.copy(alpha = (0.04f + 0.32f * dropletGlow).coerceIn(0f, 0.48f)),
-                            Color.White.copy(alpha = (0.025f + 0.09f * dropletGlow).coerceIn(0f, 0.22f)),
-                        ),
-                    ),
+                .playerLiquidGlassSurface(
+                    shape = CircleShape,
+                    accentColor = primaryGlow,
+                    activeGlow = dropletGlow.coerceIn(0f, 1f),
+                    showBorder = true,
                 ),
             contentAlignment = Alignment.Center,
         ) {

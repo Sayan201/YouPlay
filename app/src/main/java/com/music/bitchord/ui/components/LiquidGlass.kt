@@ -414,9 +414,10 @@ internal fun rememberPlayerLiquidGlassSurfaceModifier(
 }
 
 /**
- * Lightweight Liquid Glass modifier for always-visible player controls (top bar buttons,
- * bottom quality pill, and header action pill). Uses directional specular highlighting and
- * intensity-scaled translucent glass tint without per-frame backdrop re-capture.
+ * Crystal-clear Liquid Glass surface modifier for always-visible player controls (top bar buttons,
+ * quality pill, header action pill, transport droplets, and bottom action pills), matching NexText's
+ * lower capsule aesthetic: milky crystal film, subtle 3D body depth, and directional specular rim
+ * without any opaque dark-gray paint wash.
  * Returns `null` when Liquid Glass is disabled or unsupported.
  */
 @Composable
@@ -432,36 +433,37 @@ internal fun rememberPlayerControlLiquidGlassModifier(
     if (!enabled) return null
 
     val intensity by AppSettings.liquidGlassIntensity.collectAsStateWithLifecycle()
-    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val baseGlass = if (isLightSurface) Color(0xFFFAFAFA) else Color(0xFF141418)
-    val glassTint = remember(baseGlass, accentColor) {
-        if (accentColor != null) lerpColor(baseGlass, accentColor, 0.14f) else baseGlass
-    }
-    val tintAlpha = (0.30f * (0.65f + 0.45f * intensity)).coerceIn(0.18f, 0.52f)
-    val sheenBrush = remember(accentColor) {
+    val filmAlpha = (0.05f + 0.08f * intensity).coerceIn(0.05f, 0.14f)
+    val glassBodyBrush = remember(accentColor, filmAlpha) {
         Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.16f),
-                (accentColor ?: Color.White).copy(alpha = 0.05f),
-                Color.Transparent,
-            ),
+            0.00f to Color.White.copy(alpha = filmAlpha + 0.09f),
+            0.42f to (accentColor?.copy(alpha = 0.06f) ?: Color.White.copy(alpha = filmAlpha)),
+            0.78f to Color.White.copy(alpha = filmAlpha * 0.45f),
+            1.00f to Color.Black.copy(alpha = 0.06f),
+        )
+    }
+    val rimBrush = remember(accentColor) {
+        Brush.verticalGradient(
+            0.00f to Color.White.copy(alpha = 0.48f),
+            0.35f to (accentColor?.copy(alpha = 0.20f) ?: Color.White.copy(alpha = 0.14f)),
+            0.70f to Color.White.copy(alpha = 0.08f),
+            1.00f to Color.White.copy(alpha = 0.26f),
         )
     }
     val shapeProvider = remember(shape) { ShapeProvider { shape } }
     val controlHighlight = remember(showBorder) {
         val base = Highlight(
             style = HighlightStyle.Default(
-                color = Color.White.copy(alpha = 0.50f),
+                color = Color.White.copy(alpha = 0.58f),
                 blendMode = BlendMode.SrcOver,
             ),
         )
-        if (showBorder) base else base.copy(alpha = 0.55f)
+        if (showBorder) base else base.copy(alpha = 0.65f)
     }
 
     return Modifier
         .clip(shape)
-        .background(glassTint.copy(alpha = tintAlpha), shape)
-        .background(sheenBrush, shape)
+        .background(glassBodyBrush, shape)
         .then(
             HighlightElement(
                 shapeProvider = shapeProvider,
@@ -470,7 +472,7 @@ internal fun rememberPlayerControlLiquidGlassModifier(
         )
         .then(
             if (showBorder) {
-                Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+                Modifier.border(0.85.dp, rimBrush, shape)
             } else {
                 Modifier
             },

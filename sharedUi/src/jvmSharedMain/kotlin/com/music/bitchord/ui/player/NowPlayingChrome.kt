@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -83,6 +84,7 @@ import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.ic_logo
 import com.music.bitchord.sharedui.resources.more
 import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.crystalGlassFrost
 import com.music.bitchord.ui.components.menuFrost
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import kotlinx.coroutines.coroutineScope
@@ -336,74 +338,146 @@ internal fun NowPlayingTopBar(
     }
 }
 
+/**
+ * Shared crystal-clear Liquid Glass surface modifier for player controls (top chrome, title capsule,
+ * quality pill, transport droplets, bottom action pills), matching NexText's lower capsule:
+ * live Haze backdrop blur + crystal Liquid Glass highlight & 3D bevel rim.
+ */
+@Composable
+internal fun Modifier.playerLiquidGlassSurface(
+    shape: CornerBasedShape = CircleShape,
+    hazeState: HazeState? = LocalPlayerHazeState.current,
+    accentColor: Color? = null,
+    activeGlow: Float = 0f,
+    isBrightBackdrop: Boolean = false,
+    showBorder: Boolean = true,
+): Modifier {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val hazeAvailable = hazeState != null && !reduceDynamicBlur
+    val frostStyle = remember(isBrightBackdrop, accentColor, activeGlow) {
+        val baseAlpha = if (isBrightBackdrop) 0.12f else 0.07f
+        crystalGlassFrost(
+            tintColor = Color.White,
+            tintAlpha = (baseAlpha + 0.05f * activeGlow).coerceIn(0.05f, 0.18f),
+            blurRadiusDp = 14f,
+        )
+    }
+    val liquidGlassMod = PlayerPlatform.host.playerControlGlassModifier(
+        shape = shape,
+        accentColor = accentColor,
+        showBorder = showBorder,
+    )
+    val glowAlpha = activeGlow.coerceIn(0f, 1f)
+    val glowBrush = remember(accentColor, glowAlpha) {
+        if (accentColor != null && glowAlpha > 0.01f) {
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.14f * glowAlpha),
+                    accentColor.copy(alpha = 0.28f * glowAlpha),
+                    accentColor.copy(alpha = 0.14f * glowAlpha),
+                ),
+            )
+        } else {
+            null
+        }
+    }
+    val surfaceMod = if (liquidGlassMod != null) {
+        Modifier
+            .clip(shape)
+            .let { mod ->
+                if (hazeAvailable && hazeState != null) {
+                    mod.optimizedHazeEffect(state = hazeState, style = frostStyle)
+                } else {
+                    mod.background(Color.White.copy(alpha = if (isBrightBackdrop) 0.16f else 0.06f), shape)
+                }
+            }
+            .then(liquidGlassMod)
+            .let { mod -> if (glowBrush != null) mod.background(glowBrush, shape) else mod }
+            .let { mod ->
+                if (showBorder && isBrightBackdrop) {
+                    mod.border(0.6.dp, Color.Black.copy(alpha = 0.14f), shape)
+                } else {
+                    mod
+                }
+            }
+    } else {
+        val rimBrush = remember(isBrightBackdrop) {
+            if (isBrightBackdrop) {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.20f),
+                        Color.Black.copy(alpha = 0.10f),
+                    ),
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.42f),
+                        Color.White.copy(alpha = 0.10f),
+                        Color.White.copy(alpha = 0.24f),
+                    ),
+                )
+            }
+        }
+        val sheen = remember(isBrightBackdrop) {
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (isBrightBackdrop) 0.24f else 0.16f),
+                    Color.White.copy(alpha = 0.04f),
+                    Color.Black.copy(alpha = 0.06f),
+                ),
+            )
+        }
+        Modifier
+            .clip(shape)
+            .let { mod ->
+                if (hazeAvailable && hazeState != null) {
+                    mod.optimizedHazeEffect(state = hazeState, style = frostStyle)
+                } else {
+                    mod.background(
+                        if (isBrightBackdrop) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.07f),
+                        shape,
+                    )
+                }
+            }
+            .background(sheen, shape)
+            .let { mod -> if (glowBrush != null) mod.background(glowBrush, shape) else mod }
+            .let { mod ->
+                if (showBorder) mod.border(0.85.dp, rimBrush, shape) else mod
+            }
+    }
+    return this.then(surfaceMod)
+}
+
 @Composable
 internal fun Modifier.playerTopBarGlassButton(
     isTopBright: Boolean,
     accentColor: Color? = null,
     pressed: Boolean = false,
 ): Modifier {
-    val playerHaze = LocalPlayerHazeState.current
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.92f else 1f,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 850f),
         label = "topBarGlassButtonScale",
     )
-    val liquidGlassMod = PlayerPlatform.host.playerControlGlassModifier(
-        shape = CircleShape,
-        accentColor = accentColor,
-        showBorder = true,
-    )
-    val surfaceMod = liquidGlassMod ?: run {
-        val hazeAvailable = playerHaze != null && !reduceDynamicBlur
-        val hazeTint = if (isTopBright) Color(0xFFF2F3F7) else Color(0xFF14161E)
-        val frostStyle = remember(isTopBright, hazeTint) {
-            menuFrost(hazeTint, alpha = if (isTopBright) 0.26f else 0.28f)
-        }
-        val baseFill = when {
-            hazeAvailable -> Color.Transparent
-            isTopBright -> Color.Black.copy(alpha = 0.16f)
-            else -> Color.Black.copy(alpha = 0.40f)
-        }
-        val sheen = remember(isTopBright) {
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = if (isTopBright) 0.28f else 0.20f),
-                    Color.White.copy(alpha = 0.05f),
-                    Color.Transparent,
-                ),
-            )
-        }
-        val rimColor = if (isTopBright) {
-            Color.Black.copy(alpha = 0.16f)
-        } else {
-            Color.White.copy(alpha = 0.22f)
-        }
-        Modifier
-            .shadow(
-                elevation = 4.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.28f),
-                spotColor = Color.Black.copy(alpha = 0.34f),
-            )
-            .clip(CircleShape)
-            .let { mod ->
-                if (playerHaze != null && !reduceDynamicBlur) {
-                    mod.optimizedHazeEffect(state = playerHaze, style = frostStyle)
-                } else {
-                    mod.background(baseFill, CircleShape)
-                }
-            }
-            .background(sheen, CircleShape)
-            .border(0.6.dp, rimColor, CircleShape)
-    }
     return this
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
         }
-        .then(surfaceMod)
+        .shadow(
+            elevation = 3.dp,
+            shape = CircleShape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.22f),
+            spotColor = Color.Black.copy(alpha = 0.28f),
+        )
+        .playerLiquidGlassSurface(
+            shape = CircleShape,
+            accentColor = accentColor,
+            isBrightBackdrop = isTopBright,
+            showBorder = true,
+        )
 }
 
 /**
