@@ -37,6 +37,8 @@ class PrecisionAudioSinkTest {
         var hasPendingDataReturn: Boolean = false
 
         var bytesToConsumePerCall: Int = Int.MAX_VALUE
+        var enforcePendingBufferIdentity: Boolean = false
+        private var activePendingBuffer: ByteBuffer? = null
         var lastHandledBuffer: ByteBuffer? = null
         var handleBufferCallCount: Int = 0
         var lastPresentationTimeUs: Long = C.TIME_UNSET
@@ -82,6 +84,12 @@ class PrecisionAudioSinkTest {
             presentationTimeUs: Long,
             encodedAccessUnitCount: Int,
         ): Boolean {
+            if (enforcePendingBufferIdentity) {
+                val pending = activePendingBuffer
+                if (pending != null && pending !== buffer) {
+                    throw IllegalArgumentException("DefaultAudioSink requires identical pending ByteBuffer on retry")
+                }
+            }
             handleBufferCallCount++
             lastHandledBuffer = buffer
             lastPresentationTimeUs = presentationTimeUs
@@ -91,7 +99,9 @@ class PrecisionAudioSinkTest {
             val consume = minOf(remaining, bytesToConsumePerCall)
             buffer.position(buffer.position() + consume)
 
-            return !buffer.hasRemaining()
+            val fullyConsumed = !buffer.hasRemaining()
+            activePendingBuffer = if (fullyConsumed) null else buffer
+            return fullyConsumed
         }
 
         override fun playToEndOfStream() {
@@ -130,11 +140,13 @@ class PrecisionAudioSinkTest {
 
         override fun flush() {
             flushed = true
+            activePendingBuffer = null
         }
 
         override fun reset() {
             resetCount++
             configuredConfig = null
+            activePendingBuffer = null
         }
 
         override fun release() {}
@@ -1377,5 +1389,50 @@ class PrecisionAudioSinkTest {
         assertTrue(sink.handleBuffer(passthroughInput, 20_000L, 1))
         assertEquals(2, callbacks)
         assertSame(passthroughInput, fakeDelegate.lastHandledBuffer)
+    }
+
+    @Test
+    fun `pending bypass buffer keeps same ByteBuffer identity when DSP activates mid-backpressure`() {
+        val fakeDelegate = FakeAudioSink().apply {
+            enforcePendingBufferIdentity = true
+        }
+        val eq = EqualizerProcessor()
+        val chain = DspChain(
+            spatial = SpatialAudioProcessor(),
+            equalizer = eq,
+            transition = TransitionFilterProcessor(),
+        )
+        val sink = createSink(fakeDelegate, enableFloatOutput = false, dspChain = chain)
+        sink.configure(AudioSink.AudioSinkConfig.Builder(rawFormat(C.ENCODING_PCM_16BIT)).build())
+
+        fun pcmBuffer(): ByteBuffer = ByteBuffer.allocateDirect(64 * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
+            repeat(64 * 2) { putShort(1000.toShort()) }
+            flip()
+        }
+
+        // Settle initial loudness so DSP is idle for bypass.
+        assertTrue(sink.handleBuffer(pcmBuffer(), 0L, 1))
+        assertTrue(chain.isIdle)
+
+        // Delegate accepts only half of bypass buffer (backpressure -> returns false).
+        val input = pcmBuffer()
+        fakeDelegate.bytesToConsumePerCall = 128
+        assertFalse(sink.handleBuffer(input, 20_000L, 1))
+        assertSame(input, fakeDelegate.lastHandledBuffer)
+
+        // DSP activates before MediaCodecAudioRenderer retries the same pending inputBuffer.
+        eq.setEnabled(true)
+        eq.setPreampDb(3f)
+        assertFalse(chain.isIdle)
+
+        // Retry MUST keep forwarding the exact same input ByteBuffer (never switch to outputByteBuffer mid-buffer).
+        assertTrue(sink.handleBuffer(input, 20_000L, 1))
+        assertSame(input, fakeDelegate.lastHandledBuffer)
+
+        // Subsequent buffer can safely enter DSP processing path with outputByteBuffer.
+        fakeDelegate.bytesToConsumePerCall = Int.MAX_VALUE
+        val nextInput = pcmBuffer()
+        assertTrue(sink.handleBuffer(nextInput, 40_000L, 1))
+        assertTrue(fakeDelegate.lastHandledBuffer !== nextInput)
     }
 }

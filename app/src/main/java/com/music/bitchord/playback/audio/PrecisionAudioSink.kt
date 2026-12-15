@@ -126,6 +126,8 @@ class PrecisionAudioSink(
 
     private var pendingPresentationTimeUs: Long = C.TIME_UNSET
     private var pendingAccessUnitCount: Int = 0
+    private var pendingOutputBuffer: Boolean = false
+    private var pendingBypassBuffer: ByteBuffer? = null
 
     /**
      * Frames already emitted from the decoder buffer currently being drained,
@@ -156,6 +158,8 @@ class PrecisionAudioSink(
     private var processedEndUs: Long = C.TIME_UNSET
 
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        pendingOutputBuffer = false
+        pendingBypassBuffer = null
         val format = audioSinkConfig.format
         activeFormat = format
 
@@ -307,13 +311,14 @@ class PrecisionAudioSink(
         streaming = true
 
         // 1. Drain pending output from previous cycle if delegate had backpressure
-        if (outputByteBuffer.hasRemaining()) {
+        if (outputByteBuffer.hasRemaining() || pendingOutputBuffer) {
             val consumed = delegate.handleBuffer(
                 outputByteBuffer,
                 pendingPresentationTimeUs,
                 pendingAccessUnitCount,
             )
-            if (!consumed || outputByteBuffer.hasRemaining()) {
+            pendingOutputBuffer = !consumed || outputByteBuffer.hasRemaining()
+            if (pendingOutputBuffer) {
                 // Delegate still busy; backpressure to renderer
                 return false
             }
@@ -321,23 +326,32 @@ class PrecisionAudioSink(
 
         // 2. Output buffer is drained; bypass decode/encode when complete frames remain,
         //    wire encodings match, all DSP stages are idle, and no audible visualizer needs raw samples.
-        if (inputBuffer.remaining() >= bytesPerFrame &&
-            inEncoding == outEncoding &&
-            dspChain.isIdle &&
-            !(onAudibleBlock != null && needAudibleBlock() && isAudible())
+        //    If the delegate already accepted part of this bypass buffer (backpressure), we MUST
+        //    keep forwarding the exact same ByteBuffer instance until delegate.handleBuffer returns true,
+        //    even if dspChain.isIdle or visualizer state changes before the retry.
+        val resumingBypass = pendingBypassBuffer === inputBuffer
+        if (resumingBypass || (
+                inputBuffer.remaining() >= bytesPerFrame &&
+                    inEncoding == outEncoding &&
+                    dspChain.isIdle &&
+                    !(onAudibleBlock != null && needAudibleBlock() && isAudible())
+                )
         ) {
-            if (presentationTimeUs != C.TIME_UNSET && configuredSampleRate > 0) {
+            if (!resumingBypass && presentationTimeUs != C.TIME_UNSET && configuredSampleRate > 0) {
                 val availableFrames = (inputBuffer.remaining() / bytesPerFrame).toLong()
                 if (availableFrames > 0L) {
                     processedEndUs = presentationTimeUs + Util.sampleCountToDurationUs(availableFrames, configuredSampleRate)
                 }
             }
-            return delegate.handleBuffer(
+            val consumed = delegate.handleBuffer(
                 inputBuffer,
                 presentationTimeUs,
                 encodedAccessUnitCount,
             )
+            pendingBypassBuffer = if (!consumed || inputBuffer.hasRemaining()) inputBuffer else null
+            return consumed
         }
+        pendingBypassBuffer = null
 
         // 3. Process available input in blocks when DSP or PCM boundary conversion is needed.
         //    A decoder buffer larger than the block capacity is split, and each
@@ -412,7 +426,8 @@ class PrecisionAudioSink(
                 blockAccessUnits,
             )
 
-            if (!consumed || outputByteBuffer.hasRemaining()) {
+            pendingOutputBuffer = !consumed || outputByteBuffer.hasRemaining()
+            if (pendingOutputBuffer) {
                 // Delegate could not accept all output frames in this cycle
                 return false
             }
@@ -471,6 +486,8 @@ class PrecisionAudioSink(
         audioBlock.clear()
         pendingPresentationTimeUs = C.TIME_UNSET
         pendingAccessUnitCount = 0
+        pendingOutputBuffer = false
+        pendingBypassBuffer = null
         timestampedInputTimeUs = C.TIME_UNSET
         framesEmittedForInput = 0L
         if (isPrecisionActive) {
@@ -489,6 +506,8 @@ class PrecisionAudioSink(
         audioBlock.clear()
         pendingPresentationTimeUs = C.TIME_UNSET
         pendingAccessUnitCount = 0
+        pendingOutputBuffer = false
+        pendingBypassBuffer = null
         timestampedInputTimeUs = C.TIME_UNSET
         framesEmittedForInput = 0L
         if (isPrecisionActive) {
