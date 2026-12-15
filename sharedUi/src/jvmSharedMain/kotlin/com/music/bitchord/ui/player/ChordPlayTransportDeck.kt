@@ -2243,6 +2243,9 @@ fun ChordPlayQualityBadgePill(
     val haptics = rememberHaptics()
     val videoQuality by PlayerSettings.videoQuality.collectAsStateWithLifecycle()
     val mvQuality by PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
+    val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    val racingLossless by NerdStats.racingLossless.collectAsStateWithLifecycle()
+    val stillRacing = song.videoId in racingLossless
     val accents = rememberLiftedArtworkAccents(palette)
     val accentColor = accents.primary
 

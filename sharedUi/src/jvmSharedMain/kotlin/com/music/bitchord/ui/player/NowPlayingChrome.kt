@@ -85,8 +85,8 @@ import com.music.bitchord.sharedui.resources.ic_logo
 import com.music.bitchord.sharedui.resources.more
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.crystalGlassFrost
-import com.music.bitchord.ui.components.menuFrost
 import com.music.bitchord.ui.components.optimizedHazeEffect
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
