@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -90,66 +91,73 @@ internal fun PlayerPanel(
                 if (open > 0f && !(open >= 1f && dock.attached)) {
                     drawRect(Color.Black.copy(alpha = scrimAlpha * open))
                 }
-            }
-            .then(
-                if (motion != null && interactive) {
-                    Modifier
-                        .pointerInput(pullTracker) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(
-                                    requireUnconsumed = false,
-                                    pass = PointerEventPass.Initial,
-                                )
-                                pullTracker.reset()
-                                pullTracker.record(down)
-                                var activeId = down.id
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    val samePointer = event.changes.firstOrNull { it.id == activeId }
-                                    val change = if (samePointer != null) {
-                                        samePointer
-                                    } else {
-                                        val next = event.changes.firstOrNull { it.pressed } ?: break
-                                        activeId = next.id
-                                        pullTracker.reset()
-                                        next
-                                    }
-                                    pullTracker.record(change)
-                                    if (!change.pressed) {
-                                        val remaining = event.changes.firstOrNull { it.pressed } ?: break
-                                        activeId = remaining.id
-                                        pullTracker.reset()
-                                        pullTracker.record(remaining)
-                                    }
-                                }
-                            }
-                        }
-                        .playerPullDown(motion, pullTracker)
-                } else {
-                    Modifier
-                },
-            ),
+            },
     ) {
+        // Observe pointers and host playerPullDown outside the graphicsLayer translation
+        // so both VelocityTracker and draggable run in fixed un-translated coordinates.
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    translationY = dock?.offset()?.roundToInt()?.toFloat() ?: 0f
-                }
-                // Let taps fall straight through to Plane 1's MiniPlayer while closing
-                // so tapping the mini player re-opens immediately instead of stalling
-                // or hitting a navigation tab.
                 .then(
-                    if (interactive) {
-                        Modifier.pointerInput(Unit) {
-                            awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
-                        }
+                    if (motion != null && interactive) {
+                        Modifier
+                            .pointerInput(pullTracker) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(
+                                        requireUnconsumed = false,
+                                        pass = PointerEventPass.Initial,
+                                    )
+                                    pullTracker.reset()
+                                    pullTracker.record(down)
+                                    var activeId = down.id
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val samePointer = event.changes.firstOrNull { it.id == activeId }
+                                        val change = if (samePointer != null) {
+                                            samePointer
+                                        } else {
+                                            val next = event.changes.firstOrNull { it.pressed } ?: break
+                                            activeId = next.id
+                                            pullTracker.reset()
+                                            next
+                                        }
+                                        pullTracker.record(change)
+                                        if (!change.pressed) {
+                                            val remaining = event.changes.firstOrNull { it.pressed } ?: break
+                                            activeId = remaining.id
+                                            pullTracker.reset()
+                                            pullTracker.record(remaining)
+                                        }
+                                    }
+                                }
+                            }
+                            .playerPullDown(motion, pullTracker)
                     } else {
                         Modifier
                     },
                 ),
         ) {
-            content()
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationY = dock?.offset()?.roundToInt()?.toFloat() ?: 0f
+                    }
+                    // Let taps fall straight through to Plane 1's MiniPlayer while closing
+                    // so tapping the mini player re-opens immediately instead of stalling
+                    // or hitting a navigation tab.
+                    .then(
+                        if (interactive) {
+                            Modifier.pointerInput(Unit) {
+                                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                content()
+            }
         }
         overlay()
     }
