@@ -2031,4 +2031,25 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="start_sleep_timer">Mulai timer</string>
     <string name="ytm_algorithm_title">Algoritma YouTube Music</string>
     <string name="ytm_algorithm_desc">Gunakan beranda dan saran radio resmi YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Lewati segmen crowdsourced di lagu &amp; video YouTube secara otomatis</string>
+    <string name="sponsor_block_choose_categories">Aktif — pilih minimal satu kategori di bawah untuk dilewati</string>
+    <string name="sponsor_block_active_count">Melewati %1$d kategori segmen terpilih</string>
+    <string name="sponsor_block_categories_header">Kategori Lewati</string>
+    <string name="sponsor_block_cat_music_offtopic">Bagian non-musik</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Percakapan, sketsa, intro hening, dan kredit dalam video musik</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_sponsor_desc">Promosi berbayar, sponsor, dan segmen iklan</string>
+    <string name="sponsor_block_cat_selfpromo">Promosi diri</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Promosi merchandise, kanal, atau tautan sosial tanpa bayaran</string>
+    <string name="sponsor_block_cat_interaction">Pengingat interaksi</string>
+    <string name="sponsor_block_cat_interaction_desc">Ajakan subscribe, suka, lonceng, dan komentar</string>
+    <string name="sponsor_block_cat_intro">Intro / Jeda</string>
+    <string name="sponsor_block_cat_intro_desc">Animasi pembuka, urutan judul, atau jeda</string>
+    <string name="sponsor_block_cat_outro">Outro / Layar akhir</string>
+    <string name="sponsor_block_cat_outro_desc">Kredit penutup dan kartu layar akhir</string>
+    <string name="sponsor_block_cat_preview">Pratinjau / Rekap</string>
+    <string name="sponsor_block_cat_preview_desc">Cuplikan bagian mendatang atau rekap sebelumnya</string>
+    <string name="sponsor_block_cat_filler">Pengisi / Melenceng</string>
+    <string name="sponsor_block_cat_filler_desc">Obrolan di luar topik atau lelucon di luar lagu</string>
 </resources>

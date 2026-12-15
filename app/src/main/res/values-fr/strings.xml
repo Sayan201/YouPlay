@@ -2055,4 +2055,25 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="start_sleep_timer">Démarrer le minuteur</string>
     <string name="ytm_algorithm_title">Algorithme YouTube Music</string>
     <string name="ytm_algorithm_desc">Utiliser les rayons d\'accueil officiels et la radio YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Ignorer automatiquement les segments communautaires sur YouTube</string>
+    <string name="sponsor_block_choose_categories">Activé — choisissez au moins une catégorie ci-dessous</string>
+    <string name="sponsor_block_active_count">Saut de %1$d catégories sélectionnées</string>
+    <string name="sponsor_block_categories_header">Catégories à ignorer</string>
+    <string name="sponsor_block_cat_music_offtopic">Passage non musical</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Dialogues, sketchs, intros silencieuses et génériques dans les clips</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_sponsor_desc">Promotions payantes, parrainages et placements de produit</string>
+    <string name="sponsor_block_cat_selfpromo">Autopromotion</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Mentions non rémunérées de boutique, chaînes ou réseaux</string>
+    <string name="sponsor_block_cat_interaction">Rappel d\'interaction</string>
+    <string name="sponsor_block_cat_interaction_desc">Rappels d\'abonnement, mentions J\'aime, cloche et commentaires</string>
+    <string name="sponsor_block_cat_intro">Intro / Interlude</string>
+    <string name="sponsor_block_cat_intro_desc">Animations d\'ouverture, génériques ou pauses</string>
+    <string name="sponsor_block_cat_outro">Outro / Écrans de fin</string>
+    <string name="sponsor_block_cat_outro_desc">Génériques de fin et fiches de clôture</string>
+    <string name="sponsor_block_cat_preview">Aperçu / Récap</string>
+    <string name="sponsor_block_cat_preview_desc">Extraits d\'aperçu ou récapitulatifs</string>
+    <string name="sponsor_block_cat_filler">Remplissage / Digressions</string>
+    <string name="sponsor_block_cat_filler_desc">Bavardages ou blagues hors sujet</string>
 </resources>

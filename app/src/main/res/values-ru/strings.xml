@@ -2086,4 +2086,25 @@
     <string name="start_sleep_timer">Запустить таймер</string>
     <string name="ytm_algorithm_title">Алгоритм YouTube Music</string>
     <string name="ytm_algorithm_desc">Использовать официальную ленту и рекомендации радио YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Автоматически пропускать отмеченные фрагменты в треках и видео YouTube</string>
+    <string name="sponsor_block_choose_categories">Включено — выберите хотя бы одну категорию ниже</string>
+    <string name="sponsor_block_active_count">Пропуск %1$d выбранных категорий</string>
+    <string name="sponsor_block_categories_header">Категории пропуска</string>
+    <string name="sponsor_block_cat_music_offtopic">Немузыкальный фрагмент</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Разговоры, сценки, тихие вступления и титры в клипах</string>
+    <string name="sponsor_block_cat_sponsor">Реклама / Спонсор</string>
+    <string name="sponsor_block_cat_sponsor_desc">Платные интеграции, спонсорство и рекламные вставки</string>
+    <string name="sponsor_block_cat_selfpromo">Самореклама</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Упоминания мерча, каналов или соцсетей</string>
+    <string name="sponsor_block_cat_interaction">Призыв к активности</string>
+    <string name="sponsor_block_cat_interaction_desc">Напоминания о подписке, лайках, колокольчике и комментариях</string>
+    <string name="sponsor_block_cat_intro">Интро / Антракт</string>
+    <string name="sponsor_block_cat_intro_desc">Заставки, вступительные титры или паузы</string>
+    <string name="sponsor_block_cat_outro">Аутро / Конечные заставки</string>
+    <string name="sponsor_block_cat_outro_desc">Финальные титры и конечные подсказки</string>
+    <string name="sponsor_block_cat_preview">Анонс / Повтор</string>
+    <string name="sponsor_block_cat_preview_desc">Тизеры дальнейших моментов или краткие пересказы</string>
+    <string name="sponsor_block_cat_filler">Филлер / Отвлечения</string>
+    <string name="sponsor_block_cat_filler_desc">Посторонние разговоры и шутки не по теме трека</string>
 </resources>

@@ -2098,4 +2098,25 @@
     <string name="start_sleep_timer">टाइमर शुरू करें</string>
     <string name="ytm_algorithm_title">YouTube Music एल्गोरिदम</string>
     <string name="ytm_algorithm_desc">आधिकारिक YouTube Music होम और रेडियो सुझावों का उपयोग करें</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">YouTube ट्रैक और वीडियो में क्राउडसोर्स्ड सेगमेंट अपने आप स्किप करें</string>
+    <string name="sponsor_block_choose_categories">चालू — स्किप करने के लिए नीचे कम से कम एक श्रेणी चुनें</string>
+    <string name="sponsor_block_active_count">%1$d चयनित सेगमेंट श्रेणियां स्किप की जा रही हैं</string>
+    <string name="sponsor_block_categories_header">स्किप श्रेणियां</string>
+    <string name="sponsor_block_cat_music_offtopic">गैर-संगीत भाग</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">म्यूजिक वीडियो में बातचीत, स्किट, शांत इंट्रो और क्रेडिट</string>
+    <string name="sponsor_block_cat_sponsor">प्रायोजक</string>
+    <string name="sponsor_block_cat_sponsor_desc">पेड प्रमोशन, स्पॉन्सरशिप और विज्ञापन</string>
+    <string name="sponsor_block_cat_selfpromo">स्व-प्रचार</string>
+    <string name="sponsor_block_cat_selfpromo_desc">मर्चेंडाइज, चैनल या सोशल लिंक का प्रचार</string>
+    <string name="sponsor_block_cat_interaction">इंटरैक्शन रिमाइंडर</string>
+    <string name="sponsor_block_cat_interaction_desc">सब्सक्राइब, लाइक, बेल और कमेंट के रिमाइंडर</string>
+    <string name="sponsor_block_cat_intro">इंट्रो / अंतराल</string>
+    <string name="sponsor_block_cat_intro_desc">शुरुआती एनिमेशन, टाइटल या ब्रेक</string>
+    <string name="sponsor_block_cat_outro">आउट्रो / एंडकार्ड</string>
+    <string name="sponsor_block_cat_outro_desc">अंतिम क्रेडिट और एंड-स्क्रीन कार्ड</string>
+    <string name="sponsor_block_cat_preview">पूर्वावलोकन / रीकैप</string>
+    <string name="sponsor_block_cat_preview_desc">आगे के हिस्से की झलक या पिछले हिस्से का सारांश</string>
+    <string name="sponsor_block_cat_filler">फिलर / अतिरिक्त बातें</string>
+    <string name="sponsor_block_cat_filler_desc">ट्रैक से हटकर बातचीत या चुटकुले</string>
 </resources>

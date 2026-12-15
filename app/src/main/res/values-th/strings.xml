@@ -2037,4 +2037,25 @@
     <string name="start_sleep_timer">เริ่มตัวจับเวลา</string>
     <string name="ytm_algorithm_title">อัลกอริทึม YouTube Music</string>
     <string name="ytm_algorithm_desc">ใช้หน้าหลักและคำแนะนำวิทยุอย่างเป็นทางการของ YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">ข้ามช่วงที่ผู้ใช้รายงานบนเพลงและวิดีโอ YouTube โดยอัตโนมัติ</string>
+    <string name="sponsor_block_choose_categories">เปิดใช้งานแล้ว — เลือกอย่างน้อยหนึ่งหมวดหมู่ด้านล่างเพื่อข้าม</string>
+    <string name="sponsor_block_active_count">กำลังข้าม %1$d หมวดหมู่ที่เลือก</string>
+    <string name="sponsor_block_categories_header">หมวดหมู่ที่ต้องการข้าม</string>
+    <string name="sponsor_block_cat_music_offtopic">ช่วงที่ไม่ใช่เพลง</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">บทพูด ฉากละคร ช่วงเงียบตอนต้น และเครดิตในมิวสิกวิดีโอ</string>
+    <string name="sponsor_block_cat_sponsor">สปอนเซอร์</string>
+    <string name="sponsor_block_cat_sponsor_desc">โฆษณาแบบจ่ายเงิน ผู้สนับสนุน และช่วงขายของ</string>
+    <string name="sponsor_block_cat_selfpromo">โปรโมตตัวเอง</string>
+    <string name="sponsor_block_cat_selfpromo_desc">แนะนำสินค้า ช่อง หรือโซเชียลมีเดียที่ไม่ได้รับค่าจ้าง</string>
+    <string name="sponsor_block_cat_interaction">เตือนการมีส่วนร่วม</string>
+    <string name="sponsor_block_cat_interaction_desc">ชวนกดติดตาม กดไลก์ กดกระดิ่ง และคอมเมนต์</string>
+    <string name="sponsor_block_cat_intro">อินโทร / พักช่วง</string>
+    <string name="sponsor_block_cat_intro_desc">แอนิเมชันเปิด ไตเติล หรือช่วงคั่น</string>
+    <string name="sponsor_block_cat_outro">เอาท์โทร / ท้ายคลิป</string>
+    <string name="sponsor_block_cat_outro_desc">เครดิตท้ายคลิปและการ์ดปิดท้าย</string>
+    <string name="sponsor_block_cat_preview">ตัวอย่าง / สรุปความ</string>
+    <string name="sponsor_block_cat_preview_desc">ตัวอย่างช่วงถัดไปหรือสรุปช่วงที่ผ่านมา</string>
+    <string name="sponsor_block_cat_filler">ช่วงนอกเรื่อง</string>
+    <string name="sponsor_block_cat_filler_desc">การพูดคุยหรือมุกตลกที่ไม่เกี่ยวกับเพลง</string>
 </resources>

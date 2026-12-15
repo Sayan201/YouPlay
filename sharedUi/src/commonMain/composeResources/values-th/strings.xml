@@ -376,4 +376,14 @@
     <string name="share_lyrics">Share lyrics</string>
     <string name="import_csv">Import CSV</string>
     <string name="import_csv_subtitle">From Metrolist or CSV file</string>
+    <string name="sponsor_block_skipped">ข้าม%1$sแล้ว</string>
+    <string name="sponsor_block_unskip">ย้อนกลับ</string>
+    <string name="sponsor_block_cat_music_offtopic">ช่วงที่ไม่ใช่เพลง</string>
+    <string name="sponsor_block_cat_sponsor">สปอนเซอร์</string>
+    <string name="sponsor_block_cat_selfpromo">โปรโมตตัวเอง</string>
+    <string name="sponsor_block_cat_interaction">เตือนการมีส่วนร่วม</string>
+    <string name="sponsor_block_cat_intro">อินโทร</string>
+    <string name="sponsor_block_cat_outro">เอาท์โทร</string>
+    <string name="sponsor_block_cat_preview">ตัวอย่าง / สรุปความ</string>
+    <string name="sponsor_block_cat_filler">ช่วงนอกเรื่อง</string>
 </resources>

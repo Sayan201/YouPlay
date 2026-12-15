@@ -2032,4 +2032,25 @@
     <string name="start_sleep_timer">タイマーを開始</string>
     <string name="ytm_algorithm_title">YouTube Music アルゴリズム</string>
     <string name="ytm_algorithm_desc">公式 YouTube Music のホーム棚とラジオのおすすめを使用</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">YouTubeの楽曲や動画内のコミュニティ登録区間を自動でスキップ</string>
+    <string name="sponsor_block_choose_categories">有効 — スキップするカテゴリを下から1つ以上選択してください</string>
+    <string name="sponsor_block_active_count">選択した%1$d件のカテゴリをスキップ中</string>
+    <string name="sponsor_block_categories_header">スキップするカテゴリ</string>
+    <string name="sponsor_block_cat_music_offtopic">音楽以外の区間</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">MV内の会話、寸劇、無音イントロ、クレジットなど</string>
+    <string name="sponsor_block_cat_sponsor">スポンサー</string>
+    <string name="sponsor_block_cat_sponsor_desc">有料プロモーション、スポンサー紹介、広告</string>
+    <string name="sponsor_block_cat_selfpromo">自己宣伝</string>
+    <string name="sponsor_block_cat_selfpromo_desc">グッズ、チャンネル、SNSリンクなどの告知</string>
+    <string name="sponsor_block_cat_interaction">操作のお願い</string>
+    <string name="sponsor_block_cat_interaction_desc">チャンネル登録、高評価、通知、コメントのお願い</string>
+    <string name="sponsor_block_cat_intro">イントロ / 休憩</string>
+    <string name="sponsor_block_cat_intro_desc">オープニング映像、タイトル、休憩区間</string>
+    <string name="sponsor_block_cat_outro">アウトロ / 終了画面</string>
+    <string name="sponsor_block_cat_outro_desc">エンディングクレジットと終了カード</string>
+    <string name="sponsor_block_cat_preview">プレビュー / まとめ</string>
+    <string name="sponsor_block_cat_preview_desc">今後の予告やこれまでの振り返り</string>
+    <string name="sponsor_block_cat_filler">余談 / 脱線</string>
+    <string name="sponsor_block_cat_filler_desc">本編と無関係な雑談やジョーク</string>
 </resources>

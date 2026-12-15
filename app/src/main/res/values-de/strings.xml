@@ -2054,4 +2054,25 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="start_sleep_timer">Timer starten</string>
     <string name="ytm_algorithm_title">YouTube Music-Algorithmus</string>
     <string name="ytm_algorithm_desc">Offizielle YouTube Music-Startseite und Radio-Vorschläge verwenden</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Crowdsourcing-Segmente in YouTube-Titeln &amp; -Videos automatisch überspringen</string>
+    <string name="sponsor_block_choose_categories">Aktiviert — wähle unten mindestens eine Kategorie zum Überspringen aus</string>
+    <string name="sponsor_block_active_count">%1$d ausgewählte Segmentkategorien werden übersprungen</string>
+    <string name="sponsor_block_categories_header">Übersprungene Kategorien</string>
+    <string name="sponsor_block_cat_music_offtopic">Nicht-Musik-Abschnitt</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Gespräche, Sketche, stille Intros und Abspann in Musikvideos</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_sponsor_desc">Bezahlte Werbung, Sponsoring und Werbeeinblendungen</string>
+    <string name="sponsor_block_cat_selfpromo">Eigenwerbung</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Unbezahlte Hinweise auf Merch, Kanäle oder Social Links</string>
+    <string name="sponsor_block_cat_interaction">Interaktionshinweis</string>
+    <string name="sponsor_block_cat_interaction_desc">Hinweise zu Abos, Likes, Glocke und Kommentaren</string>
+    <string name="sponsor_block_cat_intro">Intro / Pause</string>
+    <string name="sponsor_block_cat_intro_desc">Eröffnungsanimationen, Titelsequenzen oder Pausen</string>
+    <string name="sponsor_block_cat_outro">Outro / Abspann</string>
+    <string name="sponsor_block_cat_outro_desc">Abspann und Endcards</string>
+    <string name="sponsor_block_cat_preview">Vorschau / Rückblick</string>
+    <string name="sponsor_block_cat_preview_desc">Vorschau auf kommende Teile oder Rückblicke</string>
+    <string name="sponsor_block_cat_filler">Füllmaterial / Abschweifung</string>
+    <string name="sponsor_block_cat_filler_desc">Abschweifende Gespräche oder Witze abseits des Titels</string>
 </resources>

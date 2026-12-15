@@ -1970,4 +1970,25 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     <string name="start_sleep_timer">Bắt đầu hẹn giờ</string>
     <string name="ytm_algorithm_title">Thuật toán YouTube Music</string>
     <string name="ytm_algorithm_desc">Sử dụng trang chủ và gợi ý radio chính thức của YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Tự động bỏ qua các đoạn được cộng đồng đánh dấu trên YouTube</string>
+    <string name="sponsor_block_choose_categories">Đã bật — hãy chọn ít nhất một danh mục bên dưới để bỏ qua</string>
+    <string name="sponsor_block_active_count">Đang bỏ qua %1$d danh mục đã chọn</string>
+    <string name="sponsor_block_categories_header">Danh mục bỏ qua</string>
+    <string name="sponsor_block_cat_music_offtopic">Đoạn không phải nhạc</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Lời thoại, tiểu phẩm, mở đầu im lặng và credit trong MV</string>
+    <string name="sponsor_block_cat_sponsor">Nhà tài trợ</string>
+    <string name="sponsor_block_cat_sponsor_desc">Quảng cáo trả phí, tài trợ và giới thiệu sản phẩm</string>
+    <string name="sponsor_block_cat_selfpromo">Tự quảng bá</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Giới thiệu hàng hóa, kênh hoặc mạng xã hội không trả phí</string>
+    <string name="sponsor_block_cat_interaction">Nhắc tương tác</string>
+    <string name="sponsor_block_cat_interaction_desc">Nhắc đăng ký, thích, bật chuông và bình luận</string>
+    <string name="sponsor_block_cat_intro">Mở đầu / Nghỉ giữa</string>
+    <string name="sponsor_block_cat_intro_desc">Hoạt ảnh mở đầu, tiêu đề hoặc đoạn ngắt</string>
+    <string name="sponsor_block_cat_outro">Kết thúc / Màn hình cuối</string>
+    <string name="sponsor_block_cat_outro_desc">Danh đề cuối và thẻ màn hình kết thúc</string>
+    <string name="sponsor_block_cat_preview">Xem trước / Tóm tắt</string>
+    <string name="sponsor_block_cat_preview_desc">Xem trước phần sắp tới hoặc tóm tắt phần trước</string>
+    <string name="sponsor_block_cat_filler">Nói ngoài lề</string>
+    <string name="sponsor_block_cat_filler_desc">Trò chuyện hoặc đùa cợt không liên quan đến bài hát</string>
 </resources>

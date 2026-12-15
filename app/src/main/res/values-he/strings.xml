@@ -2058,4 +2058,25 @@
     <string name="start_sleep_timer">הפעל טיימר</string>
     <string name="ytm_algorithm_title">אלגוריתם YouTube Music</string>
     <string name="ytm_algorithm_desc">השתמש בהצעות הרדיו ובמדפי הבית הרשמיים של YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">דילוג אוטומטי על מקטעים שדווחו על ידי הקהילה ביוטיוב</string>
+    <string name="sponsor_block_choose_categories">מופעל — בחר לפחות קטגוריה אחת למטה</string>
+    <string name="sponsor_block_active_count">מדלג על %1$d קטגוריות שנבחרו</string>
+    <string name="sponsor_block_categories_header">קטגוריות לדילוג</string>
+    <string name="sponsor_block_cat_music_offtopic">קטע שאינו מוזיקה</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">דיבורים, מערכונים, פתיחות שקטות וכתוביות בקליפים</string>
+    <string name="sponsor_block_cat_sponsor">חסות</string>
+    <string name="sponsor_block_cat_sponsor_desc">קידום ממומן, חסויות ופרסומות</string>
+    <string name="sponsor_block_cat_selfpromo">קידום עצמי</string>
+    <string name="sponsor_block_cat_selfpromo_desc">אזכורים לא ממומנים לחנות, ערוצים או רשתות חברתיות</string>
+    <string name="sponsor_block_cat_interaction">תזכורת אינטראקציה</string>
+    <string name="sponsor_block_cat_interaction_desc">בקשות להירשם, לסמן לייק, פעמון ותגובות</string>
+    <string name="sponsor_block_cat_intro">פתיח / הפסקה</string>
+    <string name="sponsor_block_cat_intro_desc">אנימציות פתיחה, כתוביות פתיחה או הפסקות</string>
+    <string name="sponsor_block_cat_outro">סיום / מסך סיום</string>
+    <string name="sponsor_block_cat_outro_desc">כתוביות סיום וכרטיסיות סיום</string>
+    <string name="sponsor_block_cat_preview">תצוגה מקדימה / סיכום</string>
+    <string name="sponsor_block_cat_preview_desc">קטעי הצצה להמשך או תקציר לקודם</string>
+    <string name="sponsor_block_cat_filler">מילוי / סטייה מהנושא</string>
+    <string name="sponsor_block_cat_filler_desc">פטפוטים או בדיחות שאינם קשורים לשיר</string>
 </resources>

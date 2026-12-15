@@ -2011,4 +2011,25 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="start_sleep_timer">Zamanlayıcıyı başlat</string>
     <string name="ytm_algorithm_title">YouTube Music algoritması</string>
     <string name="ytm_algorithm_desc">Resmi YouTube Music ana sayfa ve radyo önerilerini kullan</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">YouTube parça ve videolarındaki topluluk işaretli bölümleri otomatik atla</string>
+    <string name="sponsor_block_choose_categories">Etkin — atlamak için aşağıdan en az bir kategori seçin</string>
+    <string name="sponsor_block_active_count">Seçili %1$d bölüm kategorisi atlanıyor</string>
+    <string name="sponsor_block_categories_header">Atlanacak Kategoriler</string>
+    <string name="sponsor_block_cat_music_offtopic">Müzik dışı bölüm</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Müzik videolarındaki konuşmalar, skeçler, sessiz girişler ve jenerikler</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_sponsor_desc">Ücretli tanıtımlar, sponsorluklar ve reklam okumaları</string>
+    <string name="sponsor_block_cat_selfpromo">Kendi tanıtımı</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Ürün, kanal veya sosyal medya bağlantıları için ücretsiz tanıtımlar</string>
+    <string name="sponsor_block_cat_interaction">Etkileşim hatırlatması</string>
+    <string name="sponsor_block_cat_interaction_desc">Abone olma, beğenme, zil ve yorum hatırlatmaları</string>
+    <string name="sponsor_block_cat_intro">Giriş / Ara</string>
+    <string name="sponsor_block_cat_intro_desc">Açılış animasyonları, başlık sekansları veya aralar</string>
+    <string name="sponsor_block_cat_outro">Çıkış / Bitiş ekranları</string>
+    <string name="sponsor_block_cat_outro_desc">Bitiş jenerikleri ve son ekran kartları</string>
+    <string name="sponsor_block_cat_preview">Önizleme / Özet</string>
+    <string name="sponsor_block_cat_preview_desc">Sonraki bölümlerin önizlemesi veya önceki bölümlerin özeti</string>
+    <string name="sponsor_block_cat_filler">Doldurma / Konu dışı</string>
+    <string name="sponsor_block_cat_filler_desc">Parçayla ilgisiz sohbetler veya şakalar</string>
 </resources>

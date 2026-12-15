@@ -2070,4 +2070,25 @@
     <string name="start_sleep_timer">Iniciar temporizador</string>
     <string name="ytm_algorithm_title">Algoritmo de YouTube Music</string>
     <string name="ytm_algorithm_desc">Usar la página de inicio oficial y sugerencias de radio de YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Omitir automáticamente segmentos colaborativos en pistas y videos de YouTube</string>
+    <string name="sponsor_block_choose_categories">Activado — elige al menos una categoría abajo para omitir</string>
+    <string name="sponsor_block_active_count">Omitiendo %1$d categorías seleccionadas</string>
+    <string name="sponsor_block_categories_header">Categorías a omitir</string>
+    <string name="sponsor_block_cat_music_offtopic">Sección no musical</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Diálogos, escenas, intros silenciosas y créditos en videos musicales</string>
+    <string name="sponsor_block_cat_sponsor">Patrocinador</string>
+    <string name="sponsor_block_cat_sponsor_desc">Promociones pagadas, patrocinios y menciones publicitarias</string>
+    <string name="sponsor_block_cat_selfpromo">Autopromoción</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Anuncios no pagados de mercancía, canales o redes sociales</string>
+    <string name="sponsor_block_cat_interaction">Recordatorio de interacción</string>
+    <string name="sponsor_block_cat_interaction_desc">Recordatorios de suscripción, me gusta, campanita y comentarios</string>
+    <string name="sponsor_block_cat_intro">Intro / Intermedio</string>
+    <string name="sponsor_block_cat_intro_desc">Animaciones iniciales, secuencias de título o pausas</string>
+    <string name="sponsor_block_cat_outro">Outro / Pantallas finales</string>
+    <string name="sponsor_block_cat_outro_desc">Créditos finales y tarjetas de cierre</string>
+    <string name="sponsor_block_cat_preview">Avance / Resumen</string>
+    <string name="sponsor_block_cat_preview_desc">Avances de partes próximas o resúmenes anteriores</string>
+    <string name="sponsor_block_cat_filler">Relleno / Tangentes</string>
+    <string name="sponsor_block_cat_filler_desc">Charlas o bromas fuera del tema principal</string>
 </resources>

@@ -376,4 +376,14 @@
     <string name="share_lyrics">Share lyrics</string>
     <string name="import_csv">Import CSV</string>
     <string name="import_csv_subtitle">From Metrolist or CSV file</string>
+    <string name="sponsor_block_skipped">已跳过%1$s</string>
+    <string name="sponsor_block_unskip">取消跳过</string>
+    <string name="sponsor_block_cat_music_offtopic">非音乐片段</string>
+    <string name="sponsor_block_cat_sponsor">赞助广告</string>
+    <string name="sponsor_block_cat_selfpromo">自我推广</string>
+    <string name="sponsor_block_cat_interaction">互动提醒</string>
+    <string name="sponsor_block_cat_intro">片头</string>
+    <string name="sponsor_block_cat_outro">片尾</string>
+    <string name="sponsor_block_cat_preview">预告 / 回顾</string>
+    <string name="sponsor_block_cat_filler">无关闲聊</string>
 </resources>

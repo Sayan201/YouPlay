@@ -376,4 +376,14 @@
     <string name="share_lyrics">Share lyrics</string>
     <string name="import_csv">Import CSV</string>
     <string name="import_csv_subtitle">From Metrolist or CSV file</string>
+    <string name="sponsor_block_skipped">%1$s atlandı</string>
+    <string name="sponsor_block_unskip">Geri al</string>
+    <string name="sponsor_block_cat_music_offtopic">Müzik dışı bölüm</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_selfpromo">Kendi tanıtımı</string>
+    <string name="sponsor_block_cat_interaction">Etkileşim</string>
+    <string name="sponsor_block_cat_intro">Giriş</string>
+    <string name="sponsor_block_cat_outro">Çıkış</string>
+    <string name="sponsor_block_cat_preview">Önizleme / Özet</string>
+    <string name="sponsor_block_cat_filler">Doldurma</string>
 </resources>

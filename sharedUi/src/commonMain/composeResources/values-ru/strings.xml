@@ -376,4 +376,14 @@
     <string name="share_lyrics">Share lyrics</string>
     <string name="import_csv">Import CSV</string>
     <string name="import_csv_subtitle">From Metrolist or CSV file</string>
+    <string name="sponsor_block_skipped">Пропущено: %1$s</string>
+    <string name="sponsor_block_unskip">Отменить</string>
+    <string name="sponsor_block_cat_music_offtopic">Немузыкальный фрагмент</string>
+    <string name="sponsor_block_cat_sponsor">Спонсор</string>
+    <string name="sponsor_block_cat_selfpromo">Самореклама</string>
+    <string name="sponsor_block_cat_interaction">Интерактив</string>
+    <string name="sponsor_block_cat_intro">Интро</string>
+    <string name="sponsor_block_cat_outro">Аутро</string>
+    <string name="sponsor_block_cat_preview">Анонс / Повтор</string>
+    <string name="sponsor_block_cat_filler">Филлер</string>
 </resources>

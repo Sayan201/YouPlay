@@ -2137,4 +2137,25 @@
     <string name="start_sleep_timer">Uruchom minutnik</string>
     <string name="ytm_algorithm_title">Algorytm YouTube Music</string>
     <string name="ytm_algorithm_desc">Używaj oficjalnej strony głównej i propozycji radia YouTube Music</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Automatycznie pomijaj zgłoszone fragmenty w utworach i filmach YouTube</string>
+    <string name="sponsor_block_choose_categories">Włączono — wybierz poniżej co najmniej jedną kategorię do pominięcia</string>
+    <string name="sponsor_block_active_count">Pomijanie %1$d wybranych kategorii</string>
+    <string name="sponsor_block_categories_header">Pomijane kategorie</string>
+    <string name="sponsor_block_cat_music_offtopic">Sekcja niemuzyczna</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Rozmowy, scenki, ciche wstępy i napisy w teledyskach</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_sponsor_desc">Płatne promocje, sponsoring i reklamy</string>
+    <string name="sponsor_block_cat_selfpromo">Autopromocja</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Niepłatne wzmianki o sklepie, kanałach lub mediach społecznościowych</string>
+    <string name="sponsor_block_cat_interaction">Prośba o interakcję</string>
+    <string name="sponsor_block_cat_interaction_desc">Przypomnienia o subskrypcji, polubieniu, dzwonku i komentarzach</string>
+    <string name="sponsor_block_cat_intro">Intro / Przerwa</string>
+    <string name="sponsor_block_cat_intro_desc">Animacje początkowe, czołówki lub przerwy</string>
+    <string name="sponsor_block_cat_outro">Outro / Plansze końcowe</string>
+    <string name="sponsor_block_cat_outro_desc">Napisy końcowe i karty końcowe</string>
+    <string name="sponsor_block_cat_preview">Zapowiedź / Podsumowanie</string>
+    <string name="sponsor_block_cat_preview_desc">Zwiastuny dalszych części lub podsumowania</string>
+    <string name="sponsor_block_cat_filler">Wypełniacz / Dygresje</string>
+    <string name="sponsor_block_cat_filler_desc">Luźne rozmowy lub żarty niezwiązane z utworem</string>
 </resources>
