@@ -51,8 +51,6 @@ import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 
 private enum class DeckTopStripMode {
-    INLINE_LYRIC,
-    PLACEHOLDER,
     LYRICS_HEADER,
     EMPTY,
 }
@@ -195,39 +193,6 @@ internal fun PortraitControlDeck(
                 label = "portraitDeckTopStrip",
             ) { mode ->
                 when (mode) {
-                    DeckTopStripMode.INLINE_LYRIC -> {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            CurrentLyricStrip(
-                                lines = lyricsTranslation.displayedLyrics,
-                                trackKey = song.videoId,
-                                playhead = lyricsPlayhead,
-                                isPlaying = isPlaying && position.advancing,
-                                durationMs = durationMs,
-                                lyricsUnavailable = lyricsUnavailable,
-                                loadingText = lyricsLoadingText,
-                                onClick = panels.openLyrics,
-                            )
-                            if (isWavePlay) {
-                                Spacer(Modifier.height(2.dp))
-                            }
-                        }
-                    }
-                    DeckTopStripMode.PLACEHOLDER -> {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = "\u00A0",
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .offset(y = lyricOffsetY)
-                                    .padding(vertical = 4.dp),
-                            )
-                            if (isWavePlay) {
-                                Spacer(Modifier.height(2.dp))
-                            }
-                        }
-                    }
                     DeckTopStripMode.LYRICS_HEADER -> {
                         Row(
                             modifier = Modifier
