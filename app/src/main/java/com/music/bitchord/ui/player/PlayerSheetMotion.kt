@@ -113,6 +113,9 @@ class PlayerSheetMotion(
     /** How far a downward pull has to travel, in pixels, to dismiss without a flick. */
     var dismissDistance = 0f
 
+    /** Clock source for pull duration & fallback velocity; overridden in unit tests. */
+    internal var nanoTime: () -> Long = System::nanoTime
+
     /** User-configurable multiplier (0.5x to 2.0x) for expand/minimize speed. */
     var animationSpeed = 1.0f
 
@@ -208,7 +211,7 @@ class PlayerSheetMotion(
             closing = false
             held = travel()
             pullStartAt = held
-            pullStartNanos = System.nanoTime()
+            pullStartNanos = nanoTime()
             setShown(true)
         }
         settle?.cancel()
@@ -236,8 +239,8 @@ class PlayerSheetMotion(
         val travel = travel()
         // The finger's speed as it lifted, or across the whole pull if that
         // was faster — see [pullStartNanos].
-        val seconds = (System.nanoTime() - pullStartNanos) / 1e9f
-        val average = if (seconds > 0f) (held - pullStartAt) / seconds else 0f
+        val seconds = (nanoTime() - pullStartNanos) / 1e9f
+        val average = if (seconds >= 0.016f) (held - pullStartAt) / seconds else 0f
         val speed = if (abs(average) > abs(velocity)) average else velocity
         val upwardFlick = velocity <= -upwardCancelVelocityThreshold || speed <= -upwardCancelVelocityThreshold
         val downwardFlick = allowFlick && speed >= flickVelocityThreshold
@@ -287,7 +290,7 @@ class PlayerSheetMotion(
      */
     fun pullBy(delta: Float): Float {
         if (!shown() || closing) return 0f
-        val now = System.nanoTime()
+        val now = nanoTime()
         if (!dismissPull) {
             if (delta <= 0f) return 0f
             settle?.cancel()
@@ -331,7 +334,7 @@ class PlayerSheetMotion(
     fun releasePull(velocity: Float, allowFlick: Boolean = true) {
         if (!dismissPull) return
         dismissPull = false
-        val recentVelocity = if (System.nanoTime() - lastPullNanos <= 150_000_000L) pullVelocity else 0f
+        val recentVelocity = if (nanoTime() - lastPullNanos <= 150_000_000L) pullVelocity else 0f
         val effectiveVelocity = if (velocity != 0f) velocity else recentVelocity
         val travel = travel()
         val dismissThresholdPx = if (dismissDistance > 0f) {

@@ -35,14 +35,19 @@ class PlayerSheetMotionTest {
         }
     }
 
+    private class FakeClock {
+        var nanos = 1_000_000_000L
+    }
+
     private fun createMotion(
         scope: CoroutineScope,
         travelPx: Float = 2000f,
         flingVelocityPx: Float = 1200f,
         dismissDistancePx: Float = 300f,
         initialShown: Boolean = true,
-    ): Pair<PlayerSheetMotion, () -> Boolean> {
+    ): Triple<PlayerSheetMotion, () -> Boolean, FakeClock> {
         var shown = initialShown
+        val fakeClock = FakeClock()
         val dock = PlayerDock().apply { sheetTravel = travelPx }
         val motion = PlayerSheetMotion(
             scope = scope,
@@ -53,20 +58,22 @@ class PlayerSheetMotionTest {
             laidOut = true
             flingVelocity = flingVelocityPx
             dismissDistance = dismissDistancePx
+            nanoTime = { fakeClock.nanos }
         }
-        return motion to { shown }
+        return Triple(motion, { shown }, fakeClock)
     }
 
     @Test
     fun slowPullPastDismissDistanceDismissesPlayer() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = TestFrameClock()
-        val (motion, isShown) = createMotion(CoroutineScope(dispatcher + clock))
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
 
         motion.pullBy(320f)
         assertTrue(motion.pulling)
         assertEquals(320f, motion.held, 0.01f)
 
+        nanoClock.nanos += 1_000_000_000L
         motion.releasePull(velocity = 40f)
         assertTrue(motion.closing)
         advanceUntilIdle()
@@ -77,9 +84,10 @@ class PlayerSheetMotionTest {
     fun fastShortDownwardFlickDismissesPlayer() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = TestFrameClock()
-        val (motion, isShown) = createMotion(CoroutineScope(dispatcher + clock))
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
 
         motion.pullBy(120f)
+        nanoClock.nanos += 80_000_000L
         motion.releasePull(velocity = 650f)
         assertTrue(motion.closing)
         advanceUntilIdle()
@@ -90,9 +98,10 @@ class PlayerSheetMotionTest {
     fun shortSlowPullSnapsBackOpen() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = TestFrameClock()
-        val (motion, isShown) = createMotion(CoroutineScope(dispatcher + clock))
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
 
         motion.pullBy(120f)
+        nanoClock.nanos += 1_000_000_000L
         motion.releasePull(velocity = 50f)
         assertFalse(motion.closing)
         advanceUntilIdle()
@@ -104,9 +113,10 @@ class PlayerSheetMotionTest {
     fun deliberateUpwardFlickCancelsDismissEvenPastDistance() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = TestFrameClock()
-        val (motion, isShown) = createMotion(CoroutineScope(dispatcher + clock))
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
 
         motion.pullBy(360f)
+        nanoClock.nanos += 400_000_000L
         motion.releasePull(velocity = -950f)
         assertFalse(motion.closing)
         advanceUntilIdle()
@@ -118,9 +128,10 @@ class PlayerSheetMotionTest {
     fun innerScrollOvershootWithAllowFlickFalseDoesNotDismiss() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = TestFrameClock()
-        val (motion, isShown) = createMotion(CoroutineScope(dispatcher + clock))
+        val (motion, isShown, nanoClock) = createMotion(CoroutineScope(dispatcher + clock))
 
         motion.pullBy(80f)
+        nanoClock.nanos += 1_000_000_000L
         motion.releasePull(velocity = 1500f, allowFlick = false)
         assertFalse(motion.closing)
         advanceUntilIdle()
@@ -132,7 +143,7 @@ class PlayerSheetMotionTest {
     fun pushingBackToTopExitsDismissPullMode() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = TestFrameClock()
-        val (motion, isShown) = createMotion(CoroutineScope(dispatcher + clock))
+        val (motion, isShown, _) = createMotion(CoroutineScope(dispatcher + clock))
 
         assertEquals(150f, motion.pullBy(150f), 0.01f)
         assertTrue(motion.pulling)
