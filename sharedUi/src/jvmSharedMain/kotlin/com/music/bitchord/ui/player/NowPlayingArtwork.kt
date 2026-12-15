@@ -370,6 +370,15 @@ internal fun BoxScope.PortraitSleeve(
                 drawContent()
                 val shown = sleeveShown()
                 if (shown > 0f) {
+                    // Subtle lower legibility gradient behind above-title lyrics & song title,
+                    // leaving the top and sides of the album art completely crisp and unblurred.
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f * shown)),
+                            startY = size.height * 0.58f,
+                            endY = size.height,
+                        ),
+                    )
                     drawRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(Color.Black, Color.Black.copy(alpha = 1f - shown)),
@@ -632,58 +641,33 @@ internal fun BoxScope.PortraitSleeve(
         )
     }
 
-    // Persistent frosted one-line lyrics in fullscreen Canvas mode
-    if (spotifyCanvasPresentation && syncedLyricsEnabled && !hideLyricsPreview && !panels.lyricsOpen && !panels.queueOpen && deckRevealValue() < 0.999f) {
-        val pillAlpha = (1f - deckRevealValue()).coerceIn(0f, 1f)
-        when (fullscreenLyricsStyle) {
-            FullscreenArtworkLyricsStyle.FLOATING_CAPSULE -> {
-                var pillHeightPx by remember { mutableIntStateOf(with(density) { 34.dp.roundToPx() }) }
-                CanvasLyricPill(
-                    lines = lyricsTranslation.displayedLyrics,
-                    trackKey = song.videoId,
-                    playhead = lyricsPlayhead,
-                    isPlaying = isPlaying && position.advancing,
-                    lyricsUnavailable = lyricsUnavailable,
-                    loadingText = lyricsLoadingText,
-                    onClick = panels.openLyrics,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { if (it.height > 0) pillHeightPx = it.height }
-                        .offset {
-                            val titleTopPx = (
-                                currentTitleTop() -
-                                    lerp(0.dp, (headerHeight - thumbSize) / 2, p())
-                                ).roundToPx()
-                            val gapPx = 14.dp.roundToPx()
-                            IntOffset(x = 0, y = titleTopPx - pillHeightPx - gapPx)
-                        }
-                        .graphicsLayer { alpha = pillAlpha },
-                )
-            }
-            FullscreenArtworkLyricsStyle.PLAYER_STRIP -> {
-                CanvasLyricStrip(
-                    lines = lyricsTranslation.displayedLyrics,
-                    trackKey = song.videoId,
-                    playhead = lyricsPlayhead,
-                    isPlaying = isPlaying && position.advancing,
-                    lyricsUnavailable = lyricsUnavailable,
-                    loadingText = lyricsLoadingText,
-                    titleStart = titleStart(),
-                    onClick = panels.openLyrics,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .offset {
-                            val titleTopPx = (
-                                currentTitleTop() -
-                                    lerp(0.dp, (headerHeight - thumbSize) / 2, p())
-                                ).roundToPx()
-                            val titleHeightPx = (headerHeight - 6.dp).roundToPx()
-                            IntOffset(x = 0, y = titleTopPx + titleHeightPx)
-                        }
-                        .graphicsLayer { alpha = pillAlpha },
-                )
-            }
-            FullscreenArtworkLyricsStyle.OFF -> Unit
+    // Persistent bold lyrics directly above the song name (like Photo 3)
+    if (syncedLyricsEnabled && !hideLyricsPreview && !panels.lyricsOpen && !panels.queueOpen && !panels.playAlongOpen) {
+        val lyricsAlpha = ((1f - p() * 2f) * spotifyChromeAlpha).coerceIn(0f, 1f)
+        if (lyricsAlpha > 0.01f) {
+            var blockHeightPx by remember { mutableIntStateOf(with(density) { 48.dp.roundToPx() }) }
+            AboveTitleLyricsBlock(
+                lines = lyricsTranslation.displayedLyrics,
+                trackKey = song.videoId,
+                playhead = lyricsPlayhead,
+                isPlaying = isPlaying && position.advancing,
+                lyricsUnavailable = lyricsUnavailable,
+                loadingText = lyricsLoadingText,
+                titleStart = titleStart(),
+                onClick = panels.openLyrics,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { if (it.height > 0) blockHeightPx = it.height }
+                    .offset {
+                        val titleTopPx = (
+                            currentTitleTop() -
+                                lerp(0.dp, (headerHeight - thumbSize) / 2, p())
+                            ).roundToPx()
+                        val gapPx = 10.dp.roundToPx()
+                        IntOffset(x = 0, y = titleTopPx - blockHeightPx - gapPx)
+                    }
+                    .graphicsLayer { alpha = lyricsAlpha },
+            )
         }
     }
 }

@@ -443,7 +443,7 @@ internal fun DesignStyleStep(
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                text = "${(live * 100).toInt()}%",
+                                text = "${kotlin.math.round(live * 100f).toInt()}%",
                                 color = Onb.Subtitle,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,

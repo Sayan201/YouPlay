@@ -165,7 +165,7 @@ private val ART_TITLE_GAP = 20.dp
 private const val QUEUE_TRAVEL_MS = 460
 private val DISMISS_STRIP_HEIGHT = 44.dp
 private val ART_BOX_TOP_PAD = 8.dp
-private const val HERO_FADE_FRACTION = 0.42f
+private const val HERO_FADE_FRACTION = 0.28f
 private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
 private val BACKDROP_LIFT = 48.dp
 private val MESH_SEAM_NUDGE = 16.dp
@@ -313,14 +313,7 @@ fun NowPlayingScreen(
     val isWavePlay = isChordPlay && playerInterfaceStyle == PlayerInterfaceStyle.WAVEPLAY
     val effectiveIsLive = isLive || song.isLive
 
-    LaunchedEffect(song.videoId, playerWaveStyle, durationMs, effectiveIsLive) {
-        if (isWavePlay && !effectiveIsLive &&
-            playerWaveStyle == com.music.bitchord.data.settings.PlayerWaveStyle.AUDIO_GRAPH &&
-            song.videoId.isNotBlank()
-        ) {
-            PlayerSettings.requestTrackWaveform(song.videoId, durationMs)
-        }
-    }
+    // Keep waveform audio graph disabled (removed style)
 
     val spotifyCanvasAutoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     val animatedCanvas by PlayerSettings.animatedCanvas.collectAsStateWithLifecycle()
@@ -1128,7 +1121,7 @@ fun NowPlayingScreen(
                     if (canvasFirstPortrait) {
                         renderedCanvasBottom
                     } else {
-                        lerp(0.dp, measures.heroHeight + MESH_SEAM_NUDGE, heroT.value)
+                        lerp(0.dp, measures.heroHeight * (1f - HERO_FADE_FRACTION * 0.45f), heroT.value)
                     }
                 },
                 lift = { BACKDROP_LIFT * (1f - heroT.value) },
@@ -1234,7 +1227,7 @@ fun NowPlayingScreen(
             val playerSubviewOpen = panels.lyricsOpen || panels.queueOpen || panels.playAlongOpen || effectiveLyricsOffsetOpen ||
                 overlays.audioPipeline || overlays.videoQuality || overlays.cast || overlays.audioOutput ||
                 overlays.lyricsProviders || overlays.playAlongControls || overlays.lyricsShare != null
-            val heroScrimAlpha = artworkStatusScrimAlpha * heroT.value
+            val heroScrimAlpha = ((artTopLuminance ?: 0f) - 0.58f).coerceAtLeast(0f) * 0.70f * heroT.value
             val targetTopGradientAlpha = if (playerSubviewOpen) {
                 maxOf(heroScrimAlpha, SUBVIEW_STATUS_SCRIM_MIN_ALPHA)
             } else {
@@ -1582,7 +1575,11 @@ fun NowPlayingScreen(
                         }
                         val thumbWidth = if (videoMode) THUMB_SIZE * (16f / 9f) else THUMB_SIZE
                         fun titleStart(): Dp = lerp(0.dp, thumbWidth + 12.dp, p())
-                        val bannerBottom = statusBarTop + topStrip + ART_BOX_TOP_PAD + groupTop + fullArt + ART_TITLE_GAP / 2
+                        val bannerBottom = if (!videoMode) {
+                            statusBarTop + topStrip + ART_BOX_TOP_PAD + groupTop + fullArt + ART_TITLE_GAP + HEADER_HEIGHT + 24.dp
+                        } else {
+                            statusBarTop + topStrip + ART_BOX_TOP_PAD + groupTop + fullArt + ART_TITLE_GAP / 2
+                        }
                         val cardBottom = statusBarTop + topStrip + ART_BOX_TOP_PAD + groupTop + fullArt
                         val bannerSettled = (!panels.lyricsOpen && !panels.playAlongOpen) || measures.heroHeight == 0.dp
                         if (bannerSettled && (bannerBottom != measures.heroHeight || cardBottom != measures.cardBottom)) {
@@ -1681,7 +1678,7 @@ fun NowPlayingScreen(
                             hasNext = hasNext,
                             spotifyCanvasPresentation = spotifyCanvasPresentation,
                             spotifyChromeAlpha = spotifyChromeAlpha,
-                            syncedLyricsEnabled = syncedLyricsEnabled,
+                            syncedLyricsEnabled = syncedLyricsEnabled && !effectiveIsLive && !song.isSpokenWord && !videoMode,
                             hideLyricsPreview = hideLyricsPreview,
                             fullscreenLyricsStyle = fullscreenLyricsStyle,
                             lyricsTranslation = lyricsTranslation,

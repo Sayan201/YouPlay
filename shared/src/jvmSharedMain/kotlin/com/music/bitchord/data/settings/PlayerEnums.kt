@@ -108,31 +108,28 @@ enum class LandscapeFontScale(val label: String, val detail: String, val scaleFa
 
 /** Unified visual style of the player progress bar configured from Customize Player UI & Player Style. */
 enum class ProgressBarStyle(val storageKey: String, val label: String) {
-    OG_WAVE("og_wave", "OG Wave"),
+    SAMY_WAVE("samy_wave", "Samy Wave"),
     AURORA_SILK("aurora_silk", "Aurora Silk"),
-    AUDIO_GRAPH("audio_graph", "Audio Graph"),
-    GLOW("glow", "Glow"),
-    PLAIN("plain", "Plain"),
-    SQUIGGLE("squiggle", "Squiggle"),
+    IOS("ios", "iOS"),
     ;
 
-    fun toPlayerWaveStyle(): PlayerWaveStyle? = when (this) {
-        OG_WAVE -> PlayerWaveStyle.OG_WAVE
+    fun toPlayerWaveStyle(): PlayerWaveStyle = when (this) {
+        SAMY_WAVE -> PlayerWaveStyle.SAMY_WAVE
         AURORA_SILK -> PlayerWaveStyle.AURORA_SILK
-        AUDIO_GRAPH -> PlayerWaveStyle.AUDIO_GRAPH
-        GLOW, PLAIN, SQUIGGLE -> null
+        IOS -> PlayerWaveStyle.IOS
     }
 
     companion object {
         fun fromPlayerWaveStyle(wave: PlayerWaveStyle): ProgressBarStyle = when (wave) {
-            PlayerWaveStyle.OG_WAVE -> OG_WAVE
+            PlayerWaveStyle.SAMY_WAVE -> SAMY_WAVE
             PlayerWaveStyle.AURORA_SILK -> AURORA_SILK
-            PlayerWaveStyle.AUDIO_GRAPH -> AUDIO_GRAPH
+            PlayerWaveStyle.IOS -> IOS
         }
 
         fun fromStorage(raw: String?): ProgressBarStyle = when (raw) {
-            "wave" -> AURORA_SILK
-            else -> entries.firstOrNull { it.storageKey == raw } ?: AURORA_SILK
+            "aurora_silk" -> AURORA_SILK
+            "ios", "plain" -> IOS
+            else -> SAMY_WAVE
         }
     }
 }

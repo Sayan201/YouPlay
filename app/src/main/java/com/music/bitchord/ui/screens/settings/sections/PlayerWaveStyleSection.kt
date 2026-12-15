@@ -210,11 +210,11 @@ internal fun PlayerWaveStyleSection(
         query,
         stringResource(R.string.settings_player_style),
         stringResource(R.string.player_wave_style),
-        stringResource(R.string.player_wave_og),
+        stringResource(R.string.player_wave_samy),
         stringResource(R.string.player_wave_aurora_silk),
-        stringResource(R.string.player_wave_audio_graph),
+        stringResource(R.string.player_wave_ios),
         stringResource(R.string.player_wave_subtitle),
-        "player", "wave", "scrubber", "progress", "aurora", "silk", "audio", "graph", "og",
+        "player", "wave", "scrubber", "progress", "samy", "aurora", "silk", "ios",
     )
     val showElasticPhysics = matchesSearch(
         query,
@@ -272,9 +272,9 @@ internal fun PlayerWaveStyleSection(
                         options = styles.map { option ->
                             stringResource(
                                 when (option) {
-                                    PlayerWaveStyle.OG_WAVE -> R.string.player_wave_og
+                                    PlayerWaveStyle.SAMY_WAVE -> R.string.player_wave_samy
                                     PlayerWaveStyle.AURORA_SILK -> R.string.player_wave_aurora_silk
-                                    PlayerWaveStyle.AUDIO_GRAPH -> R.string.player_wave_audio_graph
+                                    PlayerWaveStyle.IOS -> R.string.player_wave_ios
                                 },
                             )
                         },

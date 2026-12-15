@@ -645,7 +645,7 @@ class PlaybackService : MediaLibraryService() {
     private var smoothedAudioLevel = 0f
 
     private fun publishAudiblePcmLevel(samples: FloatArray, frameCount: Int, channelCount: Int) {
-        if (AppSettings.playerWaveStyle.value != com.music.bitchord.data.settings.PlayerWaveStyle.AUDIO_GRAPH) return
+        return
         val now = SystemClock.elapsedRealtime()
         if (now - lastLiveLevelAtMs < 36L) return
         lastLiveLevelAtMs = now
@@ -5812,11 +5812,10 @@ class PlaybackService : MediaLibraryService() {
                     val curItem = player.currentMediaItem
                     val curId = curItem?.mediaId
                     val curWave = AppSettings.activeTrackWaveform.value
-                    if (curId != null &&
-                        AppSettings.playerWaveStyle.value == com.music.bitchord.data.settings.PlayerWaveStyle.AUDIO_GRAPH &&
+                    if (false && curId != null &&
                         (curWave == null || curWave.trackId != curId || curWave.measuredFraction < 0.96f)
                     ) {
-                        trackWaveformExtractor.request(curId, curItem.localConfiguration?.uri, player.duration)
+                        trackWaveformExtractor.request(curId!!, curItem.localConfiguration?.uri, player.duration)
                     }
                 }
                 delay(PROGRESS_SAMPLE_MS)
@@ -6048,10 +6047,7 @@ class PlaybackService : MediaLibraryService() {
                 // cannot publish "not exact" over the playing track's verdict.
                 isAudible = { transition === activeFilter },
                 onAudibleBlock = ::publishAudiblePcmLevel,
-                needAudibleBlock = {
-                    AppSettings.playerWaveStyle.value == com.music.bitchord.data.settings.PlayerWaveStyle.AUDIO_GRAPH &&
-                        !AppSettings.disableInfiniteLoops.value
-                },
+                needAudibleBlock = { false },
             )
         }
     }
@@ -6390,17 +6386,8 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
         }
         scope.launch {
-            AppSettings.playerWaveStyle.collect { style ->
-                if (style == com.music.bitchord.data.settings.PlayerWaveStyle.AUDIO_GRAPH) {
-                    val active = player
-                    val item = active?.currentMediaItem
-                    val id = item?.mediaId
-                    if (id != null) {
-                        trackWaveformExtractor.setActiveTrack(id, item.localConfiguration?.uri, active.duration)
-                    }
-                } else {
-                    AppSettings.liveAudioLevel.value = 0f
-                }
+            AppSettings.playerWaveStyle.collect {
+                AppSettings.liveAudioLevel.value = 0f
             }
         }
         scope.launch {

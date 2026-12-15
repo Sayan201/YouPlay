@@ -554,7 +554,7 @@ internal fun VolumeRow(
             onValueChangeFinished = onValueChangeFinished,
             idleHeight = 6.dp,
             activeHeight = 10.dp,
-            styleOverride = ProgressBarStyle.PLAIN,
+            styleOverride = ProgressBarStyle.IOS,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(10.dp))

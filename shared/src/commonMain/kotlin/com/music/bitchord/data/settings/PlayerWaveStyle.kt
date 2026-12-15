@@ -12,14 +12,14 @@ package com.music.bitchord.data.settings
 
 /** Style of the expanded Now Playing progress bar wave and transport feel. */
 enum class PlayerWaveStyle {
-    /** Classic single-track Synesthesia waveform scrubber. */
-    OG_WAVE,
+    /** Intertwining dual-strand artwork-colored sine waves with luminous orb playhead. */
+    SAMY_WAVE,
 
     /** Artwork-synced multi-layer Aurora Silk ribbons with zero-seam motion and starlight orb. */
     AURORA_SILK,
 
-    /** Measured track audio amplitude graph styled with ChordPlay Aurora glow and live pulse. */
-    AUDIO_GRAPH,
+    /** Clean iOS / Apple Music style capsule bar with white fill and crisp thumb dot. */
+    IOS,
 }
 
 /**

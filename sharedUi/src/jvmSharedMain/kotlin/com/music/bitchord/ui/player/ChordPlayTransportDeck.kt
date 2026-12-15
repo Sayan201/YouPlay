@@ -298,20 +298,8 @@ fun SynesthesiaWaveformScrubber(
     val persistedWaveStyle by PlayerSettings.playerWaveStyle.collectAsStateWithLifecycle()
     val progressBarStyle by PlayerSettings.progressBarStyle.collectAsStateWithLifecycle()
     val effectiveStyle = when {
-        liveWaveMotion -> PlayerWaveStyle.OG_WAVE
         styleOverride != null -> styleOverride
-        else -> progressBarStyle.toPlayerWaveStyle() ?: persistedWaveStyle
-    }
-    val useCustomProgressBar = styleOverride == null && !liveWaveMotion && progressBarStyle.toPlayerWaveStyle() == null
-
-    val liveTrackWaveform by PlayerSettings.activeTrackWaveform.collectAsStateWithLifecycle()
-    val activeAudioWave = audioWaveformOverride
-        ?: liveTrackWaveform?.takeIf { it.trackId == trackKey }
-    val livePcmLevel by PlayerSettings.liveAudioLevel.collectAsStateWithLifecycle()
-    val effectiveLiveLevel = if (isPlaying && !stopInfinite) {
-        (liveAudioLevelOverride ?: livePcmLevel).coerceIn(0f, 1f)
-    } else {
-        0f
+        else -> progressBarStyle.toPlayerWaveStyle()
     }
 
     // Lifted Artwork Light-Color Palette (readable across both dark and bright covers)
@@ -319,7 +307,6 @@ fun SynesthesiaWaveformScrubber(
     val accentColor = accents.primary
     val secondaryAccent = accents.secondary
     val highlightAccent = accents.highlight
-    val filamentAccent = accents.filament
 
     val dragScale by animateFloatAsState(
         targetValue = if (isDragging) 1.24f else 1f,
@@ -327,29 +314,14 @@ fun SynesthesiaWaveformScrubber(
         label = "WaveDragScale",
     )
 
-    // OG Wave / Live Station phase
+    // Live Station wave motion state
     val liveMotionAmp by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0.24f,
         animationSpec = tween(420),
         label = "LiveWaveAmp",
     )
 
-    val isForeground = rememberIsForeground()
-    val livePhase = if (!liveWaveMotion && effectiveStyle == PlayerWaveStyle.OG_WAVE && isPlaying && isForeground && !stopInfinite) {
-        val infinite = rememberInfiniteTransition(label = "WaveBreath")
-        val wavePhase by infinite.animateFloat(
-            initialValue = 0f,
-            targetValue = (2f * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 4200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "WavePhase",
-        )
-        wavePhase
-    } else {
-        0f
-    }
+    val livePhase = 0f
 
     var liveWavePhase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(liveWaveMotion, isPlaying, stopInfinite, idleFrameMs) {
@@ -367,55 +339,14 @@ fun SynesthesiaWaveformScrubber(
         }
     }
 
-    // Aurora Silk zero-seam integrated phase physics
+    // Zero-seam integrated phase physics for Samy Wave & Aurora Silk
     val auroraClock = rememberAuroraScrubberClock(
-        enabled = (effectiveStyle != PlayerWaveStyle.OG_WAVE || useCustomProgressBar) && !liveWaveMotion,
+        enabled = !liveWaveMotion && effectiveStyle != PlayerWaveStyle.IOS,
         isPlaying = isPlaying,
         isDragging = isDragging,
         reduceAnimation = stopInfinite,
         idleFrameMs = idleFrameMs,
     )
-
-    // Smoothed bar array for Audio Graph so real PCM bins glide in seamlessly as decode completes
-    val displayBars = remember(trackKey) { FloatArray(AUDIO_GRAPH_BARS) { AUDIO_GRAPH_PENDING_LEVEL } }
-    LaunchedEffect(activeAudioWave, trackKey, effectiveStyle, reduceAnimation) {
-        if (effectiveStyle != PlayerWaveStyle.AUDIO_GRAPH) return@LaunchedEffect
-        val src = activeAudioWave?.bars
-        val measuredFrac = activeAudioWave?.measuredFraction ?: 0f
-        if (reduceAnimation || src == null) {
-            for (i in 0 until AUDIO_GRAPH_BARS) {
-                val u = i.toFloat() / (AUDIO_GRAPH_BARS - 1).coerceAtLeast(1)
-                displayBars[i] = if (src != null && u <= measuredFrac) {
-                    sampleBarsInterpolated(src, u)
-                } else {
-                    AUDIO_GRAPH_PENDING_LEVEL
-                }
-            }
-            return@LaunchedEffect
-        }
-        var lastMs = withFrameMillis { it }
-        while (true) {
-            val now = withFrameMillis { it }
-            val dt = ((now - lastMs) / 1000f).coerceIn(0f, 0.05f)
-            lastMs = now
-            val mix = 1f - exp(-10f * dt)
-            var maxDelta = 0f
-            for (i in 0 until AUDIO_GRAPH_BARS) {
-                val u = i.toFloat() / (AUDIO_GRAPH_BARS - 1).coerceAtLeast(1)
-                val target = if (u <= measuredFrac) sampleBarsInterpolated(src, u) else AUDIO_GRAPH_PENDING_LEVEL
-                val next = displayBars[i] + (target - displayBars[i]) * mix
-                maxDelta = maxOf(maxDelta, abs(target - next))
-                displayBars[i] = next
-            }
-            if (maxDelta < 0.002f) {
-                for (i in 0 until AUDIO_GRAPH_BARS) {
-                    val u = i.toFloat() / (AUDIO_GRAPH_BARS - 1).coerceAtLeast(1)
-                    displayBars[i] = if (u <= measuredFrac) sampleBarsInterpolated(src, u) else AUDIO_GRAPH_PENDING_LEVEL
-                }
-                break
-            }
-        }
-    }
 
     val songWave = rememberSongWaveform(trackKey, if (liveWaveMotion) 0L else durationMs)
     val paths = remember { WaveformScrubberPaths() }
@@ -482,30 +413,7 @@ fun SynesthesiaWaveformScrubber(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 when {
-                    useCustomProgressBar && progressBarStyle == ProgressBarStyle.GLOW -> drawGlowProgressScrubber(
-                        progress = progress,
-                        isDragging = isDragging,
-                        dragScale = dragScale,
-                        accentColor = accentColor,
-                        highlightAccent = highlightAccent,
-                    )
-
-                    useCustomProgressBar && progressBarStyle == ProgressBarStyle.PLAIN -> drawPlainProgressScrubber(
-                        progress = progress,
-                        isDragging = isDragging,
-                        dragScale = dragScale,
-                    )
-
-                    useCustomProgressBar && progressBarStyle == ProgressBarStyle.SQUIGGLE -> drawSquiggleProgressScrubber(
-                        progress = progress,
-                        isDragging = isDragging,
-                        dragScale = dragScale,
-                        phase = auroraClock.flowPhase,
-                        accentColor = accentColor,
-                        paths = paths,
-                    )
-
-                    effectiveStyle == PlayerWaveStyle.OG_WAVE -> drawOgWaveScrubber(
+                    liveWaveMotion -> drawOgWaveScrubber(
                         progress = progress,
                         isPlaying = isPlaying,
                         isDragging = isDragging,
@@ -520,6 +428,15 @@ fun SynesthesiaWaveformScrubber(
                         paths = paths,
                     )
 
+                    effectiveStyle == PlayerWaveStyle.SAMY_WAVE -> drawSamyWaveScrubber(
+                        progress = progress,
+                        isDragging = isDragging,
+                        dragScale = dragScale,
+                        clock = auroraClock,
+                        accents = accents,
+                        paths = paths,
+                    )
+
                     effectiveStyle == PlayerWaveStyle.AURORA_SILK -> drawAuroraSilkScrubber(
                         progress = progress,
                         isDragging = isDragging,
@@ -530,15 +447,9 @@ fun SynesthesiaWaveformScrubber(
                         paths = paths,
                     )
 
-                    effectiveStyle == PlayerWaveStyle.AUDIO_GRAPH -> drawAudioGraphScrubber(
+                    effectiveStyle == PlayerWaveStyle.IOS -> drawIosProgressScrubber(
                         progress = progress,
                         isDragging = isDragging,
-                        dragScale = dragScale,
-                        displayBars = displayBars,
-                        measuredFraction = activeAudioWave?.measuredFraction ?: 0f,
-                        liveAudioLevel = effectiveLiveLevel,
-                        clock = auroraClock,
-                        accents = accents,
                     )
                 }
             }
@@ -573,164 +484,223 @@ private fun sampleBarsInterpolated(bars: FloatArray, u: Float): Float {
     return (bars[lo] + (bars[hi] - bars[lo]) * frac).coerceIn(0.08f, 1f)
 }
 
-private fun DrawScope.drawGlowProgressScrubber(
+private fun DrawScope.drawIosProgressScrubber(
     progress: Float,
     isDragging: Boolean,
-    dragScale: Float,
-    accentColor: Color,
-    highlightAccent: Color,
 ) {
     val w = size.width
     val h = size.height
     val midY = h * 0.54f
-    val trackHeight = (if (isDragging) 9.dp else 6.5.dp).toPx()
-    val orbRadius = (if (isDragging) 8.5.dp else 6.5.dp).toPx()
-    val trackSpan = (w - 2f * orbRadius).coerceAtLeast(0f)
-    val thumbX = (orbRadius + progress * trackSpan).coerceIn(0f, w)
-    val playedWidth = (thumbX - orbRadius).coerceAtLeast(0f) + orbRadius
+    val trackHeight = (if (isDragging) 7.5.dp else 5.2.dp).toPx()
+    val thumbRadius = (if (isDragging) 6.5.dp else 4.2.dp).toPx()
+    val trackSpan = (w - 2f * thumbRadius).coerceAtLeast(0f)
+    val thumbX = (thumbRadius + progress * trackSpan).coerceIn(0f, w)
     val corner = CornerRadius(trackHeight / 2f)
 
-    // Unplayed capsule track
+    // Unplayed rounded iOS capsule
     drawRoundRect(
-        color = Color.White.copy(alpha = 0.18f),
+        color = Color.White.copy(alpha = 0.24f),
         topLeft = Offset(0f, midY - trackHeight / 2f),
         size = Size(w, trackHeight),
         cornerRadius = corner,
     )
 
-    // Soft under-glow along the played segment + tip
-    val glowHeight = trackHeight * (2.8f + (dragScale - 1f) * 1.4f)
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                highlightAccent.copy(alpha = 0.42f),
-                Color.Transparent,
-            ),
-            startY = midY - glowHeight / 2f,
-            endY = midY + glowHeight / 2f,
-        ),
-        topLeft = Offset(0f, midY - glowHeight / 2f),
-        size = Size(playedWidth.coerceAtLeast(trackHeight), glowHeight),
-        cornerRadius = CornerRadius(glowHeight / 2f),
-    )
-
-    // Crisp luminous played fill
-    drawRoundRect(
-        brush = Brush.horizontalGradient(
-            colors = listOf(accentColor.copy(alpha = 0.92f), Color.White),
-            startX = 0f,
-            endX = playedWidth.coerceAtLeast(1f),
-        ),
-        topLeft = Offset(0f, midY - trackHeight / 2f),
-        size = Size(playedWidth.coerceAtLeast(trackHeight).coerceAtMost(w), trackHeight),
-        cornerRadius = corner,
-    )
-
-    // Glowing playhead halo + core orb
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(Color.White.copy(alpha = 0.65f), highlightAccent.copy(alpha = 0.2f), Color.Transparent),
-            center = Offset(thumbX, midY),
-            radius = orbRadius * 2.4f,
-        ),
-        radius = orbRadius * 2.4f,
-        center = Offset(thumbX, midY),
-    )
-    drawCircle(
-        color = Color.White,
-        radius = orbRadius * 0.72f,
-        center = Offset(thumbX, midY),
-    )
-}
-
-private fun DrawScope.drawPlainProgressScrubber(
-    progress: Float,
-    isDragging: Boolean,
-    dragScale: Float,
-) {
-    val w = size.width
-    val h = size.height
-    val midY = h * 0.54f
-    val trackHeight = (if (isDragging) 9.dp else 6.dp).toPx()
-    val corner = CornerRadius(trackHeight / 2f)
-
-    drawRoundRect(
-        color = Color.White.copy(alpha = 0.22f),
-        topLeft = Offset(0f, midY - trackHeight / 2f),
-        size = Size(w, trackHeight),
-        cornerRadius = corner,
-    )
-    val filled = (w * progress).coerceIn(trackHeight * dragScale.coerceAtMost(1f), w)
-    if (progress > 0.002f) {
+    // Crisp played white fill
+    val filled = (thumbX).coerceIn(trackHeight, w)
+    if (progress > 0.001f) {
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.95f),
+            color = Color.White.copy(alpha = 0.94f),
             topLeft = Offset(0f, midY - trackHeight / 2f),
             size = Size(filled, trackHeight),
             cornerRadius = corner,
         )
     }
+
+    // Subtle soft thumb shadow + solid white iOS thumb dot
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent),
+            center = Offset(thumbX, midY),
+            radius = thumbRadius * 1.9f,
+        ),
+        radius = thumbRadius * 1.9f,
+        center = Offset(thumbX, midY),
+    )
+    drawCircle(
+        color = Color.White,
+        radius = thumbRadius,
+        center = Offset(thumbX, midY),
+    )
 }
 
-private fun DrawScope.drawSquiggleProgressScrubber(
+/**
+ * Dual-strand intertwining sine wave scrubber (Samy Wave) dynamically tinted with two contrasting
+ * colors extracted from the active song's artwork palette.
+ */
+private fun DrawScope.drawSamyWaveScrubber(
     progress: Float,
     isDragging: Boolean,
     dragScale: Float,
-    phase: Float,
-    accentColor: Color,
+    clock: AuroraScrubberClockState,
+    accents: ChordPlayLiftedAccents,
     paths: WaveformScrubberPaths,
 ) {
     val w = size.width
     val h = size.height
     val midY = h * 0.54f
-    val thumbHalfHeight = (if (isDragging) 9.dp else 7.dp).toPx()
-    val thumbHalfWidth = 1.8.dp.toPx()
-    val pad = 4.dp.toPx()
-    val trackSpan = (w - 2f * pad).coerceAtLeast(1f)
-    val thumbX = (pad + progress * trackSpan).coerceIn(pad, w - pad)
-    val amp = (if (isDragging) 4.6.dp else 3.6.dp).toPx() * (0.9f + (dragScale - 1f) * 0.4f)
-    val strokePx = (if (isDragging) 3.4.dp else 2.8.dp).toPx()
+    val maxAmp = h * 0.34f * dragScale
+    val orbRadius = if (isDragging) 9.0.dp.toPx() else 7.4.dp.toPx()
+    val trackSpan = (w - 2f * orbRadius).coerceAtLeast(0f)
+    val thumbX = (orbRadius + progress * trackSpan).coerceIn(0f, w)
+    val playedRight = if (progress >= 0.999f) w else thumbX
 
-    // Unplayed flat track to the right of playhead
-    if (thumbX < w - pad) {
-        drawLine(
-            color = Color.White.copy(alpha = 0.24f),
-            start = Offset(thumbX + thumbHalfWidth * 1.4f, midY),
-            end = Offset(w, midY),
-            strokeWidth = 2.6.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
+    // Pick 2 distinct song theme colors derived from the track's lifted artwork palette
+    val waveColorA = accents.primary
+    val colorDelta = abs(accents.primary.red - accents.secondary.red) +
+        abs(accents.primary.green - accents.secondary.green) +
+        abs(accents.primary.blue - accents.secondary.blue)
+    val waveColorB = if (colorDelta >= 0.22f) {
+        accents.secondary
+    } else {
+        // Ensure strong dual-tone contrast when a cover has tight monochrome primaries
+        lerp(accents.highlight, Color(0xFFFFC875), 0.32f)
     }
 
-    // Squiggle sine wave on played segment
-    val span = (thumbX - thumbHalfWidth * 1.2f).coerceAtLeast(0f)
-    if (span > 2f) {
-        paths.upperPath.rewind()
-        val steps = (span / 3f).toInt().coerceIn(24, 160)
-        val frequency = 0.14f // radians per px ~ crisp squiggle wavelength
-        for (i in 0..steps) {
-            val x = (i.toFloat() / steps) * span
-            val env = (x / 10.dp.toPx()).coerceIn(0f, 1f) * ((span - x) / 6.dp.toPx()).coerceIn(0f, 1f)
-            val y = midY + sin(x * frequency - phase * 2.2f) * amp * env
-            if (i == 0) paths.upperPath.moveTo(x, y) else paths.upperPath.lineTo(x, y)
+    val flowPhase = clock.flowPhase
+    val settleMix = 0.35f + 0.65f * clock.settleMix
+    val scrubBoost = 1f + 0.20f * clock.scrubMix
+    val steps = 112
+
+    paths.upperPath.rewind()
+    paths.lowerPath.rewind()
+    paths.upperFillPath.rewind()
+
+    // Upper strand (Wave A) and opposing mirror strand (Wave B) weaving around centerline
+    for (i in 0..steps) {
+        val u = i.toFloat() / steps
+        val x = u * w
+        val env = sin(PI * u).toFloat().coerceAtLeast(0f).pow(0.42f)
+        val modulation = 0.68f + 0.32f * sin(u * PI * 3.0f + 0.45f).toFloat()
+        val wave = sin(u * 2f * PI.toFloat() * 3.0f - flowPhase * 1.15f)
+        val yA = (midY - wave * maxAmp * env * modulation * settleMix).coerceIn(2.dp.toPx(), h - 2.dp.toPx())
+        if (i == 0) {
+            paths.upperPath.moveTo(x, yA)
+            paths.upperFillPath.moveTo(x, yA)
+        } else {
+            paths.upperPath.lineTo(x, yA)
+            paths.upperFillPath.lineTo(x, yA)
         }
-        drawPath(
-            path = paths.upperPath,
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.White.copy(alpha = 0.94f), accentColor.copy(alpha = 0.96f)),
-                startX = 0f,
-                endX = span,
-            ),
-            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
+    }
+    for (i in steps downTo 0) {
+        val u = i.toFloat() / steps
+        val x = u * w
+        val env = sin(PI * u).toFloat().coerceAtLeast(0f).pow(0.42f)
+        val modulation = 0.68f + 0.32f * sin(u * PI * 3.0f + 0.45f).toFloat()
+        val wave = sin(u * 2f * PI.toFloat() * 3.0f - flowPhase * 1.15f)
+        val yB = (midY + wave * maxAmp * env * modulation * settleMix).coerceIn(2.dp.toPx(), h - 2.dp.toPx())
+        paths.upperFillPath.lineTo(x, yB)
+    }
+    paths.upperFillPath.close()
+
+    for (i in 0..steps) {
+        val u = i.toFloat() / steps
+        val x = u * w
+        val env = sin(PI * u).toFloat().coerceAtLeast(0f).pow(0.42f)
+        val modulation = 0.68f + 0.32f * sin(u * PI * 3.0f + 0.45f).toFloat()
+        val wave = sin(u * 2f * PI.toFloat() * 3.0f - flowPhase * 1.15f)
+        val yB = (midY + wave * maxAmp * env * modulation * settleMix).coerceIn(2.dp.toPx(), h - 2.dp.toPx())
+        if (i == 0) paths.lowerPath.moveTo(x, yB) else paths.lowerPath.lineTo(x, yB)
     }
 
-    // Vertical pill thumb
-    drawRoundRect(
-        color = Color.White,
-        topLeft = Offset(thumbX - thumbHalfWidth, midY - thumbHalfHeight),
-        size = Size(thumbHalfWidth * 2f, thumbHalfHeight * 2f),
-        cornerRadius = CornerRadius(thumbHalfWidth),
+    // 1. Unplayed frosted dual sine strands + soft ribbon fill
+    if (playedRight < w) {
+        clipRect(left = playedRight, top = 0f, right = w, bottom = h) {
+            drawPath(
+                path = paths.upperFillPath,
+                color = Color.White.copy(alpha = 0.055f),
+            )
+            drawPath(
+                path = paths.lowerPath,
+                color = Color.White.copy(alpha = 0.16f),
+                style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            drawPath(
+                path = paths.upperPath,
+                color = Color.White.copy(alpha = 0.25f),
+                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+
+    // 2. Played two-color song-themed intertwining waves with glowing aura
+    if (playedRight > 0f) {
+        clipRect(left = 0f, top = 0f, right = playedRight, bottom = h) {
+            drawPath(
+                path = paths.upperFillPath,
+                color = waveColorA.copy(alpha = 0.08f * scrubBoost),
+            )
+            // Outer glow halos for both strands
+            drawPath(
+                path = paths.lowerPath,
+                color = waveColorB.copy(alpha = 0.36f * scrubBoost),
+                style = Stroke(width = 5.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            drawPath(
+                path = paths.upperPath,
+                color = waveColorA.copy(alpha = 0.38f * scrubBoost),
+                style = Stroke(width = 5.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            // Core luminous strokes for both strands
+            drawPath(
+                path = paths.lowerPath,
+                color = waveColorB,
+                style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            drawPath(
+                path = paths.upperPath,
+                color = waveColorA,
+                style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+
+    // 3. Glassy Glowing Playhead Orb matching Samy Wave photo
+    val crest = Offset(thumbX, midY)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                waveColorA.copy(alpha = if (isDragging) 0.65f else 0.45f),
+                waveColorB.copy(alpha = 0.18f),
+                Color.Transparent,
+            ),
+            center = crest,
+            radius = orbRadius * 2.5f,
+        ),
+        center = crest,
+        radius = orbRadius * 2.5f,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                waveColorA.copy(alpha = 0.48f),
+                Color(0xFF1A222B).copy(alpha = 0.72f),
+            ),
+            center = crest,
+            radius = orbRadius,
+        ),
+        center = crest,
+        radius = orbRadius,
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = 0.78f),
+        center = crest,
+        radius = orbRadius,
+        style = Stroke(width = 1.25.dp.toPx()),
+    )
+    drawCircle(
+        color = lerp(accents.filament, Color.White, 0.55f),
+        center = crest,
+        radius = orbRadius * 0.44f,
     )
 }
 

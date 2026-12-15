@@ -164,12 +164,8 @@ internal fun PortraitControlDeck(
                     controlSpread = controlSpread,
                 )
             } else {
-            val showInlineLyricStrip = syncedLyricsEnabled && !hideLyricsPreview
-            val lyricOffsetY = if (isWavePlay) 2.dp else 6.dp
             val stripMode = when {
                 panels.lyricsOpen -> DeckTopStripMode.LYRICS_HEADER
-                !panels.playAlongOpen && showInlineLyricStrip && !isLive -> DeckTopStripMode.INLINE_LYRIC
-                !panels.playAlongOpen -> DeckTopStripMode.PLACEHOLDER
                 else -> DeckTopStripMode.EMPTY
             }
             AnimatedContent(

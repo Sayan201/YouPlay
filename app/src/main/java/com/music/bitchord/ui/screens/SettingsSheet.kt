@@ -496,11 +496,12 @@ private fun SettingsHub(
         } else {
             val q = searchQuery.trim().lowercase()
             SettingsSection.entries.filter { section ->
+                if (section == SettingsSection.MINIPLAYER) return@filter false
                 val keywords = when (section) {
                     SettingsSection.APPEARANCE -> "appearance theme dark light oled black liquid glass dock style dock bar customisation customization navigation bar tabs reorder miniplayer cover player style keep screen on awake timeout sleep display indefinitely artist signatures signature api url autograph handwritten"
                     SettingsSection.COVER -> "cover artwork animation fade 3d canvas spotify fullscreen"
-                    SettingsSection.MINIPLAYER -> "miniplayer timeline animation og circle aurora wave silk pill progress"
-                    SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber og wave aurora silk audio graph"
+                    SettingsSection.MINIPLAYER -> ""
+                    SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber samy wave aurora silk ios"
                     SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
                     SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats play along chord neural onnx model youtube music algorithm ytm radio suggestions"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
@@ -1124,7 +1125,7 @@ private fun LiquidGlassQuickSection() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "${(liquidGlassIntensity * 100).toInt()}%",
+                        text = "${kotlin.math.round(liquidGlassIntensity * 100f).toInt()}%",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
@@ -1443,21 +1444,13 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             keywords = listOf("cover", "artwork", "fade", "3d"),
         ),
         GlobalSettingItem(
-            title = stringResource(R.string.miniplayer_animation),
-            subtitle = stringResource(R.string.settings_miniplayer),
-            section = SettingsSection.MINIPLAYER,
-            icon = Icons.Rounded.Animation,
-            queryTarget = stringResource(R.string.miniplayer_animation),
-            keywords = listOf("miniplayer", "timeline", "og circle", "aurora wave", "aurora silk", "silk", "pill", "progress"),
-        ),
-        GlobalSettingItem(
             title = stringResource(R.string.player_wave_style),
             subtitle = stringResource(R.string.settings_player_style),
             section = SettingsSection.PLAYER_STYLE,
             icon = Icons.Rounded.GraphicEq,
             queryTarget = stringResource(R.string.player_wave_style),
             keywords = listOf(
-                "player style", "wave", "scrubber", "og wave", "aurora silk", "audio graph",
+                "player style", "wave", "scrubber", "samy wave", "aurora silk", "ios",
                 "progress", "elastic", "physics", "quality pill", "play", "shuffle", "repeat", "lyrics", "queue",
             ),
         ),

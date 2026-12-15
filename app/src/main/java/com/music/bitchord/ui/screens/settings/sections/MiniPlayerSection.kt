@@ -178,15 +178,7 @@ internal fun MiniPlayerSection(
                 }
                 val styles = MiniPlayerTimelineStyle.entries
                 SegmentedControl(
-                    options = styles.map { option ->
-                        stringResource(
-                            when (option) {
-                                MiniPlayerTimelineStyle.OG_CIRCLE -> R.string.miniplayer_style_og_circle
-                                MiniPlayerTimelineStyle.AURORA_WAVE -> R.string.miniplayer_style_aurora_wave
-                                MiniPlayerTimelineStyle.AURORA_SILK -> R.string.miniplayer_style_aurora_silk
-                            },
-                        )
-                    },
+                    options = styles.map { stringResource(R.string.miniplayer_style_aurora_silk) },
                     selectedIndex = styles.indexOf(style).coerceAtLeast(0),
                     onSelect = { index -> AppSettings.setMiniPlayerTimelineStyle(styles[index]) },
                     modifier = Modifier.padding(
@@ -245,7 +237,7 @@ private fun MiniPlayerPreview(
         highlight = pHighlight,
     )
     val auroraPhase = rememberMiniPlayerAuroraPhase(
-        enabled = style != MiniPlayerTimelineStyle.OG_CIRCLE,
+        enabled = true,
         isPlaying = isPlaying,
         isScrubbing = isScrubbing,
         reduceAnimation = reducedMotion,

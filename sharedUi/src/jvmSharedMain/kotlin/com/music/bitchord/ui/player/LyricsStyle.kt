@@ -70,7 +70,7 @@ data class LyricsCustomStyle(
     val sizeScale: LyricsSizeScale = LyricsSizeScale.STANDARD,
     val customFontScale: Float? = null,
     val weightChoice: LyricsWeightChoice = LyricsWeightChoice.HEAVY,
-    val centerAligned: Boolean = false,
+    val centerAligned: Boolean = true,
     val highlightPosition: LyricsHighlightPosition = LyricsHighlightPosition.UPPER_CENTER,
     val customFontName: String? = null,
     val customFontPath: String? = null,

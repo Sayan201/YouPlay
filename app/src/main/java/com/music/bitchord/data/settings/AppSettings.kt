@@ -575,8 +575,8 @@ object AppSettings {
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appDesignStyle = MutableStateFlow(AppDesignStyle.CHORDPLAY)
     val colorPalette = MutableStateFlow(ChordPlayPalette.DYNAMIC_ARTWORK)
-    val amoledDarkMode = MutableStateFlow(false)
-    val seasonalThemeEnabled = MutableStateFlow(true)
+    val amoledDarkMode = MutableStateFlow(true)
+    val seasonalThemeEnabled = MutableStateFlow(false)
     val appFontChoice = MutableStateFlow(AppFontChoice.APPLE_SF_PRO)
     val videoQuality = MutableStateFlow(VideoQuality.AUTO)
 
@@ -722,11 +722,11 @@ object AppSettings {
     /** Live backdrop blur behind animated artwork clips. Opt-in because continuous blur costs GPU work. */
     val liveBlur = MutableStateFlow(false)
 
-    /** Navigation dock style. Defaults to [DockStyle.ADAPTIVE]. */
-    val dockStyle = MutableStateFlow(DockStyle.ADAPTIVE)
+    /** Navigation dock style. Defaults to [DockStyle.LIQUID]. */
+    val dockStyle = MutableStateFlow(DockStyle.LIQUID)
     val adaptiveDockBlurIntensity = MutableStateFlow(DEFAULT_ADAPTIVE_DOCK_BLUR_INTENSITY)
-    val liquidGlass = MutableStateFlow(false)
-    val liquidGlassIntensity = MutableStateFlow(0.75f)
+    val liquidGlass = MutableStateFlow(true)
+    val liquidGlassIntensity = MutableStateFlow(0.20f)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
@@ -761,9 +761,9 @@ object AppSettings {
      * all. See [CanvasRepository][com.music.bitchord.data.canvas.CanvasRepository].
      */
     val coverAnimation = MutableStateFlow(CoverAnimationMode.DIRECTIONAL_SWEEP)
-    val miniPlayerTimelineStyle = MutableStateFlow(MiniPlayerTimelineStyle.AURORA_WAVE)
-    val playerWaveStyle = MutableStateFlow(PlayerWaveStyle.AURORA_SILK)
-    val progressBarStyle = MutableStateFlow(ProgressBarStyle.AURORA_SILK)
+    val miniPlayerTimelineStyle = MutableStateFlow(MiniPlayerTimelineStyle.AURORA_SILK)
+    val playerWaveStyle = MutableStateFlow(PlayerWaveStyle.SAMY_WAVE)
+    val progressBarStyle = MutableStateFlow(ProgressBarStyle.SAMY_WAVE)
     val playerElasticConfig = MutableStateFlow(PlayerElasticConfig())
     val activeTrackWaveform = MutableStateFlow<TrackAudioWaveform?>(null)
     val liveAudioLevel = MutableStateFlow(0f)
@@ -838,7 +838,7 @@ object AppSettings {
     val playerInterfaceStyle = MutableStateFlow(PlayerInterfaceStyle.WAVEPLAY)
 
     /** Presentation style for one-line lyrics in fullscreen Canvas / artwork mode. */
-    val fullscreenArtworkLyricsStyle = MutableStateFlow(FullscreenArtworkLyricsStyle.PLAYER_STRIP)
+    val fullscreenArtworkLyricsStyle = MutableStateFlow(FullscreenArtworkLyricsStyle.FLOATING_CAPSULE)
 
     /** Configurable swipe gesture action when swiping right on a track row. */
     val songSwipeRightAction = MutableStateFlow(SongSwipeAction.PLAY_NEXT)
@@ -1379,7 +1379,7 @@ object AppSettings {
         videoFullBleed.value = prefs.getBoolean(KEY_VIDEO_FULL_BLEED, true)
         videoFill.value = prefs.getBoolean(KEY_VIDEO_FILL, false)
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         dockStyle.value = prefs.getString(KEY_DOCK_STYLE, null)?.let {
             runCatching { DockStyle.valueOf(it) }.getOrNull()
         } ?: if (liquidGlass.value) DockStyle.LIQUID else DockStyle.ADAPTIVE
@@ -1387,7 +1387,7 @@ object AppSettings {
             KEY_ADAPTIVE_DOCK_BLUR_INTENSITY,
             DEFAULT_ADAPTIVE_DOCK_BLUR_INTENSITY,
         ).coerceIn(0f, 1f)
-        liquidGlassIntensity.value = prefs.getFloat(KEY_LIQUID_GLASS_INTENSITY, 0.75f).coerceIn(0.1f, 1f)
+        liquidGlassIntensity.value = prefs.getFloat(KEY_LIQUID_GLASS_INTENSITY, 0.20f).coerceIn(0.1f, 1f)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = 0
         if (prefs.contains(KEY_LYRICS_OFFSET_MS)) {
@@ -1405,19 +1405,12 @@ object AppSettings {
             else -> runCatching { CoverAnimationMode.valueOf(rawCoverAnim) }
                 .getOrDefault(CoverAnimationMode.DIRECTIONAL_SWEEP)
         }
-        val rawMiniPlayerTimeline = prefs.getString(KEY_MINIPLAYER_TIMELINE_STYLE, null)
-        miniPlayerTimelineStyle.value = if (rawMiniPlayerTimeline == null) {
-            MiniPlayerTimelineStyle.AURORA_WAVE
-        } else {
-            runCatching { MiniPlayerTimelineStyle.valueOf(rawMiniPlayerTimeline) }
-                .getOrDefault(MiniPlayerTimelineStyle.AURORA_WAVE)
-        }
+        miniPlayerTimelineStyle.value = MiniPlayerTimelineStyle.AURORA_SILK
         val rawPlayerWaveStyle = prefs.getString(KEY_PLAYER_WAVE_STYLE, null)
-        playerWaveStyle.value = if (rawPlayerWaveStyle == null) {
-            PlayerWaveStyle.AURORA_SILK
-        } else {
-            runCatching { PlayerWaveStyle.valueOf(rawPlayerWaveStyle) }
-                .getOrDefault(PlayerWaveStyle.AURORA_SILK)
+        playerWaveStyle.value = when (rawPlayerWaveStyle) {
+            PlayerWaveStyle.AURORA_SILK.name -> PlayerWaveStyle.AURORA_SILK
+            PlayerWaveStyle.IOS.name -> PlayerWaveStyle.IOS
+            else -> PlayerWaveStyle.SAMY_WAVE
         }
         val rawProgressBarStyle = prefs.getString(KEY_PROGRESS_BAR_STYLE, null)
         progressBarStyle.value = if (rawProgressBarStyle == null || rawProgressBarStyle == "wave") {
@@ -1473,8 +1466,8 @@ object AppSettings {
             PlayerLayoutMode.valueOf(prefs.getString(KEY_PLAYER_LAYOUT_MODE, null) ?: PlayerLayoutMode.MODERN_AMBIENT.name)
         }.getOrDefault(PlayerLayoutMode.MODERN_AMBIENT)
         fullscreenArtworkLyricsStyle.value = runCatching {
-            FullscreenArtworkLyricsStyle.valueOf(prefs.getString(KEY_FULLSCREEN_ARTWORK_LYRICS_STYLE, null) ?: FullscreenArtworkLyricsStyle.PLAYER_STRIP.name)
-        }.getOrDefault(FullscreenArtworkLyricsStyle.PLAYER_STRIP)
+            FullscreenArtworkLyricsStyle.valueOf(prefs.getString(KEY_FULLSCREEN_ARTWORK_LYRICS_STYLE, null) ?: FullscreenArtworkLyricsStyle.FLOATING_CAPSULE.name)
+        }.getOrDefault(FullscreenArtworkLyricsStyle.FLOATING_CAPSULE)
         songSwipeRightAction.value = runCatching {
             SongSwipeAction.valueOf(prefs.getString(KEY_SONG_SWIPE_RIGHT_ACTION, null) ?: SongSwipeAction.PLAY_NEXT.name)
         }.getOrDefault(SongSwipeAction.PLAY_NEXT)
@@ -1500,7 +1493,7 @@ object AppSettings {
             weightChoice = runCatching {
                 LyricsWeightChoice.valueOf(prefs.getString(KEY_LYRICS_WEIGHT_CHOICE, null) ?: "")
             }.getOrDefault(LyricsWeightChoice.HEAVY),
-            centerAligned = prefs.getBoolean(KEY_LYRICS_CENTER_ALIGNED, false),
+            centerAligned = prefs.getBoolean(KEY_LYRICS_CENTER_ALIGNED, true),
             highlightPosition = runCatching {
                 com.music.bitchord.ui.player.LyricsHighlightPosition.valueOf(
                     prefs.getString(KEY_LYRICS_HIGHLIGHT_POSITION, null) ?: ""
@@ -1618,12 +1611,12 @@ object AppSettings {
         speedDialShowChordWave.value = prefs.getBoolean(KEY_SPEED_DIAL_SHOW_CHORD_WAVE, true)
         hiddenSpeedDialIds.value = prefs.getStringSet(KEY_HIDDEN_SPEED_DIAL_IDS, emptySet())?.toSet().orEmpty()
         detailSongSorts.value = readDetailSongSorts()
-        amoledDarkMode.value = prefs.getBoolean("amoled_dark_mode", false)
-        val seasonalEnabled = prefs.getBoolean("seasonal_theme_enabled", true)
-        seasonalThemeEnabled.value = seasonalEnabled
-        com.music.bitchord.ui.theme.SeasonalThemeState.setEnabled(seasonalEnabled)
+        amoledDarkMode.value = prefs.getBoolean("amoled_dark_mode", true)
+        val seasonalEnabled = false
+        seasonalThemeEnabled.value = false
+        com.music.bitchord.ui.theme.SeasonalThemeState.setEnabled(false)
         if (::appContext.isInitialized) {
-            com.music.bitchord.ui.theme.SeasonalIconManager.apply(appContext, seasonalEnabled)
+            com.music.bitchord.ui.theme.SeasonalIconManager.apply(appContext, false)
         }
         appFontChoice.value = prefs.getString("app_font_choice", null)
             ?.let { s -> AppFontChoice.entries.firstOrNull { it.name == s } } ?: AppFontChoice.APPLE_SF_PRO
@@ -2792,8 +2785,8 @@ object AppSettings {
     }
 
     fun setMiniPlayerTimelineStyle(value: MiniPlayerTimelineStyle) {
-        miniPlayerTimelineStyle.value = value
-        prefs.edit().putString(KEY_MINIPLAYER_TIMELINE_STYLE, value.name).apply()
+        miniPlayerTimelineStyle.value = MiniPlayerTimelineStyle.AURORA_SILK
+        prefs.edit().putString(KEY_MINIPLAYER_TIMELINE_STYLE, MiniPlayerTimelineStyle.AURORA_SILK.name).apply()
     }
 
     fun setPlayerWaveStyle(value: PlayerWaveStyle) {

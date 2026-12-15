@@ -32,11 +32,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,12 +59,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -253,6 +257,150 @@ internal fun BoxScope.SpotifyCanvasDeckScrim(
                     ),
                 ),
         )
+    }
+}
+
+/**
+ * Bold two-line inline lyrics rendered directly above the Song Title (matching Photo 3):
+ * shows the previous sung line in dimmed bold white above the highlighted currently playing line.
+ */
+@Composable
+internal fun AboveTitleLyricsBlock(
+    lines: List<LyricLine>,
+    trackKey: String,
+    playhead: LyricPlayhead,
+    isPlaying: Boolean,
+    lyricsUnavailable: Boolean,
+    loadingText: String,
+    titleStart: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
+    val index by remember(lines) {
+        derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
+    }
+    val current = lines.getOrNull(index)
+    val instrumental = current == null || current.isGap
+    val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
+    val intro = instrumental && firstSung >= 0 && index < firstSung
+
+    val prevLineText = remember(lines, index) {
+        if (index > 0) {
+            lines.subList(0, index)
+                .lastOrNull { !it.isGap && it.text.isNotBlank() }
+                ?.text
+                .orEmpty()
+        } else {
+            ""
+        }
+    }
+
+    val (activeText, isInstrumental) = when {
+        lines.isNotEmpty() && isSynced -> {
+            when {
+                intro -> stringResource(Res.string.instrumental) to true
+                instrumental -> stringResource(Res.string.instrumental) to true
+                else -> (current.text.takeIf { it.isNotBlank() } ?: "") to false
+            }
+        }
+        lines.isNotEmpty() && !isSynced -> stringResource(Res.string.open_lyrics) to false
+        !lyricsUnavailable && loadingText.isNotBlank() -> loadingText to false
+        else -> "" to false
+    }
+
+    if (activeText.isBlank()) return
+
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val textShadow = remember {
+        Shadow(
+            color = Color.Black.copy(alpha = 0.55f),
+            offset = Offset(0f, 2f),
+            blurRadius = 8f,
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = titleStart, end = 4.dp),
+    ) {
+        AnimatedContent(
+            targetState = Triple(index, prevLineText, activeText to current),
+            transitionSpec = {
+                val duration = if (reduceAnimation) 0 else 300
+                if (reduceAnimation) {
+                    (fadeIn(snap()) togetherWith fadeOut(snap())).using(
+                        SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> snap() }),
+                    )
+                } else {
+                    (fadeIn(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
+                        slideInVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) { (it * 0.25f).toInt() })
+                        .togetherWith(
+                            fadeOut(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
+                                slideOutVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) { -(it * 0.25f).toInt() },
+                        ).using(SizeTransform(clip = false))
+                }
+            },
+            label = "AboveTitleLyricsTransition",
+        ) { (_, prevText, activePair) ->
+            val (activeStr, lineItem) = activePair
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (prevText.isNotBlank()) {
+                    Text(
+                        text = prevText,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 23.sp,
+                            fontWeight = FontWeight.Bold,
+                            shadow = textShadow,
+                        ),
+                        color = Color.White.copy(alpha = 0.58f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isInstrumental) {
+                        Icon(
+                            imageVector = BitChordIcons.MusicNote,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    val swept = lineItem?.takeIf { !isInstrumental && it.isWordSynced }
+                    val activeStyle = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold,
+                        shadow = textShadow,
+                    )
+                    if (swept != null) {
+                        SweptLyricLine(
+                            line = swept,
+                            clock = clock,
+                            style = activeStyle,
+                            dimAlpha = 0.56f,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            rise = false,
+                        )
+                    } else {
+                        Text(
+                            text = if (isInstrumental) activeStr else (lineItem?.text ?: activeStr),
+                            style = activeStyle,
+                            color = if (isInstrumental) Color.White.copy(alpha = 0.80f) else Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

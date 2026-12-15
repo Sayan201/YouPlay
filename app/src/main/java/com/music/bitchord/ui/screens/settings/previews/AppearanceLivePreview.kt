@@ -386,12 +386,8 @@ fun AppearanceLivePreview(
                             shape = RoundedCornerShape(percent = 50),
                         ),
                 ) {
-                    // Reflect real MiniPlayerTimelineStyle
-                    val timelineBrush = when (miniPlayerTimelineStyle) {
-                        MiniPlayerTimelineStyle.OG_CIRCLE -> Brush.horizontalGradient(listOf(animatedPrimary, animatedPrimary))
-                        MiniPlayerTimelineStyle.AURORA_WAVE -> Brush.horizontalGradient(listOf(animatedPrimary, activeSecondary))
-                        MiniPlayerTimelineStyle.AURORA_SILK -> Brush.horizontalGradient(listOf(activeSecondary, animatedPrimary, Color.White))
-                    }
+                    // Reflect real Aurora Silk MiniPlayer style
+                    val timelineBrush = Brush.horizontalGradient(listOf(activeSecondary, animatedPrimary, Color.White))
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)

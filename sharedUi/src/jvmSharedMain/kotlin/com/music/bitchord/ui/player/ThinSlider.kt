@@ -227,7 +227,7 @@ fun ThinSlider(
                 val barColor = activeColor.copy(alpha = alpha)
                 val barWidth = filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width)
                 when {
-                    sheenVisible || mixPulse?.active == true || progressBarStyle == ProgressBarStyle.PLAIN -> {
+                    sheenVisible || mixPulse?.active == true || progressBarStyle == ProgressBarStyle.IOS -> {
                         drawRoundRect(
                             color = barColor,
                             size = Size(barWidth, size.height),
@@ -235,33 +235,11 @@ fun ThinSlider(
                         )
                     }
 
-                    progressBarStyle == ProgressBarStyle.GLOW -> {
-                        val haloH = size.height * 2.4f
-                        drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, barColor.copy(alpha = alpha * 0.45f), Color.Transparent),
-                                startY = size.height / 2f - haloH / 2f,
-                                endY = size.height / 2f + haloH / 2f,
-                            ),
-                            topLeft = Offset(0f, size.height / 2f - haloH / 2f),
-                            size = Size(barWidth, haloH),
-                            cornerRadius = CornerRadius(haloH / 2f),
-                        )
-                        drawRoundRect(
-                            color = barColor,
-                            size = Size(barWidth, size.height),
-                            cornerRadius = radius,
-                        )
-                    }
-
-                    progressBarStyle == ProgressBarStyle.OG_WAVE ||
-                        progressBarStyle == ProgressBarStyle.AURORA_SILK ||
-                        progressBarStyle == ProgressBarStyle.AUDIO_GRAPH ||
-                        progressBarStyle == ProgressBarStyle.SQUIGGLE -> {
-                        val isSquiggle = progressBarStyle == ProgressBarStyle.SQUIGGLE
+                    progressBarStyle == ProgressBarStyle.SAMY_WAVE ||
+                        progressBarStyle == ProgressBarStyle.AURORA_SILK -> {
                         val midY = size.height / 2f
-                        val amp = if (isSquiggle) size.height * 0.45f else size.height * 0.3f
-                        val freq = if (isSquiggle) 0.14f else 0.06f
+                        val amp = size.height * 0.34f
+                        val freq = 0.07f
                         val path = Path()
                         val steps = (barWidth / 3f).toInt().coerceIn(16, 120)
                         for (i in 0..steps) {
@@ -279,14 +257,6 @@ fun ThinSlider(
                                 join = StrokeJoin.Round,
                             ),
                         )
-                        if (isSquiggle) {
-                            drawRoundRect(
-                                color = barColor,
-                                topLeft = Offset((barWidth - 1.5.dp.toPx()).coerceAtLeast(0f), midY - size.height * 0.65f),
-                                size = Size(3.dp.toPx(), size.height * 1.3f),
-                                cornerRadius = CornerRadius(1.5.dp.toPx()),
-                            )
-                        }
                     }
                 }
             }

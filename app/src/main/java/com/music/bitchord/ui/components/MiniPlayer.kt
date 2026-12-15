@@ -623,7 +623,7 @@ fun MiniPlayer(
         reduceAnimation = reduceAnimation || disableInfiniteLoops,
     )
     val auroraPhase = rememberMiniPlayerAuroraPhase(
-        enabled = timelineStyle != MiniPlayerTimelineStyle.OG_CIRCLE && effectiveDurationMs > 0L && dock?.panelShown != true,
+        enabled = effectiveDurationMs > 0L && dock?.panelShown != true,
         isPlaying = isPlaying,
         isScrubbing = scrubFraction != null,
         reduceAnimation = reduceAnimation || disableInfiniteLoops,

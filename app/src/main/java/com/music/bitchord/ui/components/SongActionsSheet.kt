@@ -939,7 +939,7 @@ private fun CustomSleepTimerPage(
                 activeHeight = 10.dp,
                 activeColor = foreground.copy(alpha = 0.92f),
                 inactiveColor = foreground.copy(alpha = 0.26f),
-                styleOverride = ProgressBarStyle.PLAIN,
+                styleOverride = ProgressBarStyle.IOS,
                 modifier = Modifier.weight(1f),
             )
             StepButton(

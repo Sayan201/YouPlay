@@ -173,132 +173,12 @@ internal fun DrawScope.drawMiniPlayerTimelineUnderlay(
     isDark: Boolean,
     paths: MiniPlayerTimelinePaths,
 ) {
-    if (style != MiniPlayerTimelineStyle.AURORA_WAVE) return
-    val clampedProgress = progress.coerceIn(0f, 1f)
-    if (clampedProgress <= 0.0005f || size.width <= 1f || size.height <= 1f) return
-
-    updateCapsulePath(paths.capsulePath, insetPx = 0f)
-    val w = size.width
-    val h = size.height
-    val baseX = clampedProgress * w
-    val edgeTaper = sin(PI * clampedProgress).toFloat().coerceAtLeast(0f).pow(0.55f)
-
-    // Calm slow wave during normal playback, lively original frequency on touch-and-hold scrub,
-    // and smoothly settled straight horizon when paused.
-    val scrubMix = phase.scrubMix
-    val settleMix = phase.settleMix
-    val flowPhase = phase.flowPhase
-    val driftPhase = phase.driftPhase
-
-    val primaryCycles = lerpFloat(0.84f, 1.15f, scrubMix)
-    val secondaryCycles = lerpFloat(1.65f, 2.25f, scrubMix)
-    val secondaryWeight = lerpFloat(0.24f, 0.42f, scrubMix)
-    val frontAmp = lerpFloat(4.5f, 7.5f, scrubMix).dp.toPx() * edgeTaper * settleMix
-
-    paths.waveAreaPath.rewind()
-    paths.frontEdgePath.rewind()
-    paths.waveAreaPath.moveTo(0f, 0f)
-
-    val frontSamples = 16
-    for (i in 0..frontSamples) {
-        val uY = i.toFloat() / frontSamples
-        val y = uY * h
-        val ripple = (sin(uY * PI * 2.0 * primaryCycles + flowPhase) +
-            secondaryWeight * cos(uY * PI * 2.0 * secondaryCycles - flowPhase * 0.72f)).toFloat()
-        val x = (baseX + ripple * frontAmp).coerceIn(0f, w)
-        paths.waveAreaPath.lineTo(x, y)
-        if (i == 0) {
-            paths.frontEdgePath.moveTo(x, y)
-        } else {
-            paths.frontEdgePath.lineTo(x, y)
-        }
-    }
-    paths.waveAreaPath.lineTo(0f, h)
-    paths.waveAreaPath.close()
-
-    val washBoost = 1f + 0.28f * scrubMix
-    val leftAlpha = (if (isDark) 0.14f else 0.11f) * washBoost
-    val midAlpha = (if (isDark) 0.24f else 0.17f) * washBoost
-    val edgeAlpha = (if (isDark) 0.34f else 0.24f) * washBoost
-
-    clipPath(paths.capsulePath) {
-        clipPath(paths.waveAreaPath) {
-            // 1. Translucent artwork aurora tide
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    0.00f to aurora.secondary.copy(alpha = leftAlpha.coerceAtMost(0.45f)),
-                    0.55f to aurora.primary.copy(alpha = midAlpha.coerceAtMost(0.55f)),
-                    1.00f to aurora.highlight.copy(alpha = edgeAlpha.coerceAtMost(0.65f)),
-                    startX = 0f,
-                    endX = (baseX + frontAmp).coerceAtLeast(1f),
-                ),
-            )
-
-            // 2. Orbiting nebula glow near the active wave front
-            val cloudCenterY = h * (0.48f + 0.14f * sin(driftPhase * 0.85f) * settleMix)
-            drawNebulaCloud(
-                color = aurora.highlight,
-                center = Offset(baseX * 0.88f, cloudCenterY),
-                radius = h * 1.15f,
-                alpha = (if (isDark) 0.28f else 0.20f) * washBoost,
-            )
-
-            // 3. Two delicate flowing silk filaments inside the played aurora tide (settle softly on pause)
-            val silkSamples = 26
-            val spanW = (baseX + frontAmp * 1.5f).coerceAtLeast(12f)
-            val silkMotionScale = 0.15f + 0.85f * settleMix
-            for (band in 0 until 2) {
-                paths.silkPath.rewind()
-                val bandColor = if (band == 0) aurora.primary else aurora.filament
-                val baseBandY = if (band == 0) h * 0.56f else h * 0.42f
-                val bandSpeed = if (band == 0) 0.92f else -1.18f
-                val bandAmp = h * (if (band == 0) 0.14f else 0.10f) * silkMotionScale
-                for (i in 0..silkSamples) {
-                    val u = i.toFloat() / silkSamples
-                    val x = u * spanW
-                    val env = sin(PI * u).toFloat().coerceAtLeast(0f).pow(0.85f)
-                    val w1 = sin(u * PI * lerpFloat(2.1f, 3.0f, scrubMix) + flowPhase * bandSpeed + band * 1.9f).toFloat()
-                    val y = baseBandY + w1 * bandAmp * env
-                    if (i == 0) {
-                        paths.silkPath.moveTo(x, y)
-                    } else {
-                        paths.silkPath.lineTo(x, y)
-                    }
-                }
-                drawPath(
-                    path = paths.silkPath,
-                    color = bandColor.copy(alpha = (if (band == 0) 0.20f else 0.28f) * washBoost),
-                    style = Stroke(
-                        width = (if (band == 0) 3.0f else 1.2f).dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    ),
-                )
-            }
-        }
-
-        // 4. Shimmering iridescent veil along the wave-front edge
-        if (clampedProgress > 0.015f && clampedProgress < 0.985f) {
-            drawPath(
-                path = paths.frontEdgePath,
-                color = aurora.primary.copy(alpha = if (scrubbing) 0.45f else lerpFloat(0.18f, 0.28f, settleMix)),
-                style = Stroke(width = lerpFloat(2.6f, 4.2f, scrubMix).dp.toPx(), cap = StrokeCap.Round),
-            )
-            drawPath(
-                path = paths.frontEdgePath,
-                color = lerp(aurora.filament, Color.White, 0.35f).copy(
-                    alpha = if (scrubbing) 0.72f else lerpFloat(0.32f, 0.48f, settleMix),
-                ),
-                style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
-    }
+    // Aurora Silk keeps the pill background clean frosted glass.
+    return
 }
 
 /**
  * Draws the MiniPlayer progress overlay after [drawContent]:
- * - [MiniPlayerTimelineStyle.OG_CIRCLE]: 3-layer perimeter glow stroke.
- * - [MiniPlayerTimelineStyle.AURORA_WAVE]: crisp bottom shoreline & starlight crest complementing the tide.
  * - [MiniPlayerTimelineStyle.AURORA_SILK]: multi-layered luminous aurora silk ribbon hugging the pill's
  *   bottom edge from 0 -> progress and ending in a soft glowing starlight playhead orb.
  */
@@ -316,54 +196,6 @@ internal fun DrawScope.drawMiniPlayerTimelineOverlay(
     if (clampedProgress <= 0.0005f || size.width <= 1f || size.height <= 1f) return
 
     when (style) {
-        MiniPlayerTimelineStyle.OG_CIRCLE -> {
-            val strokeInset = 1.dp.toPx()
-            updateCapsulePath(paths.capsulePath, insetPx = strokeInset)
-            paths.pathMeasure.setPath(paths.capsulePath, forceClosed = true)
-            val totalLen = paths.pathMeasure.length
-            val segmentLen = clampedProgress * totalLen
-            if (segmentLen <= 0f) return
-
-            paths.segmentPath.rewind()
-            paths.pathMeasure.getSegment(0f, segmentLen, paths.segmentPath, startWithMoveTo = true)
-            drawPath(
-                path = paths.segmentPath,
-                color = ogGlowColor.copy(alpha = if (scrubbing) 0.50f else 0.35f),
-                style = Stroke(
-                    width = (if (isInline) (if (scrubbing) 4.5f else 3.5f) else (if (scrubbing) 5.0f else 4.0f)).dp.toPx(),
-                    cap = StrokeCap.Round,
-                ),
-            )
-            drawPath(
-                path = paths.segmentPath,
-                color = ogGlowColor.copy(alpha = if (scrubbing) 0.90f else 0.75f),
-                style = Stroke(
-                    width = (if (isInline) (if (scrubbing) 2.2f else 1.7f) else (if (scrubbing) 2.8f else 2.2f)).dp.toPx(),
-                    cap = StrokeCap.Round,
-                ),
-            )
-            drawPath(
-                path = paths.segmentPath,
-                color = Color.White.copy(alpha = if (scrubbing) 1.0f else 0.90f),
-                style = Stroke(
-                    width = (if (isInline) (if (scrubbing) 1.3f else 1.0f) else (if (scrubbing) 1.5f else 1.2f)).dp.toPx(),
-                    cap = StrokeCap.Round,
-                ),
-            )
-        }
-
-        MiniPlayerTimelineStyle.AURORA_WAVE -> {
-            drawAuroraBottomShoreline(
-                clampedProgress = clampedProgress,
-                scrubbing = scrubbing,
-                phase = phase,
-                aurora = aurora,
-                isInline = isInline,
-                isDedicatedSilkStyle = false,
-                paths = paths,
-            )
-        }
-
         MiniPlayerTimelineStyle.AURORA_SILK -> {
             drawAuroraBottomShoreline(
                 clampedProgress = clampedProgress,

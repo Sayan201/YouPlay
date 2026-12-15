@@ -132,7 +132,6 @@ fun AppearanceSection(
 
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val amoledDarkMode by AppSettings.amoledDarkMode.collectAsStateWithLifecycle()
-    val seasonalThemeEnabled by AppSettings.seasonalThemeEnabled.collectAsStateWithLifecycle()
     val appFontChoice by AppSettings.appFontChoice.collectAsStateWithLifecycle()
     val colorPalette by AppSettings.colorPalette.collectAsStateWithLifecycle()
     val customPalettes by AppSettings.customPalettes.collectAsStateWithLifecycle()
@@ -147,7 +146,6 @@ fun AppearanceSection(
     var paletteToDelete by remember { mutableStateOf<CustomPalette?>(null) }
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val disableInfiniteLoops by AppSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
-    val miniPlayerTimelineStyle by AppSettings.miniPlayerTimelineStyle.collectAsStateWithLifecycle()
     val playerWaveStyle by AppSettings.playerWaveStyle.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
@@ -193,9 +191,7 @@ fun AppearanceSection(
             stringResource(R.string.theme),
             stringResource(R.string.pure_black_amoled),
             stringResource(R.string.pure_black_amoled_desc),
-            stringResource(R.string.seasonal_theme),
-            stringResource(R.string.seasonal_theme_subtitle),
-            "dark", "light", "oled", "black", "system", "seasonal", "winter", "christmas", "snow",
+            "dark", "light", "oled", "black", "system",
         )
         val showTypography = matchesSearch(
             searchQuery,
@@ -254,32 +250,20 @@ fun AppearanceSection(
 
         val coverTitle = stringResource(R.string.settings_cover)
         val showCover = matchesSearch(searchQuery, coverTitle, "artwork", "animation", "canvas", "full screen")
-        val miniPlayerTitle = stringResource(R.string.settings_miniplayer)
-        val showMiniPlayer = matchesSearch(
-            searchQuery,
-            miniPlayerTitle,
-            stringResource(R.string.miniplayer_animation),
-            stringResource(R.string.miniplayer_style_og_circle),
-            stringResource(R.string.miniplayer_style_aurora_wave),
-            stringResource(R.string.miniplayer_style_aurora_silk),
-            "miniplayer", "timeline", "circle", "wave", "silk", "aurora",
-        )
         val playerStyleTitle = stringResource(R.string.settings_player_style)
         val showPlayerStyle = matchesSearch(
             searchQuery,
             playerStyleTitle,
             stringResource(R.string.player_wave_style),
-            stringResource(R.string.player_wave_og),
+            stringResource(R.string.player_wave_samy),
             stringResource(R.string.player_wave_aurora_silk),
-            stringResource(R.string.player_wave_audio_graph),
+            stringResource(R.string.player_wave_ios),
             stringResource(R.string.player_elastic_physics),
             stringResource(R.string.player_elastic_cross_title),
-            "player style", "wave", "scrubber", "aurora", "silk", "audio", "graph",
+            "player style", "wave", "scrubber", "samy", "aurora", "silk", "ios",
             "elastic", "physics", "play", "quality pill", "shuffle", "repeat", "lyrics", "queue",
         )
-        val anyBelowCover = showMiniPlayer || showPlayerStyle || showColorPalette ||
-            showTheme || showTypography || showDisplayScale || showArtistSignatures || showDockSection
-        val anyBelowMiniPlayer = showPlayerStyle || showColorPalette ||
+        val anyBelowCover = showPlayerStyle || showColorPalette ||
             showTheme || showTypography || showDisplayScale || showArtistSignatures || showDockSection
         val anyBelowPlayerStyle = showColorPalette ||
             showTheme || showTypography || showDisplayScale || showArtistSignatures || showDockSection
@@ -307,33 +291,15 @@ fun AppearanceSection(
                         RowDivider()
                     }
                 }
-                if (showMiniPlayer) {
-                    SettingsRow(
-                        icon = com.music.bitchord.ui.screens.settings.SettingsSection.MINIPLAYER.icon,
-                        title = miniPlayerTitle,
-                        subtitle = stringResource(
-                            when (miniPlayerTimelineStyle) {
-                                MiniPlayerTimelineStyle.OG_CIRCLE -> R.string.miniplayer_style_og_circle
-                                MiniPlayerTimelineStyle.AURORA_WAVE -> R.string.miniplayer_style_aurora_wave
-                                MiniPlayerTimelineStyle.AURORA_SILK -> R.string.miniplayer_style_aurora_silk
-                            },
-                        ),
-                        onClick = onOpenMiniPlayer,
-                        trailing = { Chevron() },
-                    )
-                    if (anyBelowMiniPlayer) {
-                        RowDivider()
-                    }
-                }
                 if (showPlayerStyle) {
                     SettingsRow(
                         icon = com.music.bitchord.ui.screens.settings.SettingsSection.PLAYER_STYLE.icon,
                         title = playerStyleTitle,
                         subtitle = stringResource(
                             when (playerWaveStyle) {
-                                PlayerWaveStyle.OG_WAVE -> R.string.player_wave_og
+                                PlayerWaveStyle.SAMY_WAVE -> R.string.player_wave_samy
                                 PlayerWaveStyle.AURORA_SILK -> R.string.player_wave_aurora_silk
-                                PlayerWaveStyle.AUDIO_GRAPH -> R.string.player_wave_audio_graph
+                                PlayerWaveStyle.IOS -> R.string.player_wave_ios
                             },
                         ),
                         onClick = onOpenPlayerStyle,
@@ -579,18 +545,6 @@ fun AppearanceSection(
                     },
                     onClick = { AppSettings.setAmoledDarkMode(!amoledDarkMode) },
                 )
-                SettingsRow(
-                    icon = Icons.Rounded.AutoAwesome,
-                    title = stringResource(R.string.seasonal_theme),
-                    subtitle = stringResource(R.string.seasonal_theme_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = seasonalThemeEnabled,
-                            onCheckedChange = AppSettings::setSeasonalThemeEnabled,
-                        )
-                    },
-                    onClick = { AppSettings.setSeasonalThemeEnabled(!seasonalThemeEnabled) },
-                )
             }
 
             // System Typography
@@ -762,7 +716,7 @@ fun AppearanceSection(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = "${(liquidGlassIntensity * 100).toInt()}%",
+                                    text = "${kotlin.math.round(liquidGlassIntensity * 100f).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,

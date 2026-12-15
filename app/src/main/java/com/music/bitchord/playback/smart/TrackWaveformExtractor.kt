@@ -77,13 +77,15 @@ internal class TrackWaveformExtractor(
             AppSettings.activeTrackWaveform.value = null
         }
 
-        if (AppSettings.playerWaveStyle.value != PlayerWaveStyle.AUDIO_GRAPH) return
+        if (!waveformExtractionEnabled()) return
         request(trackId, uri, durationMs)
     }
 
+    private fun waveformExtractionEnabled(): Boolean = false
+
     fun request(trackId: String, uri: Uri?, durationMs: Long) {
         if (trackId.isBlank() || uri == null) return
-        if (AppSettings.playerWaveStyle.value != PlayerWaveStyle.AUDIO_GRAPH) return
+        if (!waveformExtractionEnabled()) return
 
         val existingComplete = memoryCache[trackId]?.takeIf { it.measuredFraction >= 0.96f }
         if (existingComplete != null) {

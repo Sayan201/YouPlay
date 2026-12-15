@@ -128,7 +128,7 @@ private object PreviewPlayerSettings : PlayerSettingsSource {
     override val playerLayoutMode = MutableStateFlow(PlayerLayoutMode.MODERN_AMBIENT)
     override val playerCardOrder = MutableStateFlow(com.music.bitchord.ui.player.PlayerCardSlot.DEFAULT_ORDER)
     override val hiddenPlayerCards = MutableStateFlow<Set<String>>(emptySet())
-    override val fullscreenArtworkLyricsStyle = MutableStateFlow(FullscreenArtworkLyricsStyle.PLAYER_STRIP)
+    override val fullscreenArtworkLyricsStyle = MutableStateFlow(FullscreenArtworkLyricsStyle.FLOATING_CAPSULE)
     override val enableBreathingAura = MutableStateFlow(true)
     override fun setLastPlayerScreen(value: LastPlayerScreen) = Unit
     override fun setLyricsOffsetMs(value: Int) = Unit

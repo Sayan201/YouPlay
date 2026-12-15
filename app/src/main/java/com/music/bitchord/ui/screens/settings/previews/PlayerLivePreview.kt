@@ -124,9 +124,9 @@ fun PlayerLivePreview(
     val isVinyl = playerLayoutMode == PlayerLayoutMode.VINYL_RECORD
     val waveLabel = stringResource(
         when (playerWaveStyle) {
-            PlayerWaveStyle.OG_WAVE -> R.string.player_wave_og
+            PlayerWaveStyle.SAMY_WAVE -> R.string.player_wave_samy
             PlayerWaveStyle.AURORA_SILK -> R.string.player_wave_aurora_silk
-            PlayerWaveStyle.AUDIO_GRAPH -> R.string.player_wave_audio_graph
+            PlayerWaveStyle.IOS -> R.string.player_wave_ios
         },
     )
 
@@ -426,30 +426,29 @@ fun PlayerLivePreview(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Real Seekbar matching `playerWaveStyle` (`OG_WAVE` / `AURORA_SILK` / `AUDIO_GRAPH`)
+                // Real Seekbar matching `playerWaveStyle` (`SAMY_WAVE` / `AURORA_SILK` / `IOS`)
                 when (playerWaveStyle) {
-                    PlayerWaveStyle.AUDIO_GRAPH -> {
-                        Row(
+                    PlayerWaveStyle.SAMY_WAVE -> {
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                                .height(12.dp),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            val bars = listOf(
-                                0.35f, 0.70f, 0.45f, 0.90f, 0.60f, 1.0f, 0.72f, 0.40f,
-                                0.80f, 0.92f, 0.65f, 0.82f, 0.50f, 0.38f, 0.68f, 0.48f,
-                                0.76f, 0.56f, 0.40f, 0.62f, 0.30f, 0.46f, 0.35f, 0.28f,
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(1.5.dp))
+                                    .background(Color.White.copy(alpha = 0.16f)),
                             )
-                            bars.forEachIndexed { idx, h ->
-                                Box(
-                                    modifier = Modifier
-                                        .width(3.dp)
-                                        .height((16 * h).dp)
-                                        .clip(RoundedCornerShape(1.5.dp))
-                                        .background(if (idx < 9) animatedPrimary else Color.White.copy(alpha = 0.22f)),
-                                )
-                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.45f)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(Brush.horizontalGradient(listOf(activeSecondary, animatedPrimary))),
+                            )
                         }
                     }
                     PlayerWaveStyle.AURORA_SILK -> {
@@ -469,20 +468,20 @@ fun PlayerLivePreview(
                             )
                         }
                     }
-                    PlayerWaveStyle.OG_WAVE -> {
+                    PlayerWaveStyle.IOS -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(1.5.dp))
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
                                 .background(Color.White.copy(alpha = 0.22f)),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(0.42f)
-                                    .height(3.dp)
-                                    .clip(RoundedCornerShape(1.5.dp))
-                                    .background(animatedPrimary),
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(Color.White.copy(alpha = 0.94f)),
                             )
                         }
                     }

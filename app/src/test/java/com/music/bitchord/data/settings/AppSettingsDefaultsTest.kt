@@ -17,8 +17,13 @@ import org.junit.Test
 
 class AppSettingsDefaultsTest {
     @Test
-    fun defaultsKeepAuroraWaveMiniPlayerQuickPicksOffAndLivePreviewsOn() {
-        assertEquals(MiniPlayerTimelineStyle.AURORA_WAVE, AppSettings.miniPlayerTimelineStyle.value)
+    fun defaultsKeepAuroraSilkMiniPlayerSamyWaveLiquidGlassAmoledAndLivePreviewsOn() {
+        assertEquals(MiniPlayerTimelineStyle.AURORA_SILK, AppSettings.miniPlayerTimelineStyle.value)
+        assertEquals(PlayerWaveStyle.SAMY_WAVE, AppSettings.playerWaveStyle.value)
+        assertTrue("Expected AMOLED dark mode enabled by default", AppSettings.amoledDarkMode.value)
+        assertTrue("Expected Liquid Glass enabled by default", AppSettings.liquidGlass.value)
+        assertEquals(0.20f, AppSettings.liquidGlassIntensity.value, 0.0001f)
+        assertFalse("Expected seasonal theme disabled", AppSettings.seasonalThemeEnabled.value)
         assertTrue("Expected Quick picks hidden by default", "Quick picks" in AppSettings.hiddenHomeShelves.value)
         assertTrue("Expected Settings live previews enabled by default", AppSettings.showSettingsLivePreviews.value)
         assertFalse("Expected offline lyrics disabled by default", AppSettings.downloadLyricsOffline.value)

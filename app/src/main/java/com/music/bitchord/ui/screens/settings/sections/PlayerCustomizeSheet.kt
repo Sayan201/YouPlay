@@ -157,9 +157,9 @@ fun PlayerCustomizeSheet(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
 
-            // 1. Visual 2x3 Live Progress Bar Style Picker
+            // 1. Visual 3-Style Live Progress Bar Style Picker (Samy Wave, Aurora Silk, iOS)
             Text(
-                text = "Progress Bar",
+                text = "Seekbar Style",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.2.sp,
@@ -346,11 +346,11 @@ private fun ProgressBarStyleGrid(
     onSelect: (ProgressBarStyle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rows = remember {
+    val styles = remember {
         listOf(
-            ProgressBarStyle.OG_WAVE to ProgressBarStyle.AURORA_SILK,
-            ProgressBarStyle.AUDIO_GRAPH to ProgressBarStyle.GLOW,
-            ProgressBarStyle.PLAIN to ProgressBarStyle.SQUIGGLE,
+            ProgressBarStyle.SAMY_WAVE,
+            ProgressBarStyle.AURORA_SILK,
+            ProgressBarStyle.IOS,
         )
     }
     val phase = if (!reduceAnimation) {
@@ -368,32 +368,19 @@ private fun ProgressBarStyleGrid(
     } else {
         0f
     }
-    Column(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        rows.forEach { (left, right) ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                ProgressBarStyleCard(
-                    style = left,
-                    selected = selectedStyle == left,
-                    isDark = isDark,
-                    phase = phase,
-                    onClick = { onSelect(left) },
-                    modifier = Modifier.weight(1f),
-                )
-                ProgressBarStyleCard(
-                    style = right,
-                    selected = selectedStyle == right,
-                    isDark = isDark,
-                    phase = phase,
-                    onClick = { onSelect(right) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        styles.forEach { style ->
+            ProgressBarStyleCard(
+                style = style,
+                selected = selectedStyle == style,
+                isDark = isDark,
+                phase = phase,
+                onClick = { onSelect(style) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -481,42 +468,62 @@ private fun DrawScope.drawProgressStylePreview(
     val glowAccent = if (isDark) Color(0xFFFF7AA2) else accent
 
     when (style) {
-        ProgressBarStyle.OG_WAVE -> {
-            val split = splitBase + sin(phase) * 2.5.dp.toPx()
-            drawLine(
-                color = track,
-                start = Offset(split + 3.dp.toPx(), midY),
-                end = Offset(w, midY),
-                strokeWidth = 2.8.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-            val path = Path()
-            val steps = 42
-            val amp = 4.2.dp.toPx()
-            for (i in 0..steps) {
-                val t = i.toFloat() / steps
-                val x = t * (split - 2.dp.toPx())
-                val env = (t * 4f).coerceAtMost(1f) * ((1f - t) * 4f).coerceAtMost(1f)
-                val y = midY + sin(t * 2f * Math.PI.toFloat() * 1.8f - phase) * amp * env
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        ProgressBarStyle.SAMY_WAVE -> {
+            val split = splitBase
+            val steps = 40
+            // Unplayed dual intertwined waves
+            for (strand in 0..1) {
+                val sign = if (strand == 0) 1f else -1f
+                val unplayedPath = Path()
+                for (i in 0..steps) {
+                    val t = i.toFloat() / steps
+                    val x = split + t * (w - split)
+                    val env = (t * 4f).coerceAtMost(1f) * ((1f - t) * 4f).coerceAtMost(1f)
+                    val y = midY + sign * sin(t * 2f * Math.PI.toFloat() * 1.4f + phase) * 3.2.dp.toPx() * env
+                    if (i == 0) unplayedPath.moveTo(x, y) else unplayedPath.lineTo(x, y)
+                }
+                drawPath(
+                    path = unplayedPath,
+                    color = track,
+                    style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
             }
-            drawPath(
-                path = path,
-                brush = Brush.horizontalGradient(
-                    colors = listOf(glowAccent.copy(alpha = 0.9f), active),
-                    startX = 0f,
-                    endX = split.coerceAtLeast(1f),
-                ),
-                style = Stroke(width = 3.1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
+            // Played 2-color intertwining Samy waves
+            val span = (split - 2.dp.toPx()).coerceAtLeast(1f)
+            val strandColors = listOf(glowAccent, active)
+            strandColors.forEachIndexed { idx, strandColor ->
+                val sign = if (idx == 0) 1f else -1f
+                val strandPath = Path()
+                for (i in 0..steps) {
+                    val t = i.toFloat() / steps
+                    val x = t * span
+                    val env = (t * 4.5f).coerceAtMost(1f) * ((1f - t) * 4.5f).coerceAtMost(1f)
+                    val y = midY + sign * sin(t * 2f * Math.PI.toFloat() * 1.35f - phase) * 4.4.dp.toPx() * env
+                    if (i == 0) strandPath.moveTo(x, y) else strandPath.lineTo(x, y)
+                }
+                drawPath(
+                    path = strandPath,
+                    color = strandColor.copy(alpha = 0.35f),
+                    style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                drawPath(
+                    path = strandPath,
+                    color = strandColor,
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
             drawCircle(
-                color = glowAccent.copy(alpha = 0.34f),
-                radius = 6.2.dp.toPx(),
+                brush = Brush.radialGradient(
+                    colors = listOf(glowAccent.copy(alpha = 0.55f), Color.Transparent),
+                    center = Offset(split, midY),
+                    radius = 8.dp.toPx(),
+                ),
+                radius = 8.dp.toPx(),
                 center = Offset(split, midY),
             )
             drawCircle(
-                color = active,
-                radius = 3.5.dp.toPx(),
+                color = Color.White,
+                radius = 4.0.dp.toPx(),
                 center = Offset(split, midY),
             )
         }
@@ -586,38 +593,10 @@ private fun DrawScope.drawProgressStylePreview(
             )
         }
 
-        ProgressBarStyle.AUDIO_GRAPH -> {
-            val barCount = 16
-            val gap = 2.4.dp.toPx()
-            val barWidth = ((w - gap * (barCount - 1)) / barCount).coerceAtLeast(2.dp.toPx())
-            val maxBarH = 18.dp.toPx()
-            val minBarH = 4.dp.toPx()
-            val playedCutoff = 0.56f
-            for (i in 0 until barCount) {
-                val u = i.toFloat() / (barCount - 1).coerceAtLeast(1)
-                val baseAmp = 0.35f + 0.55f * ((sin(i * 1.35f + 0.4f) + 1f) * 0.5f)
-                val pulse = 0.78f + 0.22f * sin(phase * 1.5f + i * 0.7f)
-                val barH = (minBarH + (maxBarH - minBarH) * baseAmp * pulse).coerceIn(minBarH, maxBarH)
-                val x = i * (barWidth + gap)
-                val barColor = if (u <= playedCutoff) {
-                    if (u > playedCutoff - 0.15f) active else glowAccent.copy(alpha = 0.9f)
-                } else {
-                    track
-                }
-                drawRoundRect(
-                    color = barColor,
-                    topLeft = Offset(x, midY - barH / 2f),
-                    size = Size(barWidth, barH),
-                    cornerRadius = CornerRadius(barWidth / 2f),
-                )
-            }
-        }
-
-        ProgressBarStyle.GLOW -> {
-            val barH = 6.5.dp.toPx()
-            val pulse = 0.85f + 0.15f * sin(phase)
-            val haloH = barH * (2.4f + 0.6f * ((sin(phase) + 1f) * 0.5f))
-            val split = splitBase + sin(phase * 0.5f) * 1.5.dp.toPx()
+        ProgressBarStyle.IOS -> {
+            val barH = 4.8.dp.toPx()
+            val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
+            val split = (w * 0.52f + travel).coerceIn(barH, w - barH)
             drawRoundRect(
                 color = track,
                 topLeft = Offset(0f, midY - barH / 2f),
@@ -625,82 +604,15 @@ private fun DrawScope.drawProgressStylePreview(
                 cornerRadius = CornerRadius(barH / 2f),
             )
             drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, glowAccent.copy(alpha = 0.52f * pulse), Color.Transparent),
-                    startY = midY - haloH / 2f,
-                    endY = midY + haloH / 2f,
-                ),
-                topLeft = Offset(0f, midY - haloH / 2f),
-                size = Size(split, haloH),
-                cornerRadius = CornerRadius(haloH / 2f),
-            )
-            drawRoundRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(glowAccent.copy(alpha = 0.88f), active),
-                    startX = 0f,
-                    endX = split,
-                ),
+                color = active,
                 topLeft = Offset(0f, midY - barH / 2f),
                 size = Size(split, barH),
                 cornerRadius = CornerRadius(barH / 2f),
             )
             drawCircle(
-                color = active,
-                radius = (3.8f + 0.6f * ((sin(phase) + 1f) * 0.5f)).dp.toPx(),
+                color = Color.White,
+                radius = 4.2.dp.toPx(),
                 center = Offset(split, midY),
-            )
-        }
-
-        ProgressBarStyle.PLAIN -> {
-            val barH = 5.5.dp.toPx()
-            val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
-            val split = (w * 0.52f + travel).coerceIn(barH, w)
-            drawRoundRect(
-                color = track,
-                topLeft = Offset(0f, midY - barH / 2f),
-                size = Size(w, barH),
-                cornerRadius = CornerRadius(barH / 2f),
-            )
-            drawRoundRect(
-                color = active,
-                topLeft = Offset(0f, midY - barH / 2f),
-                size = Size(split, barH),
-                cornerRadius = CornerRadius(barH / 2f),
-            )
-        }
-
-        ProgressBarStyle.SQUIGGLE -> {
-            val split = splitBase
-            drawLine(
-                color = track,
-                start = Offset(split + 4.dp.toPx(), midY),
-                end = Offset(w, midY),
-                strokeWidth = 2.8.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-            val path = Path()
-            val steps = 48
-            val amp = 3.6.dp.toPx()
-            val span = (split - 2.dp.toPx()).coerceAtLeast(1f)
-            for (i in 0..steps) {
-                val t = i.toFloat() / steps
-                val x = t * span
-                val env = (t * 5f).coerceAtMost(1f) * ((1f - t) * 5f).coerceAtMost(1f)
-                val y = midY + sin(t * 2f * Math.PI.toFloat() * 3.0f - phase * 2f) * amp * env
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            drawPath(
-                path = path,
-                color = active,
-                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            val thumbW = 3.dp.toPx()
-            val thumbH = 12.dp.toPx()
-            drawRoundRect(
-                color = active,
-                topLeft = Offset(split - thumbW / 2f, midY - thumbH / 2f),
-                size = Size(thumbW, thumbH),
-                cornerRadius = CornerRadius(thumbW / 2f),
             )
         }
     }

@@ -1786,10 +1786,12 @@
     <string name="miniplayer_animation_subtitle">Aurora Wave paints a live artwork-colored silk tide across the pill; Aurora Silk keeps frosted glass clean with a luminous ribbon and starlight dot along the bottom edge; OG Circle traces playback around the border.</string>
     <string name="settings_player_style">Player style</string>
     <string name="player_wave_style">Progress bar wave</string>
+    <string name="player_wave_samy">Samy Wave</string>
     <string name="player_wave_og">OG Wave</string>
     <string name="player_wave_aurora_silk">Aurora Silk</string>
+    <string name="player_wave_ios">iOS</string>
     <string name="player_wave_audio_graph">Audio Graph</string>
-    <string name="player_wave_subtitle">OG Wave keeps the classic signature waveform; Aurora Silk weaves multi-layered artwork-lit silk ribbons with a starlight playhead; Audio Graph plots the track’s real measured audio amplitude spectrum.</string>
+    <string name="player_wave_subtitle">Samy Wave weaves two theme-colored sine ribbons around the playhead orb; Aurora Silk blends multi-layered silk ribbons; iOS uses a clean minimal capsule bar.</string>
     <string name="player_elastic_physics">Elastic button physics</string>
     <string name="player_elastic_master_title">Elastic neighbor animations</string>
     <string name="player_elastic_master_subtitle">Buttons push, pull, and ripple organically across surrounding controls.</string>
