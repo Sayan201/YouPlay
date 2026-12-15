@@ -38,6 +38,7 @@ import com.music.bitchord.data.settings.TrackAudioWaveform
 import com.music.bitchord.data.settings.MixBlend
 import com.music.bitchord.data.settings.TransitionWindow
 import com.music.bitchord.data.settings.VideoQuality
+import com.music.bitchord.data.sponsorblock.SponsorBlockSkipNotice
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -243,12 +244,22 @@ interface PlayerHost {
 
     /** On-device episode saved playback position in ms per videoId. */
     val episodePositionMs: StateFlow<Map<String, Long>> get() = DefaultEmptyEpisodePositions
+
+    /** Most recent SponsorBlock auto-skip notice for the active player prompt. */
+    val sponsorBlockSkipNotice: StateFlow<SponsorBlockSkipNotice?> get() = NoSponsorBlockSkipNotice
+
+    /** Marks the skipped segment(s) as unskipped for the current play before seeking back. */
+    fun suppressSponsorSegment(notice: SponsorBlockSkipNotice) = Unit
+
+    /** Dismisses the SponsorBlock skip prompt pill without unskipping. */
+    fun dismissSponsorSkipNotice(notice: SponsorBlockSkipNotice? = null) = Unit
 }
 
 private val DefaultPlaybackSpeed = MutableStateFlow(1.0f)
 private val DefaultPodcastVideoDisabled = MutableStateFlow(false)
 private val DefaultEmptyEpisodePlayed = MutableStateFlow<Map<String, Int>>(emptyMap())
 private val DefaultEmptyEpisodePositions = MutableStateFlow<Map<String, Long>>(emptyMap())
+private val NoSponsorBlockSkipNotice = MutableStateFlow<SponsorBlockSkipNotice?>(null)
 
 private val NoCast = MutableStateFlow(CastUi())
 private val NotInPictureInPicture = MutableStateFlow(false)

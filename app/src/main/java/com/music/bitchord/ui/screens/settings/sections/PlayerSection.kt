@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicOff
@@ -48,6 +49,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.settings.PlayerLayoutMode
 import com.music.bitchord.data.settings.LandscapeFontScale
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.screens.*
 import com.music.bitchord.ui.screens.settings.localizedLabel
@@ -72,6 +74,8 @@ fun PlayerSection(
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val ytmAlgorithmEnabled by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
+    val sponsorBlockEnabled by AppSettings.sponsorBlockEnabled.collectAsStateWithLifecycle()
+    val sponsorBlockCategories by AppSettings.sponsorBlockCategories.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
@@ -137,6 +141,13 @@ fun PlayerSection(
             stringResource(R.string.ytm_algorithm_desc),
             "youtube music", "algorithm", "ytm", "radio", "suggestions", "autoplay",
         )
+        val showSponsorBlock = matchesSearch(
+            searchQuery,
+            stringResource(R.string.sponsor_block_title),
+            stringResource(R.string.sponsor_block_subtitle),
+            "sponsorblock", "sponsor", "skip", "non-music", "music_offtopic", "intro", "outro",
+            "self-promotion", "interaction", "preview", "filler",
+        )
         val showStopMusicOnClose = matchesSearch(
             searchQuery,
             stringResource(R.string.stop_music_on_close),
@@ -164,7 +175,8 @@ fun PlayerSection(
 
         val anyPlayerMatch = showPlayerLayout || showPlayerAnimationSpeed ||
             showMiniplayerAnimationSpeed ||
-            showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm || showStopMusicOnClose ||
+            showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm ||
+            showSponsorBlock || showStopMusicOnClose ||
             showLandscapeFontScale || showSmartAlignment || showNerdStats
 
         // Pinned Live Preview (hidden during active search)
@@ -231,7 +243,7 @@ fun PlayerSection(
                 val hasTopVisuals = showPlayerLayout || ((showPlayerAnimationSpeed || showMiniplayerAnimationSpeed) && !reduceAnimation)
 
                 // Preferences Section Divider
-                val hasPreferences = showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm || showStopMusicOnClose
+                val hasPreferences = showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm || showSponsorBlock || showStopMusicOnClose
                 if (hasPreferences) {
                     if (hasTopVisuals) {
                         SettingsSectionDivider(title = stringResource(R.string.preferences_header))
@@ -301,6 +313,55 @@ fun PlayerSection(
                             },
                             onClick = { AppSettings.setYtmAlgorithmEnabled(!ytmAlgorithmEnabled) },
                         )
+                    }
+
+                    if (showSponsorBlock) {
+                        val sponsorSubtitle = when {
+                            !sponsorBlockEnabled -> stringResource(R.string.sponsor_block_subtitle)
+                            sponsorBlockCategories.isEmpty() -> stringResource(R.string.sponsor_block_choose_categories)
+                            else -> stringResource(R.string.sponsor_block_active_count, sponsorBlockCategories.size)
+                        }
+                        SettingsRow(
+                            icon = Icons.Rounded.FastForward,
+                            title = stringResource(R.string.sponsor_block_title),
+                            subtitle = sponsorSubtitle,
+                            trailing = {
+                                IosSwitch(
+                                    checked = sponsorBlockEnabled,
+                                    onCheckedChange = AppSettings::setSponsorBlockEnabled,
+                                )
+                            },
+                            onClick = { AppSettings.setSponsorBlockEnabled(!sponsorBlockEnabled) },
+                        )
+                        AnimatedVisibility(
+                            visible = sponsorBlockEnabled,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically(),
+                        ) {
+                            Column {
+                                SettingsSectionDivider(title = stringResource(R.string.sponsor_block_categories_header))
+                                SponsorBlockCategory.entries.forEachIndexed { index, category ->
+                                    if (index > 0) RowDivider()
+                                    val checked = category in sponsorBlockCategories
+                                    SettingsRow(
+                                        icon = null,
+                                        title = stringResource(category.titleRes()),
+                                        subtitle = stringResource(category.subtitleRes()),
+                                        trailing = {
+                                            IosSwitch(
+                                                checked = checked,
+                                                onCheckedChange = { enabled ->
+                                                    AppSettings.setSponsorBlockCategoryEnabled(category, enabled)
+                                                },
+                                            )
+                                        },
+                                        onClick = {
+                                            AppSettings.setSponsorBlockCategoryEnabled(category, !checked)
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     if (showStopMusicOnClose) {
@@ -391,4 +452,26 @@ internal fun playerAnimationSpeedLabel(speed: Float): String {
         rounded >= 1.95f -> "2.0x · Instant"
         else -> String.format(Locale.US, "%.1fx", rounded)
     }
+}
+
+private fun SponsorBlockCategory.titleRes(): Int = when (this) {
+    SponsorBlockCategory.MUSIC_OFFTOPIC -> R.string.sponsor_block_cat_music_offtopic
+    SponsorBlockCategory.SPONSOR -> R.string.sponsor_block_cat_sponsor
+    SponsorBlockCategory.SELFPROMO -> R.string.sponsor_block_cat_selfpromo
+    SponsorBlockCategory.INTERACTION -> R.string.sponsor_block_cat_interaction
+    SponsorBlockCategory.INTRO -> R.string.sponsor_block_cat_intro
+    SponsorBlockCategory.OUTRO -> R.string.sponsor_block_cat_outro
+    SponsorBlockCategory.PREVIEW -> R.string.sponsor_block_cat_preview
+    SponsorBlockCategory.FILLER -> R.string.sponsor_block_cat_filler
+}
+
+private fun SponsorBlockCategory.subtitleRes(): Int = when (this) {
+    SponsorBlockCategory.MUSIC_OFFTOPIC -> R.string.sponsor_block_cat_music_offtopic_desc
+    SponsorBlockCategory.SPONSOR -> R.string.sponsor_block_cat_sponsor_desc
+    SponsorBlockCategory.SELFPROMO -> R.string.sponsor_block_cat_selfpromo_desc
+    SponsorBlockCategory.INTERACTION -> R.string.sponsor_block_cat_interaction_desc
+    SponsorBlockCategory.INTRO -> R.string.sponsor_block_cat_intro_desc
+    SponsorBlockCategory.OUTRO -> R.string.sponsor_block_cat_outro_desc
+    SponsorBlockCategory.PREVIEW -> R.string.sponsor_block_cat_preview_desc
+    SponsorBlockCategory.FILLER -> R.string.sponsor_block_cat_filler_desc
 }

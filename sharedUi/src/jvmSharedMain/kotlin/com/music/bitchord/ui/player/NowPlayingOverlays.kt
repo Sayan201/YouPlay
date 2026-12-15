@@ -11,15 +11,58 @@
  */
 package com.music.bitchord.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
+import com.music.bitchord.data.sponsorblock.SponsorBlockSkipNotice
+import com.music.bitchord.sharedui.resources.Res
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_filler
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_interaction
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_intro
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_music_offtopic
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_outro
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_preview
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_selfpromo
+import com.music.bitchord.sharedui.resources.sponsor_block_cat_sponsor
+import com.music.bitchord.sharedui.resources.sponsor_block_skipped
+import com.music.bitchord.sharedui.resources.sponsor_block_unskip
 import com.music.bitchord.ui.LyricsProviderState
 import dev.chrisbanes.haze.HazeState
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Which of the drawers and dialogs the player raises over itself are up.
@@ -163,4 +206,109 @@ internal fun PlayerBackHandlers(
     PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
     PlayerBackHandler(enabled = overlays.lyricsShare != null) { overlays.lyricsShare = null }
     PlayerBackHandler(enabled = lyricPicker.picking) { lyricPicker.cancel() }
+}
+
+/**
+ * Floating Liquid Glass prompt pill shown briefly when SponsorBlock skips a segment,
+ * offering a one-tap [onUnskip] action without adding markers to the seekbar.
+ */
+@Composable
+internal fun SponsorBlockSkipPromptOverlay(
+    notice: SponsorBlockSkipNotice?,
+    visible: Boolean,
+    hazeState: HazeState,
+    accentColor: Color?,
+    onUnskip: (SponsorBlockSkipNotice) -> Unit,
+    onDismiss: (SponsorBlockSkipNotice) -> Unit,
+) {
+    var displayed by remember { mutableStateOf(notice) }
+    if (notice != null) {
+        displayed = notice
+    }
+    val active = displayed ?: return
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(top = 60.dp, start = 16.dp, end = 16.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn() + slideInVertically { -it / 2 },
+            exit = fadeOut() + slideOutVertically { -it / 2 },
+        ) {
+            val categoryLabel = stringResource(active.category.labelRes())
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .playerLiquidGlassSurface(
+                        shape = CircleShape,
+                        hazeState = hazeState,
+                        accentColor = accentColor,
+                    )
+                    .background(Color.Black.copy(alpha = 0.48f), CircleShape)
+                    .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .padding(start = 14.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FastForward,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(Res.string.sponsor_block_skipped, categoryLabel),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f), CircleShape)
+                        .clickable { onUnskip(active) }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.sponsor_block_unskip),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onDismiss(active) }
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.72f),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun SponsorBlockCategory.labelRes() = when (this) {
+    SponsorBlockCategory.MUSIC_OFFTOPIC -> Res.string.sponsor_block_cat_music_offtopic
+    SponsorBlockCategory.SPONSOR -> Res.string.sponsor_block_cat_sponsor
+    SponsorBlockCategory.SELFPROMO -> Res.string.sponsor_block_cat_selfpromo
+    SponsorBlockCategory.INTERACTION -> Res.string.sponsor_block_cat_interaction
+    SponsorBlockCategory.INTRO -> Res.string.sponsor_block_cat_intro
+    SponsorBlockCategory.OUTRO -> Res.string.sponsor_block_cat_outro
+    SponsorBlockCategory.PREVIEW -> Res.string.sponsor_block_cat_preview
+    SponsorBlockCategory.FILLER -> Res.string.sponsor_block_cat_filler
 }

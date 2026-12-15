@@ -58,6 +58,7 @@ import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.BarChart
@@ -503,7 +504,7 @@ private fun SettingsHub(
                     SettingsSection.MINIPLAYER -> ""
                     SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber samy wave aurora silk ios"
                     SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
-                    SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats youtube music algorithm ytm radio suggestions"
+                    SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats youtube music algorithm ytm radio suggestions sponsorblock sponsor skip non-music intro outro"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
                     SettingsSection.AUDIO -> "audio quality streaming wifi cellular premium opus 256 774 crossfade smart fade automix dolby atmos spatial equalizer usb dac loudness normalization silence smooth pause play resume fade extra low volume quiet 85% hide ai music artificial slop filter"
                     SettingsSection.DOWNLOADS -> "downloads save custom location offline lyrics folder quality wifi"
@@ -1541,6 +1542,14 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             icon = Icons.Rounded.BarChart,
             queryTarget = stringResource(R.string.show_nerd_stats),
             keywords = listOf("nerd", "stats", "bitrate", "codec"),
+        ),
+        GlobalSettingItem(
+            title = stringResource(R.string.sponsor_block_title),
+            subtitle = stringResource(R.string.sponsor_block_subtitle),
+            section = SettingsSection.PLAYER,
+            icon = Icons.Rounded.FastForward,
+            queryTarget = stringResource(R.string.sponsor_block_title),
+            keywords = listOf("sponsorblock", "sponsor", "non-music", "intro", "outro", "skip", "self-promotion"),
         ),
 
         // Lyrics

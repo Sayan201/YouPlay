@@ -1953,4 +1953,25 @@
     <string name="csv_import_failed">Couldn\'t import the CSV: %1$s</string>
     <string name="ytm_algorithm_title">YouTube Music algorithm</string>
     <string name="ytm_algorithm_desc">Use official YouTube Music home shelves and Up Next radio suggestions</string>
+    <string name="sponsor_block_title">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Automatically skip crowdsourced segments on YouTube tracks &amp; videos</string>
+    <string name="sponsor_block_choose_categories">Enabled — choose at least one category below to skip</string>
+    <string name="sponsor_block_active_count">Skipping %1$d selected segment categories</string>
+    <string name="sponsor_block_categories_header">Skip Categories</string>
+    <string name="sponsor_block_cat_music_offtopic">Non-music section</string>
+    <string name="sponsor_block_cat_music_offtopic_desc">Talking, skits, silent intros, and credits in music videos</string>
+    <string name="sponsor_block_cat_sponsor">Sponsor</string>
+    <string name="sponsor_block_cat_sponsor_desc">Paid promotions, sponsorships, and ad reads</string>
+    <string name="sponsor_block_cat_selfpromo">Self-promotion</string>
+    <string name="sponsor_block_cat_selfpromo_desc">Unpaid plugs for merch, channels, or social links</string>
+    <string name="sponsor_block_cat_interaction">Interaction reminder</string>
+    <string name="sponsor_block_cat_interaction_desc">Subscribe, like, bell, and comment reminders</string>
+    <string name="sponsor_block_cat_intro">Intro / Intermission</string>
+    <string name="sponsor_block_cat_intro_desc">Opening animations, title sequences, or breaks</string>
+    <string name="sponsor_block_cat_outro">Outro / Endcards</string>
+    <string name="sponsor_block_cat_outro_desc">Closing credits and end-screen cards</string>
+    <string name="sponsor_block_cat_preview">Preview / Recap</string>
+    <string name="sponsor_block_cat_preview_desc">Clips previewing upcoming parts or recapping earlier ones</string>
+    <string name="sponsor_block_cat_filler">Filler / Tangents</string>
+    <string name="sponsor_block_cat_filler_desc">Off-topic chatter or jokes tangential to the track</string>
 </resources>

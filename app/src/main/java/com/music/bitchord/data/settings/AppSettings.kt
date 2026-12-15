@@ -32,6 +32,7 @@ import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.LocalPlaybackVolume
 import com.music.bitchord.playback.EqLayout
@@ -683,6 +684,12 @@ object AppSettings {
 
     /** Use YouTube Music's own Home shelf feed and watch-next radio continuation algorithm. */
     val ytmAlgorithmEnabled = MutableStateFlow(true)
+
+    /** Skip crowdsourced SponsorBlock segments during YouTube playback (off by default). */
+    val sponsorBlockEnabled = MutableStateFlow(false)
+
+    /** Segment categories the user chose to auto-skip when SponsorBlock is enabled. */
+    val sponsorBlockCategories = MutableStateFlow<Set<SponsorBlockCategory>>(emptySet())
 
     /**
      * Prefer the catalogue audio release when the selected result is a music
@@ -1356,6 +1363,10 @@ object AppSettings {
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
         ytmAlgorithmEnabled.value = prefs.getBoolean(KEY_YTM_ALGORITHM_ENABLED, true)
+        sponsorBlockEnabled.value = prefs.getBoolean(KEY_SPONSOR_BLOCK_ENABLED, false)
+        sponsorBlockCategories.value = SponsorBlockCategory.parseStorageSet(
+            prefs.getString(KEY_SPONSOR_BLOCK_CATEGORIES, null),
+        )
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
@@ -2498,6 +2509,32 @@ object AppSettings {
     fun setYtmAlgorithmEnabled(value: Boolean) {
         ytmAlgorithmEnabled.value = value
         prefs.edit().putBoolean(KEY_YTM_ALGORITHM_ENABLED, value).apply()
+    }
+
+    fun setSponsorBlockEnabled(value: Boolean) {
+        sponsorBlockEnabled.value = value
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean(KEY_SPONSOR_BLOCK_ENABLED, value).apply()
+        }
+    }
+
+    fun setSponsorBlockCategoryEnabled(category: SponsorBlockCategory, enabled: Boolean) {
+        val updated = if (enabled) {
+            sponsorBlockCategories.value + category
+        } else {
+            sponsorBlockCategories.value - category
+        }
+        setSponsorBlockCategories(updated)
+    }
+
+    fun setSponsorBlockCategories(categories: Set<SponsorBlockCategory>) {
+        sponsorBlockCategories.value = categories
+        if (::prefs.isInitialized) {
+            prefs.edit().putString(
+                KEY_SPONSOR_BLOCK_CATEGORIES,
+                SponsorBlockCategory.toStorageString(categories),
+            ).apply()
+        }
     }
 
     fun setPreferMusicOnly(value: Boolean) {
@@ -4050,6 +4087,8 @@ object AppSettings {
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
     private const val KEY_YTM_ALGORITHM_ENABLED = "ytm_algorithm_enabled"
+    private const val KEY_SPONSOR_BLOCK_ENABLED = "sponsor_block_enabled"
+    private const val KEY_SPONSOR_BLOCK_CATEGORIES = "sponsor_block_categories"
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"

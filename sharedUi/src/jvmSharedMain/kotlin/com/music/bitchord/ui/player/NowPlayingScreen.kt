@@ -302,6 +302,7 @@ fun NowPlayingScreen(
     val playerLayoutMode by PlayerSettings.playerLayoutMode.collectAsStateWithLifecycle()
     val enableBreathingAura by PlayerSettings.enableBreathingAura.collectAsStateWithLifecycle()
     val fullscreenLyricsStyle by PlayerSettings.fullscreenArtworkLyricsStyle.collectAsStateWithLifecycle()
+    val sponsorBlockNotice by PlayerPlatform.host.sponsorBlockSkipNotice.collectAsStateWithLifecycle()
     val isChordPlay = appDesignStyle == AppDesignStyle.CHORDPLAY
     val isModernAmbient = isChordPlay && playerLayoutMode == PlayerLayoutMode.MODERN_AMBIENT
     val isVinylRecord = isChordPlay && playerLayoutMode == PlayerLayoutMode.VINYL_RECORD
@@ -773,6 +774,20 @@ fun NowPlayingScreen(
         LikeBurstOverlay(
             state = likeBurstState,
             modifier = Modifier.fillMaxSize(),
+        )
+        val activeSponsorNotice = sponsorBlockNotice
+        SponsorBlockSkipPromptOverlay(
+            notice = activeSponsorNotice,
+            visible = activeSponsorNotice != null && activeSponsorNotice.trackId == song.videoId,
+            hazeState = playerHaze,
+            accentColor = synesthesiaPalette.colors.firstOrNull(),
+            onUnskip = { notice ->
+                PlayerPlatform.host.suppressSponsorSegment(notice)
+                onSeek(notice.skippedFromMs)
+            },
+            onDismiss = { notice ->
+                PlayerPlatform.host.dismissSponsorSkipNotice(notice)
+            },
         )
         PlayerOverlays(
             overlays = overlays,

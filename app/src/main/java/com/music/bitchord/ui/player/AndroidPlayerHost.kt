@@ -38,12 +38,14 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.DockStyle
 import com.music.bitchord.data.settings.LastPlayerScreen
+import com.music.bitchord.data.sponsorblock.SponsorBlockSkipNotice
 import com.music.bitchord.playback.AndroidCoverPlayback
 import com.music.bitchord.playback.AndroidAutomixStudio
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
 import com.music.bitchord.playback.LocalPlaybackVolume
 import com.music.bitchord.playback.LocalVolumeTarget
+import com.music.bitchord.playback.SponsorBlockPlaybackBridge
 import com.music.bitchord.playback.localVolumeTarget
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.ui.components.LocalPlayerOverlayBackdrop
@@ -271,6 +273,17 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override val episodePositionMs: StateFlow<Map<String, Long>>
         get() = com.music.bitchord.data.podcasts.EpisodeProgress.positions
+
+    override val sponsorBlockSkipNotice: StateFlow<SponsorBlockSkipNotice?>
+        get() = SponsorBlockPlaybackBridge.skipNotice
+
+    override fun suppressSponsorSegment(notice: SponsorBlockSkipNotice) {
+        SponsorBlockPlaybackBridge.suppressAndClearNotice(notice)
+    }
+
+    override fun dismissSponsorSkipNotice(notice: SponsorBlockSkipNotice?) {
+        SponsorBlockPlaybackBridge.dismissNotice(notice)
+    }
 
     override val outputFormat: StateFlow<OutputFormatUi> by lazy {
         AudioOutputStatus.current

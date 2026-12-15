@@ -779,6 +779,34 @@ class PlaybackService : MediaLibraryService() {
         setPlayerVolume = { volume -> player?.volume = volume },
     )
 
+    private val sponsorBlock: SponsorBlockPlaybackController = SponsorBlockPlaybackController(
+        scope = scope,
+        currentTrackId = { player?.currentMediaItem?.toSong()?.videoId },
+        isEligibleForSponsorBlock = {
+            val active = player
+            val mediaItem = active?.currentMediaItem
+            val song = mediaItem?.toSong()
+            if (active == null || mediaItem == null || song == null || castPlayback.active) {
+                false
+            } else {
+                val uri = mediaItem.localConfiguration?.uri
+                val isDirectDeviceFile = song.isLocal ||
+                    (uri != null && (uri.scheme == "file" || uri.scheme == "content") &&
+                        Downloads.verifiedSavedUri(song.videoId) == null)
+                val isLive = song.isLive || active.isCurrentMediaItemLive || StreamResolver.isKnownLive(song.videoId)
+                val isUpgradedThirdParty = uri != null && QualityUpgrade.forcedStream(uri) != null
+                !isDirectDeviceFile && !isLive && !isUpgradedThirdParty
+            }
+        },
+        isPlaying = {
+            val active = player
+            active != null && active.isPlaying && !castPlayback.active
+        },
+        currentPositionMs = { player?.currentPosition ?: 0L },
+        currentDurationMs = { player?.duration ?: 0L },
+        seekToMs = { targetMs -> player?.seekTo(targetMs) },
+    )
+
     /**
      * Binds playback to a Listen Together party, when there is one.
      *
@@ -953,6 +981,7 @@ class PlaybackService : MediaLibraryService() {
                 clearDiscordPresence()
                 stopLyricsTicker()
             }
+            sponsorBlock.onPlayingChanged(isPlaying)
         }
 
         /**
@@ -998,6 +1027,7 @@ class PlaybackService : MediaLibraryService() {
                 automixStudio?.cancelPreview()
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
+                sponsorBlock.onSeekDiscontinuity(newPosition.positionMs)
             }
         }
 
@@ -1019,6 +1049,7 @@ class PlaybackService : MediaLibraryService() {
                 mediaItem.mediaId == swappingMediaId
             ) {
                 swappingMediaId = null
+                sponsorBlock.onQualitySourceChanged()
                 return
             }
 
@@ -3265,6 +3296,7 @@ class PlaybackService : MediaLibraryService() {
         publishWidgetState()
         loadLyricsForCurrentTrack()
         if (exoPlayer.isPlaying && !currentIsLive) startLyricsTicker()
+        sponsorBlock.onTrackChanged(newSong?.videoId)
     }
 
     private fun updateLiveTrackSelection(exoPlayer: ExoPlayer, isLive: Boolean) {
@@ -6386,6 +6418,12 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
         }
         scope.launch {
+            AppSettings.sponsorBlockEnabled.drop(1).collect { sponsorBlock.onSettingsChanged() }
+        }
+        scope.launch {
+            AppSettings.sponsorBlockCategories.drop(1).collect { sponsorBlock.onSettingsChanged() }
+        }
+        scope.launch {
             AppSettings.playerWaveStyle.collect {
                 AppSettings.liveAudioLevel.value = 0f
             }
@@ -7096,6 +7134,7 @@ class PlaybackService : MediaLibraryService() {
                 runCatching { rpc.closeRPC() }
             }
         }
+        sponsorBlock.release()
         scope.cancel()
         crossfade?.release()
         crossfade = null

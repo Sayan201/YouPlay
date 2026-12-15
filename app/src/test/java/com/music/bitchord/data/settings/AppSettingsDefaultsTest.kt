@@ -10,6 +10,7 @@
  */
 package com.music.bitchord.data.settings
 
+import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +39,29 @@ class AppSettingsDefaultsTest {
         assertEquals(AppSettings.DEFAULT_MINIPLAYER_ANIMATION_SPEED, AppSettings.miniplayerAnimationSpeed.value, 0.0001f)
         assertEquals(ReplayDurationFormat.MINUTES, AppSettings.replayDurationFormat.value)
         assertEquals(DownloadFormat.AUTO, AppSettings.downloadFormat.value)
+        assertFalse("Expected SponsorBlock disabled by default", AppSettings.sponsorBlockEnabled.value)
+        assertEquals(emptySet<SponsorBlockCategory>(), AppSettings.sponsorBlockCategories.value)
+    }
+
+    @Test
+    fun sponsorBlockToggleAndCategoriesUpdateInMemoryWithoutPrefs() {
+        val originalEnabled = AppSettings.sponsorBlockEnabled.value
+        val originalCategories = AppSettings.sponsorBlockCategories.value
+        try {
+            AppSettings.setSponsorBlockEnabled(true)
+            assertTrue(AppSettings.sponsorBlockEnabled.value)
+            AppSettings.setSponsorBlockCategoryEnabled(SponsorBlockCategory.MUSIC_OFFTOPIC, true)
+            AppSettings.setSponsorBlockCategoryEnabled(SponsorBlockCategory.SPONSOR, true)
+            assertEquals(
+                setOf(SponsorBlockCategory.MUSIC_OFFTOPIC, SponsorBlockCategory.SPONSOR),
+                AppSettings.sponsorBlockCategories.value,
+            )
+            AppSettings.setSponsorBlockCategoryEnabled(SponsorBlockCategory.SPONSOR, false)
+            assertEquals(setOf(SponsorBlockCategory.MUSIC_OFFTOPIC), AppSettings.sponsorBlockCategories.value)
+        } finally {
+            AppSettings.setSponsorBlockEnabled(originalEnabled)
+            AppSettings.setSponsorBlockCategories(originalCategories)
+        }
     }
 
     @Test
