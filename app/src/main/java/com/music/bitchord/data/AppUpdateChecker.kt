@@ -69,11 +69,11 @@ object AppUpdateChecker {
 
     private const val CACHE_SUBDIR = "updates"
     private const val APK_MIME = "application/vnd.android.package-archive"
-    private const val UPDATE_APK_PREFIX = "ChordPlay-"
+    private const val UPDATE_APK_PREFIX = "YouPlay-"
     private const val MAX_APK_BYTES = 512L * 1024 * 1024
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/code4nigel/ChordPlay/releases/latest"
+        "https://api.github.com/repos/Sayan201/YouPlay/releases/latest"
 
     private val KNOWN_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
     private val EXCLUDED_VARIANT_TOKENS =
@@ -449,13 +449,13 @@ object AppUpdateChecker {
         )
     }
 
-    internal fun suggestedApkFileName(info: UpdateInfo?, fallback: String = "ChordPlay-update.apk"): String {
+    internal fun suggestedApkFileName(info: UpdateInfo?, fallback: String = "YouPlay-update.apk"): String {
         val raw = info?.apkName?.takeIf { it.isNotBlank() }
-            ?: info?.version?.let { "ChordPlay-v$it.apk" }
+            ?: info?.version?.let { "YouPlay-v$it.apk" }
             ?: fallback
         val sanitized = raw.substringAfterLast('/').substringAfterLast('\\')
             .replace(Regex("""[^A-Za-z0-9._-]"""), "_")
-            .ifBlank { "ChordPlay-update.apk" }
+            .ifBlank { "YouPlay-update.apk" }
         return if (sanitized.endsWith(".apk", ignoreCase = true)) sanitized else "$sanitized.apk"
     }
 

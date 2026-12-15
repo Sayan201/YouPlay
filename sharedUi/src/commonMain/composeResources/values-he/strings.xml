@@ -193,7 +193,7 @@
     <string name="switch_to_list_view">מעבר לתצוגת רשימה</string>
     <string name="your_replay">ה-Replay שלך</string>
     <string name="your_listening_experience">חווית ההאזנה שלך</string>
-    <string name="default_replay_holder">מאזין ChordPlay</string>
+    <string name="default_replay_holder">מאזין YouPlay</string>
     <string name="member_since">חבר מאז</string>
     <string name="import_spotify">ייבוא מ-Spotify</string>
     <string name="import_spotify_subtitle">מקישור לפלייליסט</string>
@@ -250,10 +250,10 @@
 
     <string name="explore_hint">מצבי רוח וסגנונות</string>
     <string name="melody">Melody</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_subtitle">מיקס אישי אינסופי</string>
     <string name="radio">רדיו</string>
-    <string name="radio_featured">רדיו ChordPlay</string>
+    <string name="radio_featured">רדיו YouPlay</string>
     <string name="radio_featured_subtitle">מוזיקה אינסופית שנבחרה במיוחד עבורך</string>
     <string name="radio_recent_seeds">הושמעו לאחרונה</string>
     <string name="radio_start_hint">חפש אמן, שיר או אלבום</string>
@@ -329,7 +329,7 @@
     <string name="your_space_tab_space">מרחב</string>
     <string name="your_space_tab_mixes">מיקסים</string>
     <string name="your_space_tab_artists">אמנים</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">גילוי הרמוני</string>
     <string name="customize_your_space">התאמה אישית של המרחב שלך</string>
     <string name="speed_dial_layout">פריסה</string>
@@ -337,7 +337,7 @@
     <string name="speed_dial_tile_border">סגנון אריח</string>
     <string name="speed_dial_mixes_dial">עמוד מיקסים</string>
     <string name="speed_dial_artist_dial">עמוד אמנים</string>
-    <string name="speed_dial_chord_wave">אריח Chord Wave</string>
+    <string name="speed_dial_chord_wave">אריח YouPlay Wave</string>
     <string name="speed_dial_show_names">הצג שמות אריחים</string>
     <string name="speed_dial_show_pins">הצג סיכות הצמדה</string>
     <string name="speed_dial_reset_hidden">שחזר אריחים מוסתרים</string>

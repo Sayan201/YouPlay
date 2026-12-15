@@ -106,10 +106,10 @@
     <string name="dolby_atmos_open_failed">No se pudieron abrir los ajustes de Dolby Atmos</string>
     <string name="update_available">Actualización disponible: v%1$s</string>
     <string name="software_update">Actualización de software</string>
-    <string name="update_available_body">ChordPlay %1$s está disponible para descargar.</string>
-    <string name="update_downloading_body">Descargando ChordPlay %1$s…</string>
-    <string name="update_ready_body">ChordPlay %1$s está listo para instalar.</string>
-    <string name="update_failed_body">No se pudo descargar ChordPlay %1$s.</string>
+    <string name="update_available_body">YouPlay %1$s está disponible para descargar.</string>
+    <string name="update_downloading_body">Descargando YouPlay %1$s…</string>
+    <string name="update_ready_body">YouPlay %1$s está listo para instalar.</string>
+    <string name="update_failed_body">No se pudo descargar YouPlay %1$s.</string>
     <string name="download_now">Descargar ahora</string>
     <string name="install_now">Instalar ahora</string>
     <string name="later">Más tarde</string>
@@ -137,7 +137,7 @@
     <string name="widget_previous">Anterior</string>
     <string name="widget_artwork">Portada del álbum</string>
     <string name="widget_nothing_played">Aún no se ha reproducido nada</string>
-    <string name="widget_open_bitchord">Abrir ChordPlay</string>
+    <string name="widget_open_bitchord">Abrir YouPlay</string>
     <string name="widget_preview_title">Título de la canción</string>
     <string name="widget_preview_artist">Artista</string>
     <string name="widget_pill_label">Reproduciendo 4×1</string>
@@ -164,7 +164,7 @@
     <string name="cancel_all">Cancelar todo</string>
     <string name="language">Idioma</string>
     <string name="app_language">Idioma de la aplicación</string>
-    <string name="app_language_description">Elige el idioma que usa ChordPlay.</string>
+    <string name="app_language_description">Elige el idioma que usa YouPlay.</string>
     <string name="english">Inglés</string>
     <string name="spanish">Español</string>
     <string name="french">Francés</string>
@@ -263,10 +263,10 @@
     <string name="beta">Beta</string>
     <string name="refresh_rate">Frecuencia de actualización</string>
     <string name="high_performance_before_enabling">Antes de activarlo</string>
-    <string name="high_performance_battery_warning">Primero configura el uso de batería de ChordPlay como Sin restricciones. Las frecuencias altas usan más batería, CPU y GPU, y pueden calentar el dispositivo.</string>
+    <string name="high_performance_battery_warning">Primero configura el uso de batería de YouPlay como Sin restricciones. Las frecuencias altas usan más batería, CPU y GPU, y pueden calentar el dispositivo.</string>
     <string name="open_battery_settings">Abrir ajustes de batería</string>
     <string name="enable_high_performance_title">¿Activar el modo de alto rendimiento?</string>
-    <string name="enable_high_performance_confirmation">Actívalo solo si el uso de batería de ChordPlay está configurado como Sin restricciones. Android aún puede limitar la frecuencia si el dispositivo está caliente o tiene poca batería.</string>
+    <string name="enable_high_performance_confirmation">Actívalo solo si el uso de batería de YouPlay está configurado como Sin restricciones. Android aún puede limitar la frecuencia si el dispositivo está caliente o tiene poca batería.</string>
     <string name="enable">Activar</string>
     <string name="not_yet">Ahora no</string>
     <string name="activity">Actividad</string>
@@ -301,7 +301,7 @@
     <string name="discord_presence_footer">La tarjeta se actualiza al cambiar la canción, la posición o el estado de reproducción. Se borra cuando la reproducción se detiene.</string>
     <string name="discord_show_audio_quality">Mostrar calidad de audio</string>
     <string name="discord_show_audio_quality_subtitle">Especificaciones Hi-Res, sin pérdida y Dolby en la tarjeta de estado</string>
-    <string name="discord_sign_in_footer">El inicio de sesión abre la página de Discord. No se escribe nada dentro de ChordPlay.</string>
+    <string name="discord_sign_in_footer">El inicio de sesión abre la página de Discord. No se escribe nada dentro de YouPlay.</string>
     <string name="discord_token">Token de Discord</string>
     <string name="discord_token_description">Pega el token de tu cuenta de Discord. Se guarda cifrado en este dispositivo y solo se envía a Discord.</string>
     <string name="discord_token_rejected">Discord rechazó ese token.</string>
@@ -337,7 +337,7 @@
     <string name="downloads_finished">Descargas · finalizadas</string>
     <string name="downloading_progress">Descargando · %1$d%%</string>
     <string name="starting">Iniciando</string>
-    <string name="saved_to_bitchord_folder">Guardada en Music/ChordPlay</string>
+    <string name="saved_to_bitchord_folder">Guardada en Music/YouPlay</string>
     <string name="nothing_downloading">No hay descargas activas</string>
     <string name="nothing_to_explore">No hay nada para explorar ahora</string>
     <string name="no_youtube_music_results">No hay resultados de YouTube Music</string>
@@ -463,7 +463,7 @@
     <string name="signing_in">Iniciando sesión…</string>
     <string name="sleep_timer">Temporizador</string>
     <string name="sources_no_lossless">Ninguna fuente activa ofrece audio sin pérdida. Agrega un módulo personalizado para reproducir archivos sin pérdida disponibles sin transcodificarlos.</string>
-    <string name="sources_order_footer">Si una fuente no tiene una canción o no responde, ChordPlay prueba la siguiente. Las fuentes situadas antes de YouTube pueden reemplazar su grabación si devuelven una versión mejor.</string>
+    <string name="sources_order_footer">Si una fuente no tiene una canción o no responde, YouPlay prueba la siguiente. Las fuentes situadas antes de YouTube pueden reemplazar su grabación si devuelven una versión mejor.</string>
     <string name="sources_order_header">Fuentes, en orden de prioridad</string>
     <string name="sources_quality_capped">Esta conexión está configurada por debajo de calidad Alta, así que el audio se transcodifica para respetar ese límite. Las descargas no cambian.</string>
     <string name="jiosaavn_mismatch_warning">Puede elegir la versión equivocada de una canción. Actívalo bajo tu propio riesgo.</string>
@@ -509,7 +509,7 @@
     <string name="biggest_day_note">Tu día con más actividad fue el %1$s, con %2$s de reproducción.</string>
     <string name="close_replay">Cerrar Replay</string>
     <string name="couldnt_draw_picture">No se pudo crear la imagen</string>
-    <string name="default_replay_holder">Oyente de ChordPlay</string>
+    <string name="default_replay_holder">Oyente de YouPlay</string>
     <string name="different_albums">Álbumes diferentes</string>
     <string name="genres_pending">Los géneros aparecerán cuando aumente tu historial de reproducción</string>
     <string name="hour_am">%1$d a. m.</string>
@@ -539,7 +539,7 @@
     <string name="replay_artist_end"> no dejó de aparecer.</string>
     <string name="replay_artist_focus">Un artista</string>
     <string name="replay_artist_start">Durante todo el mes, </string>
-    <string name="replay_empty_description">Escucha un poco más y ChordPlay convertirá tu historial en un Replay.</string>
+    <string name="replay_empty_description">Escucha un poco más y YouPlay convertirá tu historial en un Replay.</string>
     <string name="replay_genre_end"> definieron tu sonido.</string>
     <string name="replay_genre_focus">Tus géneros</string>
     <string name="replay_genre_start">En conjunto, </string>
@@ -604,7 +604,7 @@
     <string name="webdav_subtitle">Música en tu servidor</string>
     <string name="webdav_not_configured">Conecta un servidor en Fuentes</string>
     <string name="webdav_empty">No se encontraron archivos de audio en el servidor WebDAV. Revisa la URL en Ajustes.</string>
-    <string name="webdav_description">Conecta ChordPlay a una carpeta de música WebDAV: tu directorio de música de Nextcloud o cualquier servidor compatible con WebDAV.</string>
+    <string name="webdav_description">Conecta YouPlay a una carpeta de música WebDAV: tu directorio de música de Nextcloud o cualquier servidor compatible con WebDAV.</string>
     <string name="webdav_server_url">URL del servidor</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">Desconectar</string>
@@ -621,7 +621,7 @@
     <string name="smb_subtitle">Música en una carpeta compartida</string>
     <string name="smb_not_configured">Conecta una carpeta compartida en Fuentes</string>
     <string name="smb_empty">No se encontraron archivos de audio en la carpeta SMB. Revisa el servidor en Fuentes.</string>
-    <string name="smb_description">Conecta ChordPlay a una carpeta de música compartida: un NAS o una carpeta compartida de Windows por SMB.</string>
+    <string name="smb_description">Conecta YouPlay a una carpeta de música compartida: un NAS o una carpeta compartida de Windows por SMB.</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">Nombre del recurso, p. ej. Music</string>
     <string name="smb_folder_hint">Carpeta (opcional)</string>
@@ -670,7 +670,7 @@
     </plurals>
     <string name="no_local_albums">Todavía no hay archivos asociados a un álbum o playlist. Descarga un álbum o una playlist completa para que aparezca aquí.</string>
     <string name="play_your_replay">Reproducir tu Replay</string>
-    <string name="counted_on_device_with_bitchord">Calculado en este dispositivo con ChordPlay</string>
+    <string name="counted_on_device_with_bitchord">Calculado en este dispositivo con YouPlay</string>
     <string name="this_month">Este mes</string>
     <string name="this_year">Este año</string>
     <string name="all_time">Todo el tiempo</string>
@@ -738,7 +738,7 @@
     <string name="listen_together_code">Código de la fiesta</string>
     <string name="listen_together_code_footer">Dilo en voz alta o envíalo. La O y la I no se usan, así que una «o» siempre es un cero.</string>
     <string name="copy_code">Copiar código</string>
-    <string name="listen_together_share_text">Escucha conmigo en ChordPlay — código de fiesta %1$s</string>
+    <string name="listen_together_share_text">Escucha conmigo en YouPlay — código de fiesta %1$s</string>
     <string name="listen_together_now_playing">Reproduciendo</string>
     <string name="listen_together_nothing_playing">Todavía no suena nada</string>
     <string name="listen_together_listening">Escuchando · %1$d de %2$d</string>
@@ -775,7 +775,7 @@
     <string name="listen_together_custom_server_dialog_message">Esta fiesta está alojada en un servidor externo:\n\n%1$s\n\n¿Quieres cambiar tu servidor de fiestas y unirte a la fiesta %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Cambiar y unirse</string>
     <string name="listen_together_official_server_dialog_title">¿Cambiar al servidor oficial?</string>
-    <string name="listen_together_official_server_dialog_message">Esta fiesta está alojada en el servidor oficial de ChordPlay.\n\n¿Quieres volver al servidor oficial y unirte a la fiesta %1$s?</string>
+    <string name="listen_together_official_server_dialog_message">Esta fiesta está alojada en el servidor oficial de YouPlay.\n\n¿Quieres volver al servidor oficial y unirte a la fiesta %1$s?</string>
     <string name="listen_together_switch_failed_stayed_in_party">No se pudo unir a la fiesta: %1$s. Sigues en la fiesta %2$s.</string>
     <string name="listen_together_switch_failed">No se pudo unir a la fiesta: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -806,9 +806,9 @@
 
     <string name="add_addon">Añadir un complemento</string>
 
-    <string name="add_addon_detail">Apunta ChordPlay a un servidor de complementos que alojes o te hayan compartido</string>
+    <string name="add_addon_detail">Apunta YouPlay a un servidor de complementos que alojes o te hayan compartido</string>
 
-    <string name="addon_url_description">Pega la URL del complemento, ya sea la raíz o manifest.json. ChordPlay leerá qué puede buscar y reproducir.</string>
+    <string name="addon_url_description">Pega la URL del complemento, ya sea la raíz o manifest.json. YouPlay leerá qué puede buscar y reproducir.</string>
 
     <string name="advanced_options">Opciones avanzadas</string>
 
@@ -944,7 +944,7 @@
 
     <string name="source_skipped_by_quality">No usado en %1$s · la calidad está establecida en %2$s</string>
 
-    <string name="source_unrecognised">ChordPlay no pudo reconocer ese enlace</string>
+    <string name="source_unrecognised">YouPlay no pudo reconocer ese enlace</string>
 
     <string name="revert_to_original">Revertir al original</string>
 
@@ -997,7 +997,7 @@
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 
-    <string name="auto_login_subtitle">Open ChordPlay on your phone to sign in</string>
+    <string name="auto_login_subtitle">Open YouPlay on your phone to sign in</string>
 
     <string name="auto_empty_recents_title">No recent songs</string>
 
@@ -1033,7 +1033,7 @@
     <string name="smart_version_alignment">Alineación de audio inteligente</string>
     <string name="smart_version_alignment_subtitle">Analiza las formas de onda para encontrar el momento exacto de reproducción correspondiente</string>
 
-    <string name="equalizer_footer">Shapes the sound inside ChordPlay, before it reaches the system.</string>
+    <string name="equalizer_footer">Shapes the sound inside YouPlay, before it reaches the system.</string>
 
     <string name="equalizer_dynamic">Dynamic</string>
 
@@ -1076,7 +1076,7 @@
 
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
 
-    <string name="system_equalizer_footer">Runs after ChordPlay\'s, on the whole audio session. Using both applies both.</string>
+    <string name="system_equalizer_footer">Runs after YouPlay\'s, on the whole audio session. Using both applies both.</string>
 
     <string name="eq_preset_flat">Flat</string>
 
@@ -1266,7 +1266,7 @@
     <string name="chinese_simplified">Chino (simplificado)</string>
     <string name="chinese_traditional">Chino (tradicional)</string>
     <string name="design_style">Estilo de diseño</string>
-    <string name="design_style_subtitle">Cambia entre el estilo moderno de ChordPlay y el estilo clásico</string>
+    <string name="design_style_subtitle">Cambia entre el estilo moderno de YouPlay y el estilo clásico</string>
     <string name="color_palette">Paleta de colores</string>
     <string name="color_palette_subtitle">Temas atmosféricos seleccionados con acentos brillantes</string>
     <string name="palette_electric_violet">Violeta eléctrico</string>
@@ -1298,7 +1298,7 @@
     <string name="download_lyrics_offline">Descargar letras sin conexión</string>
     <string name="download_lyrics_offline_subtitle">Guarda letras sincronizadas palabra por palabra y línea por línea sin conexión con la música</string>
     <string name="offline_lyrics_disclaimer_title">Letras sincronizadas sin conexión</string>
-    <string name="offline_lyrics_disclaimer_message">Al habilitar esta opción, las letras sincronizadas (tanto palabra por palabra como línea por línea) se guardarán sin conexión junto con tu música en Download/Music/ChordPlay/lyrics para que puedas disfrutarlas sin conexión.\n\nAl activar esta opción, aceptas estos términos. Si algún proveedor de letras no está de acuerdo, comuníquese conmigo a impemailsyuses@gmail.com.</string>
+    <string name="offline_lyrics_disclaimer_message">Al habilitar esta opción, las letras sincronizadas (tanto palabra por palabra como línea por línea) se guardarán sin conexión junto con tu música en Download/Music/YouPlay/lyrics para que puedas disfrutarlas sin conexión.\n\nAl activar esta opción, aceptas estos términos. Si algún proveedor de letras no está de acuerdo, comuníquese conmigo a impemailsyuses@gmail.com.</string>
     <string name="agree_and_enable">Aceptar y activar</string>
 
     <!-- Preserve Style & Your Space -->
@@ -1371,7 +1371,7 @@
     <string name="shelf_other_desc">Géneros destacados, estados de ánimo y otros descubrimientos</string>
 
     <!-- Settings: Appearance & Design Style -->
-    <string name="design_style_chordplay">ChordPlay Moderno</string>
+    <string name="design_style_chordplay">YouPlay Moderno</string>
     <string name="design_style_chordplay_desc">Cristal brillante atmosférico, paletas vibrantes, controles táctiles y descubrimiento dinámico</string>
     <string name="design_style_classic">Clásico</string>
     <string name="design_style_classic_desc">Interfaz oscura monocromática original inspirada en Apple Music, reproductor estándar y estantes predeterminados</string>
@@ -1379,10 +1379,10 @@
     <!-- Settings: Player Experience & Layout -->
     <string name="player_experience">Experiencia del reproductor</string>
     <string name="player_interface">Interfaz del reproductor</string>
-    <string name="player_interface_desc">Elige entre el diseño WavePlay o el original de ChordPlay</string>
+    <string name="player_interface_desc">Elige entre el diseño WavePlay o el original de YouPlay</string>
     <string name="player_interface_waveplay">WavePlay</string>
     <string name="player_interface_waveplay_desc">Cintas de sinestesia, barra de forma de onda dinámica y base de 5 orbes brillantes</string>
-    <string name="player_interface_og">ChordPlay OG</string>
+    <string name="player_interface_og">YouPlay OG</string>
     <string name="player_interface_og_desc">Base de transporte clásica, barra de búsqueda y control de volumen</string>
 
     <string name="player_layout">Diseño del reproductor</string>
@@ -1456,7 +1456,7 @@
     <string name="advanced_and_performance">Avanzado y rendimiento</string>
     <string name="support_community">Soporte y comunidad</string>
     <string name="reddit_community">Comunidad de Reddit</string>
-    <string name="reddit_community_subtitle">r/ChordPlay • Únete a nuestra discusión y solicitudes</string>
+    <string name="reddit_community_subtitle">Sayan201/YouPlay • Únete a nuestra discusión y solicitudes</string>
     <string name="search_source_youtube">YouTube</string>
     <string name="search_addons_none">No hay complementos habilitados. Añade uno en Ajustes → Fuentes.</string>
     <string name="spotify_use_spdc_token">Usar token sp_dc</string>
@@ -1499,23 +1499,23 @@
     <string name="chordplay_pass_device">EN ESTE DISPOSITIVO · PRIVADO</string>
     <string name="chordplay_pass_pass_no">PASE N.º</string>
     <string name="chordplay_pass_since">DESDE</string>
-    <string name="chordplay_pass_stub">CHORDPLAY PASS</string>
+    <string name="chordplay_pass_stub">YOUPLAY PASS</string>
     <string name="chordplay_pass_tier">ACCESO</string>
     <string name="chordplay_pass_tier_listener">OYENTE</string>
-    <string name="chordplay_pass_unnamed">Oyente de ChordPlay</string>
-    <string name="community_hub">Mensaje de ChordPlay</string>
+    <string name="chordplay_pass_unnamed">Oyente de YouPlay</string>
+    <string name="community_hub">Mensaje de YouPlay</string>
     <string name="community_hub_subtitle">Nota del desarrollador y enlaces de la comunidad</string>
     <string name="delete_preset">Eliminar preajuste</string>
     <string name="delete_preset_confirmation">¿Seguro que quieres eliminar «%1$s»?</string>
     <string name="delete_preset_title">¿Eliminar preajuste?</string>
     <string name="developer_avatar">Avatar del desarrollador</string>
-    <string name="developer_role_subtitle">@code4nigel • Desarrollador principal y mantenedor</string>
+    <string name="developer_role_subtitle">@Sayan201 • Desarrollador principal y mantenedor</string>
     <string name="discord_rich_presence">Discord Rich Presence</string>
     <string name="download_update">Descargar v%1$s</string>
     <string name="downloading_update_progress">Descargando: %1$d%%</string>
     <string name="explore_hint">Estados de ánimo y géneros</string>
-    <string name="github_issues_desc">github.com/code4nigel/ChordPlay • Código fuente e incidencias</string>
-    <string name="github_repository_desc">code4nigel/ChordPlay • Dale una estrella y colabora</string>
+    <string name="github_issues_desc">github.com/Sayan201/YouPlay • Código fuente e incidencias</string>
+    <string name="github_repository_desc">Sayan201/YouPlay • Dale una estrella y colabora</string>
     <string name="install_update">Instalar actualización</string>
     <string name="melody">Melody</string>
     <string name="melody_adventurous">Aventurero</string>
@@ -1524,7 +1524,7 @@
     <string name="melody_banned">Excluido de Melody</string>
     <string name="melody_discovery">Descubrimiento</string>
     <string name="melody_discovery_subtitle">Más música nueva frente a favoritos</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_genres">Géneros en mi Melody</string>
     <string name="melody_genres_fewer">Mostrar menos</string>
     <string name="melody_genres_more">Mostrar %1$d más</string>
@@ -1550,7 +1550,7 @@
     <string name="melody_saved">Melody guardada en listas de reproducción</string>
     <string name="melody_similar_liked">Canciones similares a las que te gustan</string>
     <string name="melody_similar_liked_subtitle">Usa las canciones favoritas para descubrir música similar</string>
-    <string name="melody_started">ChordPlay Melody iniciado</string>
+    <string name="melody_started">YouPlay Melody iniciado</string>
     <string name="melody_starter_artists">Artistas iniciales</string>
     <string name="melody_starter_build">Crear Melody</string>
     <string name="melody_starter_moods">Estados de ánimo iniciales</string>
@@ -1582,7 +1582,7 @@
     <string name="onboarding_lastfm_desc">Haz scrobble de reproducciones y enriquece géneros</string>
     <string name="onboarding_name_placeholder">Tu nombre (opcional, solo local)</string>
     <string name="onboarding_name_subtitle">Define tu nombre de oyente para este dispositivo: privado, local y sin cuenta.</string>
-    <string name="onboarding_name_title">Te damos la bienvenida a ChordPlay</string>
+    <string name="onboarding_name_title">Te damos la bienvenida a YouPlay</string>
     <string name="onboarding_preview_loading">Obteniendo pista de muestra…</string>
     <string name="onboarding_reduce_blur_desc">Sustituye el desenfoque en tiempo real por superficies tintadas ligeras en dispositivos modestos</string>
     <string name="onboarding_replay_tip">Puedes volver a esta configuración cuando quieras en Ajustes › Soporte y comunidad o Acerca de.</string>
@@ -1601,21 +1601,21 @@
     <string name="onboarding_yt_desc">Accede a tu biblioteca, canciones favoritas e historial</string>
     <string name="preset_name">Nombre del preajuste</string>
     <string name="radio">Radio</string>
-    <string name="radio_featured">ChordPlay Radio</string>
+    <string name="radio_featured">YouPlay Radio</string>
     <string name="radio_featured_subtitle">Música infinita elegida para ti</string>
     <string name="radio_recent_seeds">Reproducido recientemente</string>
     <string name="radio_start_hint">Busca un artista, canción o álbum</string>
     <string name="radio_start_station">Iniciar emisora</string>
     <string name="radio_stations">Emisoras para ti</string>
-    <string name="reddit_community_desc">r/ChordPlay • Debate y solicita funciones</string>
+    <string name="reddit_community_desc">Sayan201/YouPlay • Debate y solicita funciones</string>
     <string name="remove_from_cache">Eliminar de la caché</string>
     <string name="remove_from_history">Eliminar del historial</string>
     <string name="rename_preset">Renombrar preajuste</string>
     <string name="rename_preset_title">Renombrar preajuste</string>
     <string name="replay_welcome_setup">Repetir configuración inicial</string>
-    <string name="replay_welcome_setup_subtitle">Volver a abrir el pase ChordPlay Pass y el flujo de configuración rápida</string>
+    <string name="replay_welcome_setup_subtitle">Volver a abrir el pase YouPlay Pass y el flujo de configuración rápida</string>
     <string name="shelf_melody_desc">Tarjeta de acceso a tu mezcla personal infinita</string>
-    <string name="shelf_melody_label">ChordPlay Melody</string>
+    <string name="shelf_melody_label">YouPlay Melody</string>
     <string name="shelf_replay_desc">Estadísticas de reproducción e historia destacada</string>
     <string name="find_your_mood">Encuentra tu estado de ánimo</string>
     <string name="shelf_find_your_mood_desc">Tarjetas de estado de ánimo y género en Inicio</string>
@@ -1627,7 +1627,7 @@
     <string name="shelves_show_all">Mostrar todas las secciones ocultas</string>
     <string name="shelves_show_shelf">Mostrar sección</string>
     <string name="shelves_visibility_header">Tarjetas destacadas y visibilidad</string>
-    <string name="show_melody_on_home">Mostrar ChordPlay Melody en Inicio</string>
+    <string name="show_melody_on_home">Mostrar YouPlay Melody en Inicio</string>
     <string name="show_melody_on_home_subtitle">Muestra la tarjeta de mezcla personal Melody en tu feed de Inicio</string>
     <string name="show_replay_in_library">Mostrar Replay en Biblioteca</string>
     <string name="show_replay_in_library_subtitle">Muestra las tarjetas de estadísticas Replay arriba en Biblioteca</string>
@@ -1652,14 +1652,14 @@
     <string name="onboarding_hero_tagline">La música suena mejor contigo</string>
     <string name="onboarding_identity_placeholder">Tu nombre (identidad local)</string>
     <string name="onboarding_restore_identity">Restaurar</string>
-    <string name="onboarding_identity_saved_hint">Guardado localmente · Downloads/Music/ChordPlay/you</string>
+    <string name="onboarding_identity_saved_hint">Guardado localmente · Downloads/Music/YouPlay/you</string>
     <string name="onboarding_identity_restored">Restaurado %1$s (%2$d ajustes)</string>
     <string name="onboarding_welcome_back_restore">Bienvenido de nuevo, %1$s · Toca para restaurar</string>
     <string name="onboarding_github_tag">Dar estrella y contribuir</string>
     <string name="player_animation_speed">Velocidad de animación del reproductor</string>
     <string name="player_animation_speed_subtitle">Ajusta la velocidad de las transiciones del reproductor a la cola y a las letras</string>
     <string name="sync_identity_card">Sincronizar tarjeta de identidad</string>
-    <string name="sync_identity_card_subtitle">Guarda tu perfil, ajustes y estadísticas en Downloads/Music/ChordPlay/you</string>
+    <string name="sync_identity_card_subtitle">Guarda tu perfil, ajustes y estadísticas en Downloads/Music/YouPlay/you</string>
     <string name="sync_identity_saved">Identidad sincronizada en %1$s</string>
     <string name="sync_identity_failed">No se pudo guardar la identidad: %1$s</string>
     <string name="adaptive_dock_blur">Intensidad de desenfoque del dock</string>
@@ -1695,7 +1695,7 @@
     <string name="drive_frequency_daily">Diaria</string>
     <string name="drive_frequency_monthly">Mensual</string>
     <string name="drive_frequency_weekly">Semanal</string>
-    <string name="drive_included_identity_header">ChordPlay Identity</string>
+    <string name="drive_included_identity_header">YouPlay Identity</string>
     <string name="drive_included_identity_subtitle">Unique ID %1$s and preferences are included in sync</string>
     <string name="drive_new_device">Copiar como dispositivo nuevo</string>
     <string name="drive_new_device_footer">La escucha de este teléfono queda como un dispositivo propio. La de tus otros dispositivos se suma en Replay.</string>
@@ -1775,7 +1775,7 @@
     <string name="replay_year_night_owl_detail">So much of your listening happened after 10 pm.</string>
     <string name="replay_year_open">Open your Replay %1$s</string>
     <string name="replay_year_opener_detail">Let’s look back at what you played.</string>
-    <string name="replay_year_opener_end">in ChordPlay</string>
+    <string name="replay_year_opener_end">in YouPlay</string>
     <string name="replay_year_opener_start">Your</string>
     <plurals name="replay_year_played_times">
         <item quantity="one">Played %1$s time</item>
@@ -1794,7 +1794,7 @@
     <string name="replay_year_top_songs">The rest of your top songs</string>
     <string name="replay_year_unmute">Unmute the story</string>
     <string name="restore_identity_pass">Restore from Pass Card (PNG / JSON)</string>
-    <string name="restore_identity_pass_subtitle">Pick a ChordPlay Pass image or identity file to restore settings &amp; stats</string>
+    <string name="restore_identity_pass_subtitle">Pick a YouPlay Pass image or identity file to restore settings &amp; stats</string>
     <string name="square_video_thumbnails">Miniaturas de video cuadradas</string>
     <string name="square_video_thumbnails_subtitle">Muestra las carátulas de videos musicales en formato cuadrado en lugar de panorámico</string>
     <string name="your_preferences">Tus preferencias</string>
@@ -1810,10 +1810,10 @@
     <string name="queue_playlist_verifying">Comprobando las canciones guardadas y su orden…</string>
     <string name="queue_playlist_account_changed">El perfil de YouTube Music cambió. Vuelve al perfil original para continuar.</string>
     <string name="queue_playlist_creation_unconfirmed">YouTube Music no confirmó la creación. Revisa su biblioteca antes de volver a guardar la cola.</string>
-    <string name="queue_playlist_saved">Guardada en YouTube Music. ChordPlay usará los ajustes de Automix guardados al reproducir esta lista en este dispositivo.</string>
+    <string name="queue_playlist_saved">Guardada en YouTube Music. YouPlay usará los ajustes de Automix guardados al reproducir esta lista en este dispositivo.</string>
     <string name="queue_playlist_mismatch">YouTube Music creó la lista, pero las canciones o su orden no coinciden con la cola.</string>
-    <string name="queue_playlist_verify_failed">YouTube Music creó la lista. ChordPlay todavía no pudo verificar las canciones.</string>
-    <string name="queue_playlist_mix_failed">La lista está en YouTube Music. ChordPlay no pudo guardar la mezcla en este dispositivo.</string>
+    <string name="queue_playlist_verify_failed">YouTube Music creó la lista. YouPlay todavía no pudo verificar las canciones.</string>
+    <string name="queue_playlist_mix_failed">La lista está en YouTube Music. YouPlay no pudo guardar la mezcla en este dispositivo.</string>
     <string name="queue_playlist_retry_verify">Volver a verificar</string>
     <string name="queue_history_title">Incluir el historial de la cola</string>
     <string name="queue_history_count">%1$d de %2$d canciones del historial incluidas</string>
@@ -1839,7 +1839,7 @@
     <string name="your_space_tab_space">Espacio</string>
     <string name="your_space_tab_mixes">Mezclas</string>
     <string name="your_space_tab_artists">Artistas</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">Descubrimiento armónico</string>
     <string name="customize_your_space">Personalizar Tu espacio</string>
     <string name="speed_dial_layout">Diseño</string>
@@ -1847,7 +1847,7 @@
     <string name="speed_dial_tile_border">Estilo de tarjeta</string>
     <string name="speed_dial_mixes_dial">Página de mezclas</string>
     <string name="speed_dial_artist_dial">Página de artistas</string>
-    <string name="speed_dial_chord_wave">Tarjeta Chord Wave</string>
+    <string name="speed_dial_chord_wave">Tarjeta YouPlay Wave</string>
     <string name="speed_dial_show_names">Mostrar nombres</string>
     <string name="speed_dial_show_pins">Mostrar insignias de pin</string>
     <string name="speed_dial_reset_hidden">Restaurar tarjetas ocultas</string>
@@ -1902,7 +1902,7 @@
     <string name="enable_logging_subtitle">Records app logs and device info only while enabled so you can attach them to bug reports</string>
     <string name="enable_logging_running">Logging active, including after app restarts. Turn off to share or save the log.</string>
     <string name="enable_logging_confirm_title">¿Activar el registro de diagnóstico?</string>
-    <string name="enable_logging_confirm_message">Mientras esté activo, ChordPlay registra eventos internos, diagnósticos de reproducción, fallos y detalles del dispositivo (%1$s, %2$s, app %3$s) en un archivo local. Sigue activo tras reiniciar hasta que lo desactives y no se envía nada automáticamente.</string>
+    <string name="enable_logging_confirm_message">Mientras esté activo, YouPlay registra eventos internos, diagnósticos de reproducción, fallos y detalles del dispositivo (%1$s, %2$s, app %3$s) en un archivo local. Sigue activo tras reiniciar hasta que lo desactives y no se envía nada automáticamente.</string>
     <string name="enable_logging_confirm_action">Enable logging</string>
     <string name="log_ready_title">Log recorded</string>
     <string name="log_ready_message">The log is %1$s. Share it, or save it to your phone\'s storage.</string>
@@ -1911,19 +1911,19 @@
     <string name="log_saved">Log saved</string>
     <string name="log_save_failed">No se pudo guardar el registro</string>
     <string name="offline_lyrics_prompt_title">¿Descargar letras sin conexión?</string>
-    <string name="offline_lyrics_prompt_message">Guarda letras sincronizadas palabra por palabra y línea por línea sin conexión junto a tu música descargada en Download/Music/ChordPlay/lyrics para verlas sin internet.\n\nAl elegir Aceptar, activas esta opción y aceptas estos términos. Si algún proveedor de letras no está conforme, escribe a impemailsyuses@gmail.com.</string>
+    <string name="offline_lyrics_prompt_message">Guarda letras sincronizadas palabra por palabra y línea por línea sin conexión junto a tu música descargada en Download/Music/YouPlay/lyrics para verlas sin internet.\n\nAl elegir Aceptar, activas esta opción y aceptas estos términos. Si algún proveedor de letras no está conforme, escribe a impemailsyuses@gmail.com.</string>
     <string name="okay">Aceptar</string>
     <string name="not_now">Ahora no</string>
     <string name="never">Nunca</string>
     <string name="keep_screen_on">Mantener pantalla encendida</string>
-    <string name="keep_screen_on_subtitle">Evita que la pantalla se apague mientras usas ChordPlay</string>
+    <string name="keep_screen_on_subtitle">Evita que la pantalla se apague mientras usas YouPlay</string>
     <string name="keep_screen_on_1_min">1 min</string>
     <string name="keep_screen_on_5_min">5 min</string>
     <string name="keep_screen_on_15_min">15 min</string>
     <string name="keep_screen_on_indefinitely">Indefinidamente</string>
     <string name="hide_ai_music">Ocultar música con IA</string>
     <string name="hide_ai_music_subtitle" formatted="false">Quita las canciones de artistas de IA conocidos de la búsqueda, Inicio, mixes y radio. Este filtro no es 100 % eficaz.</string>
-    <string name="hide_ai_music_sources">Listas: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. ChordPlay actualiza las listas una vez al día.</string>
+    <string name="hide_ai_music_sources">Listas: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. YouPlay actualiza las listas una vez al día.</string>
     <string name="performance_profile">Perfil de rendimiento</string>
     <string name="performance_profile_auto">Auto</string>
     <string name="performance_profile_balanced">Equilibrado</string>
@@ -1944,7 +1944,7 @@
     <string name="miniplayer_animation_speed">Velocidad de animación del minirreproductor</string>
     <string name="miniplayer_animation_speed_subtitle">Ajusta qué tan rápido se expande y minimiza el minirreproductor</string>
     <string name="extra_section">Extra</string>
-    <string name="chordplay_repo_tile_title">ChordPlay</string>
+    <string name="chordplay_repo_tile_title">YouPlay</string>
     <string name="chordplay_repo_tile_subtitle">Repo de GitHub</string>
     <string name="dev_profile_tile_title">Perfil dev</string>
     <string name="discord_tos_confirm_title">Discord Terms of Service notice</string>
@@ -1952,7 +1952,7 @@
     <string name="spotify_tos_warning_title">Spotify Terms of Service notice</string>
     <string name="spotify_tos_warning">This feature uses your personal Spotify session cookie (sp_dc) because Spotify does not offer a public API for Canvas or private library access here. Your cookie stays encrypted on this device and is sent only to Spotify, but using unofficial session tokens may violate Spotify\'s Terms of Service.</string>
     <string name="spotify_tos_continue">Continue to sign in</string>
-    <string name="update_signature_mismatch_body">ChordPlay %1$s usa una nueva clave de firma, por lo que Android requiere una reinstalación limpia única.</string>
+    <string name="update_signature_mismatch_body">YouPlay %1$s usa una nueva clave de firma, por lo que Android requiere una reinstalación limpia única.</string>
     <string name="update_signature_mismatch_steps">Haz primero una copia en Ajustes → Copia de seguridad, guarda el APK en Descargas para que no se borre al desinstalar, luego desinstala e instala el APK guardado.</string>
     <string name="save_apk_to_downloads">Guardar APK en Descargas</string>
     <string name="apk_saved_to_downloads">%1$s guardado en Descargas</string>
@@ -2007,8 +2007,8 @@
     <string name="lyrics_share_image">Imagen</string>
     <string name="lyrics_share_saving">Guardando…</string>
     <string name="lyrics_share_gradient">Degradado</string>
-    <string name="lyrics_share_show_logo">Mostrar logo de ChordPlay</string>
-    <string name="share_show_chordplay">Mostrar ChordPlay</string>
+    <string name="lyrics_share_show_logo">Mostrar logo de YouPlay</string>
+    <string name="share_show_chordplay">Mostrar YouPlay</string>
     <string name="share_format_story">Historia</string>
     <string name="share_format_card">Tarjeta</string>
     <string name="share_copy_link">Copiar enlace</string>

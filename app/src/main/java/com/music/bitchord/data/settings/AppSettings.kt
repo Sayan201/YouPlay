@@ -204,7 +204,7 @@ enum class ChordPlayPalette(
     val secondaryColorHex: Long,
 ) {
     CHORDPLAY_CRIMSON(
-        label = "ChordPlay Crimson",
+        label = "YouPlay Crimson",
         detail = "Iconic ruby crimson, neon rose and velvety obsidian",
         primaryColorHex = 0xFFFD3F69,
         secondaryColorHex = 0xFFFF5277,
@@ -3174,8 +3174,8 @@ object AppSettings {
 
     fun customDownloadLocationDisplay(): String {
         val uri = customDownloadLocationUri.value
-        if (uri.isNullOrBlank()) return "Download/Music/ChordPlay"
-        return LocalMediaRepository.selectedFolderLabel(uri) ?: "Download/Music/ChordPlay"
+        if (uri.isNullOrBlank()) return "Download/Music/YouPlay"
+        return LocalMediaRepository.selectedFolderLabel(uri) ?: "Download/Music/YouPlay"
     }
 
     fun setLastfmPrimaryArtistOnly(value: Boolean) {

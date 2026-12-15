@@ -215,7 +215,7 @@ fun YourDataSection(
             searchQuery,
             stringResource(R.string.sync_identity_card),
             stringResource(R.string.sync_identity_card_subtitle),
-            "identity", "wave", "profile", "you", "downloads", "chordplay",
+            "identity", "wave", "profile", "you", "downloads", "youplay",
         )
 
         val hasReplaySection = showReplay || showWorkOutGenres || showDontRepeatSongs
@@ -386,7 +386,7 @@ fun YourDataSection(
                             icon = Icons.Rounded.FileUpload,
                             title = exportTitle,
                             subtitle = exportStatus ?: stringResource(R.string.export_data_subtitle),
-                            onClick = { exportPicker.launch("chordplay-backup.json") },
+                            onClick = { exportPicker.launch("youplay-backup.json") },
                         )
                         backupPreceding = true
                     }

@@ -20,8 +20,8 @@ object JamInviteLink {
 
     private const val EXTRA_CONSUMED = "bitchord.jamInviteConsumed"
     private const val HOST = "bitchord.kushagrasingh.in"
-    private const val CUSTOM_SCHEME = "chordplay"
-    private val VALID_SCHEMES = setOf("chordplay", "bitchord")
+    private const val CUSTOM_SCHEME = "youplay"
+    private val VALID_SCHEMES = setOf("youplay", "chordplay", "bitchord")
     private const val CUSTOM_HOST = "party"
 
     private val _pending = MutableStateFlow<ParsedJamInvite?>(null)
@@ -92,9 +92,9 @@ object JamInviteLink {
         val base = customServer?.trim()?.trimEnd('/')
         return if (!base.isNullOrBlank()) {
             val encoded = runCatching { URLEncoder.encode(base, "UTF-8") }.getOrDefault(base)
-            "chordplay://party/$normalizedCode?server=$encoded"
+            "youplay://party/$normalizedCode?server=$encoded"
         } else {
-            "chordplay://party/$normalizedCode"
+            "youplay://party/$normalizedCode"
         }
     }
 

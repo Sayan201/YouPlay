@@ -190,4 +190,4 @@ private const val CARD_W = 1080
 private const val CARD_H = 1350
 private const val STORY_H = 1920
 private const val PANEL_RADIUS = 50f
-private const val BRAND = "ChordPlay"
+private const val BRAND = "YouPlay"

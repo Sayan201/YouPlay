@@ -100,10 +100,10 @@
     <string name="dolby_atmos_open_failed">无法打开杜比全景声设置</string>
     <string name="update_available">有可用更新：v%1$s</string>
     <string name="software_update">软件更新</string>
-    <string name="update_available_body">ChordPlay %1$s 现已可供下载。</string>
-    <string name="update_downloading_body">正在下载 ChordPlay %1$s…</string>
-    <string name="update_ready_body">ChordPlay %1$s 已准备好安装。</string>
-    <string name="update_failed_body">无法下载 ChordPlay %1$s。</string>
+    <string name="update_available_body">YouPlay %1$s 现已可供下载。</string>
+    <string name="update_downloading_body">正在下载 YouPlay %1$s…</string>
+    <string name="update_ready_body">YouPlay %1$s 已准备好安装。</string>
+    <string name="update_failed_body">无法下载 YouPlay %1$s。</string>
     <string name="download_now">立即下载</string>
     <string name="install_now">立即安装</string>
     <string name="later">以后再说</string>
@@ -131,7 +131,7 @@
     <string name="widget_previous">上一首</string>
     <string name="widget_artwork">专辑封面</string>
     <string name="widget_nothing_played">尚未播放任何内容</string>
-    <string name="widget_open_bitchord">打开 ChordPlay</string>
+    <string name="widget_open_bitchord">打开 YouPlay</string>
     <string name="widget_preview_title">歌曲标题</string>
     <string name="widget_preview_artist">艺人</string>
     <string name="widget_pill_label">正在播放 4×1</string>
@@ -158,7 +158,7 @@
     <string name="cancel_all">取消全部</string>
     <string name="language">语言</string>
     <string name="app_language">应用语言</string>
-    <string name="app_language_description">选择 ChordPlay 使用的语言。</string>
+    <string name="app_language_description">选择 YouPlay 使用的语言。</string>
     <string name="english">英语</string>
     <string name="spanish">西班牙语</string>
     <string name="french">法语</string>
@@ -247,10 +247,10 @@
     <string name="beta">测试版</string>
     <string name="refresh_rate">刷新率</string>
     <string name="high_performance_before_enabling">启用前</string>
-    <string name="high_performance_battery_warning">请先将 ChordPlay 的电量使用设置为“不受限制”。更高的刷新率会消耗更多电量、CPU 和 GPU 资源，并可能使设备发热。</string>
+    <string name="high_performance_battery_warning">请先将 YouPlay 的电量使用设置为“不受限制”。更高的刷新率会消耗更多电量、CPU 和 GPU 资源，并可能使设备发热。</string>
     <string name="open_battery_settings">打开电量设置</string>
     <string name="enable_high_performance_title">要启用高性能模式吗？</string>
-    <string name="enable_high_performance_confirmation">仅当 ChordPlay 的电量使用设置为“不受限制”时才启用。设备发热或电量不足时，Android 仍可能限制刷新率。</string>
+    <string name="enable_high_performance_confirmation">仅当 YouPlay 的电量使用设置为“不受限制”时才启用。设备发热或电量不足时，Android 仍可能限制刷新率。</string>
     <string name="enable">启用</string>
     <string name="not_yet">暂不</string>
     <string name="activity">活动</string>
@@ -285,7 +285,7 @@
     <string name="discord_presence_footer">当曲目、播放进度或播放状态发生变化时，卡片会随之更新；播放停止时会清除。</string>
     <string name="discord_show_audio_quality">显示音质</string>
     <string name="discord_show_audio_quality_subtitle">在状态卡片上显示 Hi-Res、无损和 Dolby 规格</string>
-    <string name="discord_sign_in_footer">登录会打开 Discord 的登录页面，你不会在 ChordPlay 中输入任何内容。</string>
+    <string name="discord_sign_in_footer">登录会打开 Discord 的登录页面，你不会在 YouPlay 中输入任何内容。</string>
     <string name="discord_token">Discord 令牌</string>
     <string name="discord_token_description">粘贴你的 Discord 账号令牌。它会在此设备上加密保存，且只会发送给 Discord。</string>
     <string name="discord_token_rejected">Discord 拒绝了该令牌。</string>
@@ -321,7 +321,7 @@
     <string name="downloads_finished">下载 · 已完成</string>
     <string name="downloading_progress">正在下载 · %1$d%%</string>
     <string name="starting">正在开始</string>
-    <string name="saved_to_bitchord_folder">已保存到 Music/ChordPlay</string>
+    <string name="saved_to_bitchord_folder">已保存到 Music/YouPlay</string>
     <string name="nothing_downloading">当前没有下载任务</string>
     <string name="nothing_to_explore">目前没有可探索的内容</string>
     <string name="no_youtube_music_results">YouTube Music 没有搜索结果</string>
@@ -438,7 +438,7 @@
     <string name="signing_in">正在登录…</string>
     <string name="sleep_timer">睡眠定时器</string>
     <string name="sources_no_lossless">已启用的来源均无法提供无损音频。添加自定义模块即可播放可用的无损文件，而无需转码。</string>
-    <string name="sources_order_footer">如果某个来源没有该曲目或无法访问，ChordPlay 会尝试下一个来源。排在 YouTube 之前的来源如果返回更好的版本，可以替换其录音。</string>
+    <string name="sources_order_footer">如果某个来源没有该曲目或无法访问，YouPlay 会尝试下一个来源。排在 YouTube 之前的来源如果返回更好的版本，可以替换其录音。</string>
     <string name="sources_order_header">来源，按此顺序尝试</string>
     <string name="sources_quality_capped">此连接的设置低于高品质，因此串流会被转码以符合该限制，下载不受影响。</string>
     <string name="jiosaavn_mismatch_warning">可能匹配到歌曲的错误版本。启用风险自负。</string>
@@ -483,7 +483,7 @@
     <string name="biggest_day_note">你收听最多的一天是 %1$s，共收听了 %2$s。</string>
     <string name="close_replay">关闭 Replay</string>
     <string name="couldnt_draw_picture">无法生成图片</string>
-    <string name="default_replay_holder">ChordPlay 听众</string>
+    <string name="default_replay_holder">YouPlay 听众</string>
     <string name="different_albums">不同专辑</string>
     <string name="genres_pending">随着收听记录增多，流派信息会逐渐显示</string>
     <string name="hour_am">上午%1$d点</string>
@@ -513,7 +513,7 @@
     <string name="replay_artist_end">让你一听再听。</string>
     <string name="replay_artist_focus">同一位艺人</string>
     <string name="replay_artist_start">整月里，</string>
-    <string name="replay_empty_description">再多听一会儿，ChordPlay 就会把你的收听记录变成一份 Replay。</string>
+    <string name="replay_empty_description">再多听一会儿，YouPlay 就会把你的收听记录变成一份 Replay。</string>
     <string name="replay_genre_end">塑造了你的听感。</string>
     <string name="replay_genre_focus">你的流派</string>
     <string name="replay_genre_start">总的来说，</string>
@@ -574,7 +574,7 @@
     <string name="webdav_subtitle">你服务器上的音乐</string>
     <string name="webdav_not_configured">请在“来源”中连接服务器</string>
     <string name="webdav_empty">WebDAV 服务器上没有找到音频文件。请在设置中检查 URL。</string>
-    <string name="webdav_description">将 ChordPlay 指向一个 WebDAV 音乐文件夹 — 你的 Nextcloud 音乐目录或任何支持 WebDAV 的服务器。</string>
+    <string name="webdav_description">将 YouPlay 指向一个 WebDAV 音乐文件夹 — 你的 Nextcloud 音乐目录或任何支持 WebDAV 的服务器。</string>
     <string name="webdav_server_url">服务器 URL</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">断开连接</string>
@@ -591,7 +591,7 @@
     <string name="smb_subtitle">共享文件夹中的音乐</string>
     <string name="smb_not_configured">请在“来源”中连接共享</string>
     <string name="smb_empty">SMB 共享中没有找到音频文件。请在“来源”中检查服务器。</string>
-    <string name="smb_description">将 ChordPlay 指向一个共享音乐文件夹 — 支持 SMB 的 NAS 或 Windows 共享。</string>
+    <string name="smb_description">将 YouPlay 指向一个共享音乐文件夹 — 支持 SMB 的 NAS 或 Windows 共享。</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">共享名称，例如 Music</string>
     <string name="smb_folder_hint">文件夹（可选）</string>
@@ -639,7 +639,7 @@
     </plurals>
     <string name="no_local_albums">这里还没有任何属于专辑或播放列表的内容。下载完整的专辑或播放列表后，它们会显示在这里。</string>
     <string name="play_your_replay">播放你的 Replay</string>
-    <string name="counted_on_device_with_bitchord">由 ChordPlay 在此设备上统计</string>
+    <string name="counted_on_device_with_bitchord">由 YouPlay 在此设备上统计</string>
     <string name="this_month">本月</string>
     <string name="this_year">今年</string>
     <string name="all_time">全部时间</string>
@@ -690,7 +690,7 @@
     <string name="listen_together_code">派对代码</string>
     <string name="listen_together_code_footer">读出来或发出去。字母 O 和 I 不会用到，所以“欧”永远是零。</string>
     <string name="copy_code">复制代码</string>
-    <string name="listen_together_share_text">在 ChordPlay 上和我一起听 — 派对代码 %1$s</string>
+    <string name="listen_together_share_text">在 YouPlay 上和我一起听 — 派对代码 %1$s</string>
     <string name="listen_together_now_playing">正在播放</string>
     <string name="listen_together_nothing_playing">还没有播放任何内容</string>
     <string name="listen_together_listening">正在收听 · %1$d / %2$d</string>
@@ -727,7 +727,7 @@
     <string name="listen_together_custom_server_dialog_message">此派对托管在外部服务器上：\n\n%1$s\n\n要切换派对服务器并加入派对 %2$s 吗？</string>
     <string name="listen_together_custom_server_switch_and_join">切换并加入</string>
     <string name="listen_together_official_server_dialog_title">切换到官方服务器？</string>
-    <string name="listen_together_official_server_dialog_message">此派对托管在 ChordPlay 官方服务器上。\n\n要切换回官方服务器并加入派对 %1$s 吗？</string>
+    <string name="listen_together_official_server_dialog_message">此派对托管在 YouPlay 官方服务器上。\n\n要切换回官方服务器并加入派对 %1$s 吗？</string>
     <string name="listen_together_switch_failed_stayed_in_party">无法加入派对：%1$s。仍留在派对 %2$s 中。</string>
     <string name="listen_together_switch_failed">无法加入派对：%1$s。</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -763,9 +763,9 @@
 
     <string name="add_addon">添加插件</string>
 
-    <string name="add_addon_detail">将 ChordPlay 指向你自建或获取链接的插件服务器</string>
+    <string name="add_addon_detail">将 YouPlay 指向你自建或获取链接的插件服务器</string>
 
-    <string name="addon_url_description">粘贴插件网址 — 根目录或 manifest.json 均可。ChordPlay 会读取其搜索和流式播放内容，并通过标准 HTTP 请求曲目。</string>
+    <string name="addon_url_description">粘贴插件网址 — 根目录或 manifest.json 均可。YouPlay 会读取其搜索和流式播放内容，并通过标准 HTTP 请求曲目。</string>
 
     <string name="advanced_options">高级选项</string>
 
@@ -971,7 +971,7 @@
 
     <string name="source_skipped_by_quality">未在 %1$s 上使用 · 音质已设为 %2$s</string>
 
-    <string name="source_unrecognised">ChordPlay 无法识别该链接</string>
+    <string name="source_unrecognised">YouPlay 无法识别该链接</string>
 
     <string name="start_radio">开启电台</string>
 
@@ -1006,7 +1006,7 @@
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 
-    <string name="auto_login_subtitle">Open ChordPlay on your phone to sign in</string>
+    <string name="auto_login_subtitle">Open YouPlay on your phone to sign in</string>
 
     <string name="auto_empty_recents_title">No recent songs</string>
 
@@ -1042,7 +1042,7 @@
     <string name="smart_version_alignment">智能音频对齐</string>
     <string name="smart_version_alignment_subtitle">分析音频波形，精确匹配对应的播放时刻</string>
 
-    <string name="equalizer_footer">Shapes the sound inside ChordPlay, before it reaches the system.</string>
+    <string name="equalizer_footer">Shapes the sound inside YouPlay, before it reaches the system.</string>
 
     <string name="equalizer_dynamic">Dynamic</string>
 
@@ -1085,7 +1085,7 @@
 
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
 
-    <string name="system_equalizer_footer">Runs after ChordPlay\'s, on the whole audio session. Using both applies both.</string>
+    <string name="system_equalizer_footer">Runs after YouPlay\'s, on the whole audio session. Using both applies both.</string>
 
     <string name="eq_preset_flat">Flat</string>
 
@@ -1269,7 +1269,7 @@
     <string name="spotify_library_subtitle">你的 Spotify 播放列表</string>
     <string name="spotify_sign_in">使用 Spotify 登录</string>
     <string name="spotify_track_unavailable">在 YouTube Music 上找不到该歌曲</string>
-<string name="search_playlists">Search playlists</string><string name="design_style">Design Style</string><string name="design_style_subtitle">Switch between modern ChordPlay and classic style</string><string name="color_palette">Color Palette</string><string name="color_palette_subtitle">Curated atmospheric themes with glowing accents</string><string name="palette_electric_violet">Electric Violet</string><string name="palette_sunset_amber">Sunset Amber</string><string name="palette_emerald_noir">Emerald Noir</string><string name="palette_dynamic_monet">Dynamic Monet</string><string name="song_removed_from_playlist">Removed from playlist</string><string name="cannot_remove_not_in_playlist">Only available within a playlist</string><string name="in_playlist">In playlist</string><string name="will_remove">Will remove</string><string name="will_add">Will add</string><string name="playlists_updated">Playlists updated</string>    <string name="home_shelves">首页栏目</string>
+<string name="search_playlists">Search playlists</string><string name="design_style">Design Style</string><string name="design_style_subtitle">Switch between modern YouPlay and classic style</string><string name="color_palette">Color Palette</string><string name="color_palette_subtitle">Curated atmospheric themes with glowing accents</string><string name="palette_electric_violet">Electric Violet</string><string name="palette_sunset_amber">Sunset Amber</string><string name="palette_emerald_noir">Emerald Noir</string><string name="palette_dynamic_monet">Dynamic Monet</string><string name="song_removed_from_playlist">Removed from playlist</string><string name="cannot_remove_not_in_playlist">Only available within a playlist</string><string name="in_playlist">In playlist</string><string name="will_remove">Will remove</string><string name="will_add">Will add</string><string name="playlists_updated">Playlists updated</string>    <string name="home_shelves">首页栏目</string>
     <string name="search_source_youtube">YouTube</string>
     <string name="search_source_addons">插件</string>
     <string name="search_addons_none">未启用任何插件。请在“设置 → 来源”中添加。</string>
@@ -1296,7 +1296,7 @@
     <string name="download_lyrics_offline">离线下载歌词</string>
     <string name="download_lyrics_offline_subtitle">将逐字和逐句同步歌词与音乐一同离线保存</string>
     <string name="offline_lyrics_disclaimer_title">离线同步歌词说明</string>
-    <string name="offline_lyrics_disclaimer_message">开启后，同步歌词（逐字与逐句）将保存在 Download/Music/ChordPlay/lyrics 中，方便您离线畅享。
+    <string name="offline_lyrics_disclaimer_message">开启后，同步歌词（逐字与逐句）将保存在 Download/Music/YouPlay/lyrics 中，方便您离线畅享。
 
 开启此选项即代表您同意本条款。</string>
     <string name="agree_and_enable">同意并开启</string>
@@ -1360,16 +1360,16 @@
     <string name="shelf_new_releases_desc">最新专辑、单曲与 EP</string>
     <string name="shelf_other_label">更多推荐</string>
     <string name="shelf_other_desc">流派专区、心情精选与多样探索</string>
-    <string name="design_style_chordplay">ChordPlay 现代风格</string>
+    <string name="design_style_chordplay">YouPlay 现代风格</string>
     <string name="design_style_chordplay_desc">流光溢彩毛玻璃、鲜亮配色与丝滑触控交互</string>
     <string name="design_style_classic">经典</string>
     <string name="design_style_classic_desc">受 Apple Music 启发的极简单色深色设计，配备标准播放器</string>
     <string name="player_experience">播放体验</string>
     <string name="player_interface">播放界面</string>
-    <string name="player_interface_desc">在 WavePlay 与经典 ChordPlay 布局间自由切换</string>
+    <string name="player_interface_desc">在 WavePlay 与经典 YouPlay 布局间自由切换</string>
     <string name="player_interface_waveplay">WavePlay</string>
     <string name="player_interface_waveplay_desc">通感丝带视觉、动态波形进度条与 5 键光晕操控台</string>
-    <string name="player_interface_og">ChordPlay 经典</string>
+    <string name="player_interface_og">YouPlay 经典</string>
     <string name="player_interface_og_desc">经典原生播放控制台、进度条与音量滑块</string>
     <string name="player_layout">播放布局</string>
     <string name="player_layout_modern">现代氛围</string>
@@ -1430,7 +1430,7 @@
     <string name="advanced_and_performance">高级与性能选项</string>
     <string name="support_community">支持与社区</string>
     <string name="reddit_community">Reddit 社区</string>
-    <string name="reddit_community_subtitle">r/ChordPlay • 参与功能讨论与提出建议</string>
+    <string name="reddit_community_subtitle">Sayan201/YouPlay • 参与功能讨论与提出建议</string>
     <string name="dock_style">底栏样式</string>
     <string name="dock_style_section">导航底栏与玻璃效果</string>
     <string name="dock_style_normal">经典</string>
@@ -1462,23 +1462,23 @@
     <string name="chordplay_pass_device">在此设备上 · 私密</string>
     <string name="chordplay_pass_pass_no">通行证编号</string>
     <string name="chordplay_pass_since">加入时间</string>
-    <string name="chordplay_pass_stub">CHORDPLAY 通行证</string>
+    <string name="chordplay_pass_stub">YOUPLAY 通行证</string>
     <string name="chordplay_pass_tier">访问权限</string>
     <string name="chordplay_pass_tier_listener">听众</string>
-    <string name="chordplay_pass_unnamed">ChordPlay 听众</string>
-    <string name="community_hub">ChordPlay 消息</string>
+    <string name="chordplay_pass_unnamed">YouPlay 听众</string>
+    <string name="community_hub">YouPlay 消息</string>
     <string name="community_hub_subtitle">开发者寄语与社区链接</string>
     <string name="delete_preset">删除预设</string>
     <string name="delete_preset_confirmation">确定要删除“%1$s”吗？</string>
     <string name="delete_preset_title">删除预设？</string>
     <string name="developer_avatar">开发者头像</string>
-    <string name="developer_role_subtitle">@code4nigel • 首席开发者 &amp; 维护者</string>
+    <string name="developer_role_subtitle">@Sayan201 • 首席开发者 &amp; 维护者</string>
     <string name="discord_rich_presence">Discord Rich Presence</string>
     <string name="download_update">下载 v%1$s</string>
     <string name="downloading_update_progress">正在下载 %1$d%%</string>
     <string name="explore_hint">心情与流派</string>
-    <string name="github_issues_desc">github.com/code4nigel/ChordPlay • 源码与问题反馈</string>
-    <string name="github_repository_desc">code4nigel/ChordPlay • 点赞 Star 与参与贡献</string>
+    <string name="github_issues_desc">github.com/Sayan201/YouPlay • 源码与问题反馈</string>
+    <string name="github_repository_desc">Sayan201/YouPlay • 点赞 Star 与参与贡献</string>
     <string name="install_update">安装更新</string>
     <string name="melody">Melody</string>
     <string name="melody_adventurous">探索发现</string>
@@ -1487,7 +1487,7 @@
     <string name="melody_banned">已从 Melody 屏蔽</string>
     <string name="melody_discovery">探索度</string>
     <string name="melody_discovery_subtitle">更多新鲜发现 vs 经典偏好</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_genres">我的 Melody 流派</string>
     <string name="melody_genres_fewer">收起</string>
     <string name="melody_genres_more">显示更多 %1$d 个</string>
@@ -1513,7 +1513,7 @@
     <string name="melody_saved">Melody 已保存至播放列表</string>
     <string name="melody_similar_liked">相似喜爱歌曲</string>
     <string name="melody_similar_liked_subtitle">根据你喜欢的歌曲推荐相似音乐</string>
-    <string name="melody_started">ChordPlay Melody 已启动</string>
+    <string name="melody_started">YouPlay Melody 已启动</string>
     <string name="melody_starter_artists">初始艺人</string>
     <string name="melody_starter_build">生成 Melody</string>
     <string name="melody_starter_moods">初始心情</string>
@@ -1545,7 +1545,7 @@
     <string name="onboarding_lastfm_desc">记录播放记录 (Scrobble) 并丰富艺人流派标签</string>
     <string name="onboarding_name_placeholder">你的昵称 (可选，仅保存在本地)</string>
     <string name="onboarding_name_subtitle">为此设备设置你的专属听众名称 — 本地私密保存，无需注册账号。</string>
-    <string name="onboarding_name_title">欢迎使用 ChordPlay</string>
+    <string name="onboarding_name_title">欢迎使用 YouPlay</string>
     <string name="onboarding_preview_loading">正在获取示例曲目…</string>
     <string name="onboarding_reduce_blur_desc">在低配设备上以轻量浅色表面替换较耗性能的实时动态模糊</string>
     <string name="onboarding_replay_tip">你可以随时在“设置 › 支持与社区”或“关于”中重新打开此向导。</string>
@@ -1564,21 +1564,21 @@
     <string name="onboarding_yt_desc">访问你的资料库、喜欢的音乐与播放历史</string>
     <string name="preset_name">预设名称</string>
     <string name="radio">电台</string>
-    <string name="radio_featured">ChordPlay 电台</string>
+    <string name="radio_featured">YouPlay 电台</string>
     <string name="radio_featured_subtitle">为你精心挑选的无尽好音乐</string>
     <string name="radio_recent_seeds">最近收听</string>
     <string name="radio_start_hint">搜索艺人、歌曲或专辑</string>
     <string name="radio_start_station">开启电台</string>
     <string name="radio_stations">为你推荐的电台</string>
-    <string name="reddit_community_desc">r/ChordPlay • 加入讨论与功能提议</string>
+    <string name="reddit_community_desc">Sayan201/YouPlay • 加入讨论与功能提议</string>
     <string name="remove_from_cache">从缓存中移除</string>
     <string name="remove_from_history">从历史记录中移除</string>
     <string name="rename_preset">重命名预设</string>
     <string name="rename_preset_title">重命名预设</string>
     <string name="replay_welcome_setup">重新进行欢迎设置</string>
-    <string name="replay_welcome_setup_subtitle">重新打开互动式 ChordPlay 通行证与快速配置向导</string>
+    <string name="replay_welcome_setup_subtitle">重新打开互动式 YouPlay 通行证与快速配置向导</string>
     <string name="shelf_melody_desc">无尽个人专属混音卡片</string>
-    <string name="shelf_melody_label">ChordPlay Melody</string>
+    <string name="shelf_melody_label">YouPlay Melody</string>
     <string name="shelf_replay_desc">收听统计与精彩瞬间卡片</string>
     <string name="find_your_mood">发现心情</string>
     <string name="shelf_find_your_mood_desc">首页的心情与流派探索磁贴</string>
@@ -1590,7 +1590,7 @@
     <string name="shelves_show_all">显示所有已隐藏卡片栏</string>
     <string name="shelves_show_shelf">显示卡片栏</string>
     <string name="shelves_visibility_header">精选卡片与显示设置</string>
-    <string name="show_melody_on_home">在首页显示 ChordPlay Melody</string>
+    <string name="show_melody_on_home">在首页显示 YouPlay Melody</string>
     <string name="show_melody_on_home_subtitle">在首页动态推荐中显示 Melody 个人混音卡片</string>
     <string name="show_replay_in_library">在资料库显示 Replay</string>
     <string name="show_replay_in_library_subtitle">在资料库顶部展示 Replay 统计卡片</string>
@@ -1615,14 +1615,14 @@
     <string name="onboarding_hero_tagline">有你，音乐更动听</string>
     <string name="onboarding_identity_placeholder">你的名称（本地身份）</string>
     <string name="onboarding_restore_identity">恢复</string>
-    <string name="onboarding_identity_saved_hint">本地存储 · Downloads/Music/ChordPlay/you</string>
+    <string name="onboarding_identity_saved_hint">本地存储 · Downloads/Music/YouPlay/you</string>
     <string name="onboarding_identity_restored">已恢复 %1$s（%2$d 项设置）</string>
     <string name="onboarding_welcome_back_restore">欢迎回来，%1$s · 点击恢复</string>
     <string name="onboarding_github_tag">点赞并参与贡献</string>
     <string name="player_animation_speed">播放器动画速度</string>
     <string name="player_animation_speed_subtitle">调整播放器切换至播放队列与歌词的动画速度</string>
     <string name="sync_identity_card">同步身份卡片</string>
-    <string name="sync_identity_card_subtitle">将个人资料、设置和统计保存到 Downloads/Music/ChordPlay/you</string>
+    <string name="sync_identity_card_subtitle">将个人资料、设置和统计保存到 Downloads/Music/YouPlay/you</string>
     <string name="sync_identity_saved">身份已同步至 %1$s</string>
     <string name="sync_identity_failed">无法保存身份：%1$s</string>
     <string name="adaptive_dock_blur">程序坞模糊强度</string>
@@ -1658,7 +1658,7 @@
     <string name="drive_frequency_daily">每天</string>
     <string name="drive_frequency_monthly">每月</string>
     <string name="drive_frequency_weekly">每周</string>
-    <string name="drive_included_identity_header">ChordPlay Identity</string>
+    <string name="drive_included_identity_header">YouPlay Identity</string>
     <string name="drive_included_identity_subtitle">Unique ID %1$s and preferences are included in sync</string>
     <string name="drive_new_device">作为新设备备份</string>
     <string name="drive_new_device_footer">此手机的收听记录将作为独立设备保存，你其他设备的收听记录会在 Replay 中一并合计。</string>
@@ -1738,7 +1738,7 @@
     <string name="replay_year_night_owl_detail">So much of your listening happened after 10 pm.</string>
     <string name="replay_year_open">Open your Replay %1$s</string>
     <string name="replay_year_opener_detail">Let’s look back at what you played.</string>
-    <string name="replay_year_opener_end">in ChordPlay</string>
+    <string name="replay_year_opener_end">in YouPlay</string>
     <string name="replay_year_opener_start">Your</string>
     <plurals name="replay_year_played_times">
         <item quantity="one">Played %1$s time</item>
@@ -1757,7 +1757,7 @@
     <string name="replay_year_top_songs">The rest of your top songs</string>
     <string name="replay_year_unmute">Unmute the story</string>
     <string name="restore_identity_pass">Restore from Pass Card (PNG / JSON)</string>
-    <string name="restore_identity_pass_subtitle">Pick a ChordPlay Pass image or identity file to restore settings &amp; stats</string>
+    <string name="restore_identity_pass_subtitle">Pick a YouPlay Pass image or identity file to restore settings &amp; stats</string>
     <string name="square_video_thumbnails">方形视频缩略图</string>
     <string name="square_video_thumbnails_subtitle">以正方形而非宽屏样式显示音乐视频封面</string>
     <string name="your_preferences">您的偏好设置</string>
@@ -1773,10 +1773,10 @@
     <string name="queue_playlist_verifying">正在核对已保存的歌曲及其顺序…</string>
     <string name="queue_playlist_account_changed">YouTube Music 的身份已更改。请切回原身份以继续。</string>
     <string name="queue_playlist_creation_unconfirmed">YouTube Music 未确认创建成功。再次尝试保存队列前，请先查看媒体库。</string>
-    <string name="queue_playlist_saved">已保存到 YouTube Music。在此设备上播放此列表时，ChordPlay 会使用已保存的 Automix 设置。</string>
+    <string name="queue_playlist_saved">已保存到 YouTube Music。在此设备上播放此列表时，YouPlay 会使用已保存的 Automix 设置。</string>
     <string name="queue_playlist_mismatch">YouTube Music 已创建播放列表，但歌曲或顺序与队列不同。</string>
-    <string name="queue_playlist_verify_failed">YouTube Music 已创建播放列表。ChordPlay 暂未能验证歌曲。</string>
-    <string name="queue_playlist_mix_failed">播放列表已保存到 YouTube Music。ChordPlay 无法在此设备上保存混音。</string>
+    <string name="queue_playlist_verify_failed">YouTube Music 已创建播放列表。YouPlay 暂未能验证歌曲。</string>
+    <string name="queue_playlist_mix_failed">播放列表已保存到 YouTube Music。YouPlay 无法在此设备上保存混音。</string>
     <string name="queue_playlist_retry_verify">重新验证</string>
     <string name="queue_history_title">包含队列历史记录</string>
     <string name="queue_history_count">已包含 %2$d 首历史曲目中的 %1$d 首</string>
@@ -1802,7 +1802,7 @@
     <string name="your_space_tab_space">空间</string>
     <string name="your_space_tab_mixes">合集</string>
     <string name="your_space_tab_artists">艺人</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">和声探索</string>
     <string name="customize_your_space">自定义专属空间</string>
     <string name="speed_dial_layout">布局</string>
@@ -1810,7 +1810,7 @@
     <string name="speed_dial_tile_border">磁贴样式</string>
     <string name="speed_dial_mixes_dial">合集页面</string>
     <string name="speed_dial_artist_dial">艺人页面</string>
-    <string name="speed_dial_chord_wave">Chord Wave 磁贴</string>
+    <string name="speed_dial_chord_wave">YouPlay Wave 磁贴</string>
     <string name="speed_dial_show_names">显示磁贴名称</string>
     <string name="speed_dial_show_pins">显示置顶徽标</string>
     <string name="speed_dial_reset_hidden">恢复隐藏磁贴</string>
@@ -1865,7 +1865,7 @@
     <string name="enable_logging_subtitle">Records app logs and device info only while enabled so you can attach them to bug reports</string>
     <string name="enable_logging_running">Logging active, including after app restarts. Turn off to share or save the log.</string>
     <string name="enable_logging_confirm_title">启用诊断日志记录？</string>
-    <string name="enable_logging_confirm_message">While enabled, ChordPlay records internal app events, playback diagnostics, crashes, and device details (%1$s, %2$s, app %3$s) to a local log file. Logging stays active across restarts until you turn it off, and nothing is sent automatically.</string>
+    <string name="enable_logging_confirm_message">While enabled, YouPlay records internal app events, playback diagnostics, crashes, and device details (%1$s, %2$s, app %3$s) to a local log file. Logging stays active across restarts until you turn it off, and nothing is sent automatically.</string>
     <string name="enable_logging_confirm_action">Enable logging</string>
     <string name="log_ready_title">Log recorded</string>
     <string name="log_ready_message">The log is %1$s. Share it, or save it to your phone\'s storage.</string>
@@ -1874,19 +1874,19 @@
     <string name="log_saved">Log saved</string>
     <string name="log_save_failed">无法保存日志</string>
     <string name="offline_lyrics_prompt_title">离线保存歌词？</string>
-    <string name="offline_lyrics_prompt_message">将逐字和逐行同步歌词随下载的音乐一同离线保存至 Download/Music/ChordPlay/lyrics，无网络时也能查看歌词。\n\n选择“确定”即开启此功能并同意这些条款。如任何歌词提供方有异议，请邮件联系 impemailsyuses@gmail.com。</string>
+    <string name="offline_lyrics_prompt_message">将逐字和逐行同步歌词随下载的音乐一同离线保存至 Download/Music/YouPlay/lyrics，无网络时也能查看歌词。\n\n选择“确定”即开启此功能并同意这些条款。如任何歌词提供方有异议，请邮件联系 impemailsyuses@gmail.com。</string>
     <string name="okay">确定</string>
     <string name="not_now">暂不</string>
     <string name="never">永不询问</string>
     <string name="keep_screen_on">保持屏幕常亮</string>
-    <string name="keep_screen_on_subtitle">使用 ChordPlay 时防止屏幕自动关闭</string>
+    <string name="keep_screen_on_subtitle">使用 YouPlay 时防止屏幕自动关闭</string>
     <string name="keep_screen_on_1_min">1 分钟</string>
     <string name="keep_screen_on_5_min">5 分钟</string>
     <string name="keep_screen_on_15_min">15 分钟</string>
     <string name="keep_screen_on_indefinitely">永久</string>
     <string name="hide_ai_music">隐藏 AI 音乐</string>
     <string name="hide_ai_music_subtitle" formatted="false">从搜索、首页、合辑和电台中移除已知 AI 艺人的歌曲。此过滤器并非 100% 有效。</string>
-    <string name="hide_ai_music_sources">列表：Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist。ChordPlay 每天更新一次列表。</string>
+    <string name="hide_ai_music_sources">列表：Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist。YouPlay 每天更新一次列表。</string>
     <string name="performance_profile">性能配置</string>
     <string name="performance_profile_auto">自动</string>
     <string name="performance_profile_balanced">均衡</string>
@@ -1907,7 +1907,7 @@
     <string name="miniplayer_animation_speed">迷你播放器动画速度</string>
     <string name="miniplayer_animation_speed_subtitle">调整迷你播放器展开与收起的速度</string>
     <string name="extra_section">其他</string>
-    <string name="chordplay_repo_tile_title">ChordPlay</string>
+    <string name="chordplay_repo_tile_title">YouPlay</string>
     <string name="chordplay_repo_tile_subtitle">GitHub 仓库</string>
     <string name="dev_profile_tile_title">开发者主页</string>
     <string name="discord_tos_confirm_title">Discord Terms of Service notice</string>
@@ -1915,7 +1915,7 @@
     <string name="spotify_tos_warning_title">Spotify Terms of Service notice</string>
     <string name="spotify_tos_warning">This feature uses your personal Spotify session cookie (sp_dc) because Spotify does not offer a public API for Canvas or private library access here. Your cookie stays encrypted on this device and is sent only to Spotify, but using unofficial session tokens may violate Spotify\'s Terms of Service.</string>
     <string name="spotify_tos_continue">Continue to sign in</string>
-    <string name="update_signature_mismatch_body">ChordPlay %1$s 使用了新的签名密钥，Android 需要进行一次全新卸载并重装。</string>
+    <string name="update_signature_mismatch_body">YouPlay %1$s 使用了新的签名密钥，Android 需要进行一次全新卸载并重装。</string>
     <string name="update_signature_mismatch_steps">请先在设置 → 备份与恢复中备份数据，将 APK 保存到“下载”文件夹以防卸载时被清除，然后卸载旧版本并安装已保存的 APK。</string>
     <string name="save_apk_to_downloads">保存 APK 到下载</string>
     <string name="apk_saved_to_downloads">已将 %1$s 保存到下载</string>
@@ -1970,8 +1970,8 @@
     <string name="lyrics_share_image">图片</string>
     <string name="lyrics_share_saving">正在保存…</string>
     <string name="lyrics_share_gradient">渐变</string>
-    <string name="lyrics_share_show_logo">显示 ChordPlay 标志</string>
-    <string name="share_show_chordplay">显示 ChordPlay</string>
+    <string name="lyrics_share_show_logo">显示 YouPlay 标志</string>
+    <string name="share_show_chordplay">显示 YouPlay</string>
     <string name="share_format_story">快拍</string>
     <string name="share_format_card">卡片</string>
     <string name="share_copy_link">复制链接</string>

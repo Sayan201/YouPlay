@@ -224,10 +224,10 @@ class DiscordRPC(
 
         private const val APPLICATION_ID = "1411019391843172514"
 
-        const val PROJECT_URL = "https://github.com/code4nigel/ChordPlay"
+        const val PROJECT_URL = "https://github.com/Sayan201/YouPlay"
 
         const val DEFAULT_BUTTON_1 = "Listen on YouTube Music"
-        const val DEFAULT_BUTTON_2 = "Visit ChordPlay"
+        const val DEFAULT_BUTTON_2 = "Visit YouPlay"
 
         /** Discord draws the sleeve at roughly 96dp; 480px covers it on any density. */
         private const val ART_PX = 480
@@ -240,7 +240,7 @@ class DiscordRPC(
          * APK — a `res/` drawable has no address the presence can carry.
          */
         private const val FALLBACK_ART_URL =
-            "https://raw.githubusercontent.com/code4nigel/ChordPlay/main/app/src/main/ic_launcher-playstore.png"
+            "https://raw.githubusercontent.com/Sayan201/YouPlay/main/app/src/main/ic_launcher-playstore.png"
 
         fun watchUrl(song: Song): String =
             "https://music.youtube.com/watch?v=${song.videoId}"

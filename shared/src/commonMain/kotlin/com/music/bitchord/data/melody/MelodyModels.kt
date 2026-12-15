@@ -18,14 +18,14 @@ package com.music.bitchord.data.melody
  * Pure-Kotlin models so Android, Desktop, and JVM unit tests share one set of rules.
  */
 object MelodyRules {
-    const val MELODY_RADIO_NAME = "ChordPlay Melody"
+    const val MELODY_RADIO_NAME = "YouPlay Melody"
     const val MELODY_SHORT_NAME = "Melody"
 
     /** Synthetic browse id used by the Home / Radio Melody entry card click path. */
     const val MELODY_BROWSE_ID = "bitchord:melody"
 
     /** Synthetic shelf title for Home / Radio entry points. */
-    const val MELODY_SHELF_TITLE = "ChordPlay Melody — Your personal mix"
+    const val MELODY_SHELF_TITLE = "YouPlay Melody — Your personal mix"
 
     /**
      * ChordPlay Melody has no hard 16-favorite lock wall: any personal or

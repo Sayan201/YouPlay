@@ -740,7 +740,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsHomeEntries(
                                 val candidate = (speedDialItems.filter { it.videoId != null }.shuffled().firstOrNull()
                                     ?: speedDialItems.shuffled().firstOrNull())
                                 if (candidate != null) {
-                                    onItemClick(candidate, "Chord Wave")
+                                    onItemClick(candidate, "YouPlay Wave")
                                 }
                             }
                         },
@@ -1275,7 +1275,7 @@ private fun ChordPlayHomeHeader(
                 }
             }
             Text(
-                text = "ChordPlay",
+                text = "YouPlay",
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontSize = 26.sp,
                     lineHeight = 30.sp,

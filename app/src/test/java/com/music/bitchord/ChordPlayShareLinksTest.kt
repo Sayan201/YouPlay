@@ -26,8 +26,8 @@ class ChordPlayShareLinksTest {
         assertEquals(
             "Never Gonna Give You Up — Rick Astley\n" +
                 "https://music.youtube.com/watch?v=dQw4w9WgXcQ\n\n" +
-                "Listen on ChordPlay:\n" +
-                "https://github.com/code4nigel/ChordPlay/releases/latest",
+                "Listen on YouPlay:\n" +
+                "https://github.com/Sayan201/YouPlay/releases/latest",
             caption,
         )
     }

@@ -341,7 +341,7 @@ internal fun ChordPlayIdentityCard(
                 val iconShape = RoundedCornerShape(15.dp)
                 Image(
                     painter = painterResource(R.drawable.ic_chordplay_squircle),
-                    contentDescription = "ChordPlay",
+                    contentDescription = "YouPlay",
                     modifier = Modifier
                         .size(48.dp)
                         .clip(iconShape)
@@ -349,7 +349,7 @@ internal fun ChordPlayIdentityCard(
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "CHORDPLAY · ${sig.code}",
+                        text = "YOUPLAY · ${sig.code}",
                         color = primaryGlow,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Black,

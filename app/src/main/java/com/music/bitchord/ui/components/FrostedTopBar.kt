@@ -888,24 +888,15 @@ private fun ChordPlayPullRefreshIcon(
                     .clip(CircleShape),
             ) {
                 Image(
-                    painter = painterResource(
-                        if (isWinterTheme) R.drawable.ic_logo_winter else R.drawable.ic_logo_default,
-                    ),
-                    contentDescription = "ChordPlay",
+                    painter = painterResource(R.drawable.ic_chordplay_squircle),
+                    contentDescription = "YouPlay",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(
-                            if (isWinterTheme) {
-                                Modifier
-                            } else {
-                                // Zoom slightly past the icon asset's outer corner margin so CircleShape stays edge-to-edge
-                                Modifier.graphicsLayer {
-                                    scaleX = 1.06f
-                                    scaleY = 1.06f
-                                }
-                            },
-                        ),
+                        .graphicsLayer {
+                            scaleX = 1.12f
+                            scaleY = 1.12f
+                        },
                 )
             }
         }

@@ -172,7 +172,6 @@ import com.music.bitchord.ui.components.ChordPlayWaveUpdateMark
 import com.music.bitchord.ui.components.GitHubIconBadge
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.MIN_CHECK_SPIN_MS
-import com.music.bitchord.ui.components.RedditIconBadge
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.languageDisplayNameRes
 import com.music.bitchord.ui.components.lightweightLiquidGlass
@@ -513,10 +512,10 @@ private fun SettingsHub(
                     SettingsSection.DRIVE_BACKUP -> "google drive backup cloud sync identity restore devices"
                     SettingsSection.DRIVE_DEVICES -> "google drive devices restore device"
                     SettingsSection.ADVANCED_PERFORMANCE -> "advance advanced experimental performance 120hz refresh rate display smoothness reduce blur reduce animations live previews preview automix cpu nerd stats diagnostics enable logging log crash bug report"
-                    SettingsSection.SUPPORT -> "support community reddit r/chordplay subreddit feedback github code4nigel repository developer profile shivanshu yadav extra chordplay message welcome setup onboarding pass"
+                    SettingsSection.SUPPORT -> "support community feedback github sayan201 youplay repository developer profile extra message welcome setup onboarding pass"
                     SettingsSection.LANGUAGE -> "language location country region app language locale translate english"
                     SettingsSection.INTEGRATIONS -> "account sign in out google youtube music premium opus 256 774 scrobble last.fm lastfm listenbrainz listen together discord rpc spotify"
-                    SettingsSection.ABOUT -> "miscellaneous about chordplay version updates release notes github developer licenses open source credits notices third party bitchord upstream replay welcome setup onboarding"
+                    SettingsSection.ABOUT -> "miscellaneous about youplay version updates release notes github developer licenses open source credits notices third party upstream replay welcome setup onboarding"
                 }
                 keywords.contains(q) || section.name.lowercase().contains(q)
             }
@@ -1910,7 +1909,7 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             section = SettingsSection.YOUR_DATA,
             icon = Icons.Rounded.Badge,
             queryTarget = stringResource(R.string.sync_identity_card),
-            keywords = listOf("identity", "wave", "profile", "you", "downloads", "chordplay"),
+            keywords = listOf("identity", "wave", "profile", "you", "downloads", "youplay"),
         ),
 
         // Support & Extra
@@ -1928,23 +1927,15 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             section = SettingsSection.SUPPORT,
             icon = Icons.Rounded.Favorite,
             queryTarget = stringResource(R.string.community_hub),
-            keywords = listOf("chordplay message", "message", "community", "extra", "support"),
-        ),
-        GlobalSettingItem(
-            title = stringResource(R.string.reddit_community),
-            subtitle = stringResource(R.string.reddit_community_subtitle),
-            section = SettingsSection.SUPPORT,
-            icon = Icons.Rounded.Favorite,
-            queryTarget = stringResource(R.string.reddit_community),
-            keywords = listOf("reddit", "community", "social", "r/chordplay"),
+            keywords = listOf("youplay message", "message", "community", "extra", "support"),
         ),
         GlobalSettingItem(
             title = stringResource(R.string.github_repository),
-            subtitle = "github.com/code4nigel/ChordPlay",
+            subtitle = "github.com/Sayan201/YouPlay",
             section = SettingsSection.SUPPORT,
             icon = Icons.Rounded.OpenInNew,
             queryTarget = stringResource(R.string.github_repository),
-            keywords = listOf("github", "source", "issues", "bugs", "repo", "chordplay"),
+            keywords = listOf("github", "source", "issues", "bugs", "repo", "youplay"),
         ),
         GlobalSettingItem(
             title = stringResource(R.string.latest_releases),
@@ -1956,11 +1947,11 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
         ),
         GlobalSettingItem(
             title = stringResource(R.string.developer_profile),
-            subtitle = "github.com/code4nigel",
+            subtitle = "github.com/Sayan201",
             section = SettingsSection.SUPPORT,
             icon = Icons.Rounded.Person,
             queryTarget = stringResource(R.string.developer_profile),
-            keywords = listOf("developer", "profile", "author", "shivanshu yadav", "shivanshu", "nigel", "code4nigel"),
+            keywords = listOf("developer", "profile", "author", "sayan201"),
         ),
         GlobalSettingItem(
             title = stringResource(R.string.replay_welcome_setup),
@@ -1968,7 +1959,7 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             section = SettingsSection.SUPPORT,
             icon = Icons.Rounded.AutoAwesome,
             queryTarget = stringResource(R.string.replay_welcome_setup),
-            keywords = listOf("welcome", "setup", "onboarding", "chordplay pass", "wizard", "extra"),
+            keywords = listOf("welcome", "setup", "onboarding", "youplay pass", "wizard", "extra"),
         ),
         GlobalSettingItem(
             title = stringResource(R.string.open_source_licenses),
@@ -2171,36 +2162,18 @@ private fun SettingsColophon(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay")))
+                        }
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.reddit.com/r/ChordPlay/")))
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    RedditIconBadge(size = 38.dp)
-                }
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay")))
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    GitHubIconBadge(size = 38.dp)
-                }
+                GitHubIconBadge(size = 38.dp)
             }
 
             Spacer(Modifier.width(12.dp))

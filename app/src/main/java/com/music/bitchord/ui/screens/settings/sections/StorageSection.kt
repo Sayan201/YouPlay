@@ -185,7 +185,7 @@ fun StorageSection(
         val showExportDownloads = matchesSearch(
             searchQuery,
             stringResource(R.string.export_compatible_downloads),
-            "export", "downloads", "mp3", "folder", "music/chordplay",
+            "export", "downloads", "mp3", "folder", "music/youplay",
         )
         val showExportData = matchesSearch(
             searchQuery,
@@ -333,7 +333,7 @@ fun StorageSection(
                         SettingsRow(
                             icon = Icons.Rounded.Folder,
                             title = exportDownloadsTitle,
-                            subtitle = "Music/ChordPlay".takeIf { exportDownloads },
+                            subtitle = "Music/YouPlay".takeIf { exportDownloads },
                             trailing = {
                                 IosSwitch(
                                     checked = exportDownloads,

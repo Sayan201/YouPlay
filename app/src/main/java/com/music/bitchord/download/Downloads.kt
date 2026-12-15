@@ -1338,10 +1338,10 @@ object Downloads {
         val videoIdLrc = "${track.videoId}.lrc"
 
         runCatching {
-            // 1. Download/Music/ChordPlay/lyrics
+            // 1. Download/Music/YouPlay/lyrics
             val defaultLyricsDir = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "Music/ChordPlay/lyrics"
+                "Music/YouPlay/lyrics"
             )
             if (!defaultLyricsDir.exists()) defaultLyricsDir.mkdirs()
             File(defaultLyricsDir, lrcName).writeText(lrc)

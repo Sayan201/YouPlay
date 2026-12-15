@@ -104,8 +104,9 @@ class ChordPlayIdentityStoreTest {
     }
 
     @Test
-    fun backupUsesChordPlayTagAndAcceptsLegacyBitChordTag() {
-        assertEquals("chordplay", Backup.BackupFile().app)
+    fun backupUsesYouPlayTagAndAcceptsLegacyTags() {
+        assertEquals("youplay", Backup.BackupFile().app)
+        assertTrue(Backup.isAcceptedAppTag("youplay"))
         assertTrue(Backup.isAcceptedAppTag("chordplay"))
         assertTrue(Backup.isAcceptedAppTag("bitchord"))
         assertTrue(!Backup.isAcceptedAppTag("other_app"))

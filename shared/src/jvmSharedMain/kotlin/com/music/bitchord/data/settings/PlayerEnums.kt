@@ -48,7 +48,7 @@ enum class LastPlayerScreen {
 
 /** Global design style aesthetic: ChordPlay Modern is the unified design system. */
 enum class AppDesignStyle(val label: String, val detail: String) {
-    CHORDPLAY("ChordPlay Modern", "Atmospheric glowing glass, vibrant palettes, tactile controls, and dynamic discovery"),
+    CHORDPLAY("YouPlay Modern", "Atmospheric glowing glass, vibrant palettes, tactile controls, and dynamic discovery"),
 }
 
 /** Player screen visual layout and audio stage presentation. */

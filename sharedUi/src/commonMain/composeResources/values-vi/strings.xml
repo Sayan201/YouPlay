@@ -191,9 +191,9 @@
     <string name="subscriptions">Đã đăng ký</string>
     <string name="switch_to_grid_view">Chuyển sang dạng lưới</string>
     <string name="switch_to_list_view">Chuyển sang dạng danh sách</string>
-    <string name="your_replay">ChordPlay Replay của bạn</string>
+    <string name="your_replay">YouPlay Replay của bạn</string>
     <string name="your_listening_experience">Trải nghiệm nghe nhạc của bạn</string>
-    <string name="default_replay_holder">Người nghe ChordPlay</string>
+    <string name="default_replay_holder">Người nghe YouPlay</string>
     <string name="member_since">Thành viên từ</string>
     <string name="import_spotify">Nhập từ Spotify</string>
     <string name="import_spotify_subtitle">Từ liên kết danh sách phát</string>
@@ -250,10 +250,10 @@
 
     <string name="explore_hint">Tâm trạng và thể loại</string>
     <string name="melody">Melody</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_subtitle">Bản mix cá nhân bất tận</string>
     <string name="radio">Radio</string>
-    <string name="radio_featured">ChordPlay Radio</string>
+    <string name="radio_featured">YouPlay Radio</string>
     <string name="radio_featured_subtitle">Âm nhạc bất tận được chọn lọc riêng cho bạn</string>
     <string name="radio_recent_seeds">Đã phát gần đây</string>
     <string name="radio_start_hint">Tìm nghệ sĩ, bài hát hoặc album</string>
@@ -329,7 +329,7 @@
     <string name="your_space_tab_space">Không gian</string>
     <string name="your_space_tab_mixes">Bản phối</string>
     <string name="your_space_tab_artists">Nghệ sĩ</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">Khám phá hài hòa</string>
     <string name="customize_your_space">Tùy chỉnh Không gian của bạn</string>
     <string name="speed_dial_layout">Bố cục</string>
@@ -337,7 +337,7 @@
     <string name="speed_dial_tile_border">Kiểu ô</string>
     <string name="speed_dial_mixes_dial">Trang Bản phối</string>
     <string name="speed_dial_artist_dial">Trang Nghệ sĩ</string>
-    <string name="speed_dial_chord_wave">Ô Chord Wave</string>
+    <string name="speed_dial_chord_wave">Ô YouPlay Wave</string>
     <string name="speed_dial_show_names">Hiện tên ô</string>
     <string name="speed_dial_show_pins">Hiện huy hiệu ghim</string>
     <string name="speed_dial_reset_hidden">Khôi phục ô đã ẩn</string>

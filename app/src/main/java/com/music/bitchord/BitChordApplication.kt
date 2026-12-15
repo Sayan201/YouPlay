@@ -310,7 +310,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory {
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "ChordPlay/${BuildConfig.VERSION_NAME} (Android; +https://github.com/code4nigel/ChordPlay)",
+                            "YouPlay/${BuildConfig.VERSION_NAME} (Android; +https://github.com/Sayan201/YouPlay)",
                         )
                         .build(),
                 )

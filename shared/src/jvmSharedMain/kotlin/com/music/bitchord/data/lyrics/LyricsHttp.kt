@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  */
 private const val LYRICS_TIMEOUT_SECONDS = 6L
 
-internal const val LYRICS_AGENT = "ChordPlay (https://github.com/code4nigel/ChordPlay)"
+internal const val LYRICS_AGENT = "YouPlay (https://github.com/Sayan201/YouPlay)"
 
 val lyricsJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

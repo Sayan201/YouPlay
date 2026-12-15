@@ -110,10 +110,10 @@
     <string name="dolby_atmos_open_failed">Dolby Atmos ayarları açılamadı</string>
     <string name="update_available">Güncelleme mevcut: v%1$s</string>
     <string name="software_update">Yazılım Güncellemesi</string>
-    <string name="update_available_body">ChordPlay %1$s indirilmeye hazır.</string>
-    <string name="update_downloading_body">ChordPlay %1$s indiriliyor…</string>
-    <string name="update_ready_body">ChordPlay %1$s yüklenmeye hazır.</string>
-    <string name="update_failed_body">ChordPlay %1$s indirilemedi.</string>
+    <string name="update_available_body">YouPlay %1$s indirilmeye hazır.</string>
+    <string name="update_downloading_body">YouPlay %1$s indiriliyor…</string>
+    <string name="update_ready_body">YouPlay %1$s yüklenmeye hazır.</string>
+    <string name="update_failed_body">YouPlay %1$s indirilemedi.</string>
     <string name="download_now">Şimdi İndir</string>
     <string name="install_now">Şimdi Yükle</string>
     <string name="later">Daha sonra</string>
@@ -145,7 +145,7 @@
     <string name="widget_previous">Önceki</string>
     <string name="widget_artwork">Albüm kapağı</string>
     <string name="widget_nothing_played">Henüz bir şey çalınmadı</string>
-    <string name="widget_open_bitchord">ChordPlay\'u Aç</string>
+    <string name="widget_open_bitchord">YouPlay\'u Aç</string>
     <string name="widget_preview_title">Şarkı adı</string>
     <string name="widget_preview_artist">Sanatçı</string>
     <string name="widget_pill_label">Şu an çalıyor 4×1</string>
@@ -176,7 +176,7 @@
     <string name="cancel_all">Tümünü iptal et</string>
     <string name="language">Dil</string>
     <string name="app_language">Uygulama dili</string>
-    <string name="app_language_description">ChordPlay tarafından kullanılan dili seçin.</string>
+    <string name="app_language_description">YouPlay tarafından kullanılan dili seçin.</string>
     <string name="english">İngilizce</string>
     <string name="spanish">İspanyolca</string>
     <string name="french">Fransızca</string>
@@ -275,10 +275,10 @@
     <string name="beta">Beta</string>
     <string name="refresh_rate">Yenileme hızı</string>
     <string name="high_performance_before_enabling">Etkinleştirmeden önce</string>
-    <string name="high_performance_battery_warning">Önce ChordPlay\'un pil kullanımını Sınırsız olarak ayarlayın. Daha yüksek yenileme hızları daha fazla pil, CPU ve GPU kullanır ve cihazınızı ısıtabilir.</string>
+    <string name="high_performance_battery_warning">Önce YouPlay\'un pil kullanımını Sınırsız olarak ayarlayın. Daha yüksek yenileme hızları daha fazla pil, CPU ve GPU kullanır ve cihazınızı ısıtabilir.</string>
     <string name="open_battery_settings">Pil ayarlarını aç</string>
     <string name="enable_high_performance_title">Yüksek performans modu etkinleştirilsin mi?</string>
-    <string name="enable_high_performance_confirmation">Yalnızca ChordPlay\'un pil kullanımı Sınırsız olarak ayarlıysa etkinleştirin. Cihaz ısındığında veya pil azaldığında Android yine de yenileme hızını sınırlayabilir.</string>
+    <string name="enable_high_performance_confirmation">Yalnızca YouPlay\'un pil kullanımı Sınırsız olarak ayarlıysa etkinleştirin. Cihaz ısındığında veya pil azaldığında Android yine de yenileme hızını sınırlayabilir.</string>
     <string name="enable">Etkinleştir</string>
     <string name="not_yet">Henüz değil</string>
     <string name="activity">Etkinlik</string>
@@ -313,7 +313,7 @@
     <string name="discord_presence_footer">Parça, konum veya çalma durumu değiştiğinde kart güncellenir. Çalma durduğunda temizlenir.</string>
     <string name="discord_show_audio_quality">Ses kalitesini göster</string>
     <string name="discord_show_audio_quality_subtitle">Durum kartında Hi-Res, kayıpsız ve Dolby bilgileri</string>
-    <string name="discord_sign_in_footer">Giriş yapmak Discord\'un giriş sayfasını açar. ChordPlay\'a hiçbir şey yazılmaz.</string>
+    <string name="discord_sign_in_footer">Giriş yapmak Discord\'un giriş sayfasını açar. YouPlay\'a hiçbir şey yazılmaz.</string>
     <string name="discord_token">Discord belirteci</string>
     <string name="discord_token_description">Discord hesap belirtecinizi yapıştırın. Bu cihazda şifreli kalır ve yalnızca Discord\'a gönderilir.</string>
     <string name="discord_token_rejected">Discord bu belirteci reddetti.</string>
@@ -351,7 +351,7 @@
     <string name="starting">Başlatılıyor</string>
     <string name="start_radio">Radyoyu başlat</string>
     <string name="radio_started">%1$s radyosu başlatıldı</string>
-    <string name="saved_to_bitchord_folder">Müzik/ChordPlay klasörüne kaydedildi</string>
+    <string name="saved_to_bitchord_folder">Müzik/YouPlay klasörüne kaydedildi</string>
     <string name="nothing_downloading">İndirilen bir şey yok</string>
     <string name="nothing_to_explore">Şu anda keşfedilecek bir şey yok</string>
     <string name="no_youtube_music_results">YouTube Music\'ten sonuç yok</string>
@@ -479,7 +479,7 @@
     <string name="signing_in">Giriş yapılıyor…</string>
     <string name="sleep_timer">Uyku zamanlayıcısı</string>
     <string name="sources_no_lossless">Etkin hiçbir kaynak kayıpsız ses sağlayamıyor. Yeniden kodlama yapmadan mevcut kayıpsız dosyaları çalmak için özel bir modül ekleyin.</string>
-    <string name="sources_order_footer">Bir kaynakta parça yoksa veya ulaşılamıyorsa ChordPlay bir sonrakini dener. YouTube üzerindeki kaynaklar daha iyi bir sürüm döndürdüklerinde onun kaydının yerini alabilir.</string>
+    <string name="sources_order_footer">Bir kaynakta parça yoksa veya ulaşılamıyorsa YouPlay bir sonrakini dener. YouTube üzerindeki kaynaklar daha iyi bir sürüm döndürdüklerinde onun kaydının yerini alabilir.</string>
     <string name="sources_order_header">Kaynaklar, bu sırayla denenir</string>
     <string name="sources_quality_capped">Bu bağlantı Yüksek kalitenin altına ayarlandığından, akışlar bu sınıra uyacak şekilde yeniden kodlanır. İndirmeler etkilenmez.</string>
     <string name="jiosaavn_mismatch_warning">Bir şarkının yanlış sürümünü eşleştirebilir. Riski sana ait olmak üzere etkinleştir.</string>
@@ -525,7 +525,7 @@
     <string name="biggest_day_note">En yoğun günün %2$s dinlemeyle %1$s oldu.</string>
     <string name="close_replay">Replay\'i Kapat</string>
     <string name="couldnt_draw_picture">Resim oluşturulamadı</string>
-    <string name="default_replay_holder">ChordPlay dinleyicisi</string>
+    <string name="default_replay_holder">YouPlay dinleyicisi</string>
     <string name="different_albums">Farklı albümler</string>
     <string name="genres_pending">Dinleme geçmişin büyüdükçe türler görünecek</string>
     <string name="hour_am">%1$d, sabah</string>
@@ -555,7 +555,7 @@
     <string name="replay_artist_end"> tekrar tekrar dinlendi.</string>
     <string name="replay_artist_focus">Bir sanatçı</string>
     <string name="replay_artist_start">Ay boyunca, </string>
-    <string name="replay_empty_description">Biraz daha dinle, ChordPlay geçmişini bir Replay\'e dönüştürsün.</string>
+    <string name="replay_empty_description">Biraz daha dinle, YouPlay geçmişini bir Replay\'e dönüştürsün.</string>
     <string name="replay_genre_end"> tarzını şekillendirdi.</string>
     <string name="replay_genre_focus">Türlerin</string>
     <string name="replay_genre_start">Birlikte, </string>
@@ -620,7 +620,7 @@
     <string name="webdav_subtitle">Sunucundaki müzikler</string>
     <string name="webdav_not_configured">Kaynaklar bölümünden bir sunucu bağla</string>
     <string name="webdav_empty">WebDAV sunucusunda ses dosyası bulunamadı. Ayarlar\'daki URL\'yi kontrol et.</string>
-    <string name="webdav_description">ChordPlay\'u bir WebDAV müzik klasörüne yönlendir — Nextcloud müzik dizinin ya da WebDAV destekleyen herhangi bir sunucu.</string>
+    <string name="webdav_description">YouPlay\'u bir WebDAV müzik klasörüne yönlendir — Nextcloud müzik dizinin ya da WebDAV destekleyen herhangi bir sunucu.</string>
     <string name="webdav_server_url">Sunucu URL\'si</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">Bağlantıyı kes</string>
@@ -637,7 +637,7 @@
     <string name="smb_subtitle">Paylaşılan klasördeki müzikler</string>
     <string name="smb_not_configured">Kaynaklar bölümünden bir paylaşım bağla</string>
     <string name="smb_empty">SMB paylaşımında ses dosyası bulunamadı. Kaynaklar\'daki sunucuyu kontrol et.</string>
-    <string name="smb_description">ChordPlay\'u paylaşılan bir müzik klasörüne yönlendir — SMB kullanan bir NAS ya da Windows paylaşımı.</string>
+    <string name="smb_description">YouPlay\'u paylaşılan bir müzik klasörüne yönlendir — SMB kullanan bir NAS ya da Windows paylaşımı.</string>
     <string name="smb_server_hint">nas.local veya 192.168.1.10:4445</string>
     <string name="smb_share_hint">Paylaşım adı, ör. Music</string>
     <string name="smb_folder_hint">Klasör (isteğe bağlı)</string>
@@ -687,7 +687,7 @@
     </plurals>
     <string name="no_local_albums">Burada henüz bir albüme veya çalma listesine ait bir şey yok. Tam bir albüm veya çalma listesi indir, burada görünecek.</string>
     <string name="play_your_replay">Replay\'ini çal</string>
-    <string name="counted_on_device_with_bitchord">Bu cihazda ChordPlay ile sayıldı</string>
+    <string name="counted_on_device_with_bitchord">Bu cihazda YouPlay ile sayıldı</string>
     <string name="this_month">Bu ay</string>
     <string name="this_year">Bu yıl</string>
     <string name="all_time">Tüm zamanlar</string>
@@ -755,7 +755,7 @@
     <string name="listen_together_code">Parti kodu</string>
     <string name="listen_together_code_footer">Yüksek sesle oku ya da gönder. O ve I harfleri kullanılmaz, yani bir “o” her zaman sıfırdır.</string>
     <string name="copy_code">Kodu kopyala</string>
-    <string name="listen_together_share_text">ChordPlay’da benimle dinle — parti kodu %1$s</string>
+    <string name="listen_together_share_text">YouPlay’da benimle dinle — parti kodu %1$s</string>
     <string name="listen_together_now_playing">Şu an çalıyor</string>
     <string name="listen_together_nothing_playing">Henüz bir şey çalmıyor</string>
     <string name="listen_together_listening">Dinliyor · %1$d / %2$d</string>
@@ -792,7 +792,7 @@
     <string name="listen_together_custom_server_dialog_message">Bu parti harici bir sunucuda barındırılıyor:\n\n%1$s\n\nParti sunucunu değiştirip %2$s partisine katılmak istiyor musun?</string>
     <string name="listen_together_custom_server_switch_and_join">Değiştir ve katıl</string>
     <string name="listen_together_official_server_dialog_title">Resmi sunucuya geçilsin mi?</string>
-    <string name="listen_together_official_server_dialog_message">Bu parti resmi ChordPlay sunucusunda barındırılıyor.\n\nResmi sunucuya geri dönüp %1$s partisine katılmak istiyor musun?</string>
+    <string name="listen_together_official_server_dialog_message">Bu parti resmi YouPlay sunucusunda barındırılıyor.\n\nResmi sunucuya geri dönüp %1$s partisine katılmak istiyor musun?</string>
     <string name="listen_together_switch_failed_stayed_in_party">Partiye katılınamadı: %1$s. %2$s partisinde kalmaya devam ediyorsun.</string>
     <string name="listen_together_switch_failed">Partiye katılınamadı: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -818,9 +818,9 @@
 
     <string name="add_addon">Eklenti ekle</string>
 
-    <string name="add_addon_detail">ChordPlay\'u barındırdığınız veya bağlantısını aldığınız bir eklenti sunucusuna yönlendirin</string>
+    <string name="add_addon_detail">YouPlay\'u barındırdığınız veya bağlantısını aldığınız bir eklenti sunucusuna yönlendirin</string>
 
-    <string name="addon_url_description">Eklentinin URL\'sini yapıştırın — kök dizin veya manifest.json. ChordPlay arama ve oynatma yeteneklerini okur.</string>
+    <string name="addon_url_description">Eklentinin URL\'sini yapıştırın — kök dizin veya manifest.json. YouPlay arama ve oynatma yeteneklerini okur.</string>
 
     <string name="advanced_options">Gelişmiş seçenekler</string>
 
@@ -947,7 +947,7 @@
 
     <string name="sort_library">Sırala</string>
 
-    <string name="source_unrecognised">ChordPlay bu bağlantıyı tanıyamadı</string>
+    <string name="source_unrecognised">YouPlay bu bağlantıyı tanıyamadı</string>
 
     <string name="source_skipped_by_quality">%1$s üzerinde kullanılmıyor · kalite %2$s olarak ayarlandı</string>
 
@@ -980,7 +980,7 @@
 
     <string name="auto_login_title">Telefonunuzda YouTube\'a giriş yapın</string>
 
-    <string name="auto_login_subtitle">Giriş yapmak için telefonunuzda ChordPlay\'u açın</string>
+    <string name="auto_login_subtitle">Giriş yapmak için telefonunuzda YouPlay\'u açın</string>
 
     <string name="auto_empty_recents_title">Son çalınan şarkı yok</string>
 
@@ -1016,7 +1016,7 @@
     <string name="smart_version_alignment">Akıllı ses hizalama</string>
     <string name="smart_version_alignment_subtitle">Tam karşılık gelen çalma anını bulmak için ses dalga biçimlerini analiz eder</string>
 
-    <string name="equalizer_footer">ChordPlay içindeki sesi, sisteme ulaşmadan önce şekillendirir.</string>
+    <string name="equalizer_footer">YouPlay içindeki sesi, sisteme ulaşmadan önce şekillendirir.</string>
 
     <string name="equalizer_dynamic">Dinamik</string>
 
@@ -1059,7 +1059,7 @@
 
     <string name="system_equalizer_subtitle">Cihazınızın kendi paneli</string>
 
-    <string name="system_equalizer_footer">ChordPlay\'unkinden sonra, tüm ses oturumunda çalışır. İkisini birden kullanmak ikisini de uygular.</string>
+    <string name="system_equalizer_footer">YouPlay\'unkinden sonra, tüm ses oturumunda çalışır. İkisini birden kullanmak ikisini de uygular.</string>
 
     <string name="eq_preset_flat">Düz</string>
 
@@ -1247,7 +1247,7 @@
     <string name="spotify_library_subtitle">Spotify çalma listeleriniz</string>
     <string name="spotify_sign_in">Spotify ile oturum aç</string>
     <string name="spotify_track_unavailable">O şarkı YouTube Music’de bulunamadı</string>
-<string name="search_playlists">Search playlists</string><string name="chinese_simplified">Chinese (Simplified)</string><string name="chinese_traditional">Chinese (Traditional)</string><string name="design_style">Design Style</string><string name="design_style_subtitle">Switch between modern ChordPlay and classic style</string><string name="color_palette">Color Palette</string><string name="color_palette_subtitle">Curated atmospheric themes with glowing accents</string><string name="palette_electric_violet">Electric Violet</string><string name="palette_sunset_amber">Sunset Amber</string><string name="palette_emerald_noir">Emerald Noir</string><string name="palette_dynamic_monet">Dynamic Monet</string><string name="song_removed_from_playlist">Removed from playlist</string><string name="cannot_remove_not_in_playlist">Only available within a playlist</string><string name="in_playlist">In playlist</string><string name="will_remove">Will remove</string><string name="will_add">Will add</string><string name="playlists_updated">Playlists updated</string>    <string name="home_shelves">Ana Sayfa Bölümleri</string>
+<string name="search_playlists">Search playlists</string><string name="chinese_simplified">Chinese (Simplified)</string><string name="chinese_traditional">Chinese (Traditional)</string><string name="design_style">Design Style</string><string name="design_style_subtitle">Switch between modern YouPlay and classic style</string><string name="color_palette">Color Palette</string><string name="color_palette_subtitle">Curated atmospheric themes with glowing accents</string><string name="palette_electric_violet">Electric Violet</string><string name="palette_sunset_amber">Sunset Amber</string><string name="palette_emerald_noir">Emerald Noir</string><string name="palette_dynamic_monet">Dynamic Monet</string><string name="song_removed_from_playlist">Removed from playlist</string><string name="cannot_remove_not_in_playlist">Only available within a playlist</string><string name="in_playlist">In playlist</string><string name="will_remove">Will remove</string><string name="will_add">Will add</string><string name="playlists_updated">Playlists updated</string>    <string name="home_shelves">Ana Sayfa Bölümleri</string>
     <string name="search_source_youtube">YouTube</string>
     <string name="search_source_addons">Eklentiler</string>
     <string name="search_addons_none">Etkin eklenti yok. Ayarlar → Kaynaklar bölümünden ekleyin.</string>
@@ -1274,7 +1274,7 @@
     <string name="download_lyrics_offline">Şarkı sözlerini çevrimdışı indir</string>
     <string name="download_lyrics_offline_subtitle">Kelime kelime ve satır satır senkronize sözleri müzikle birlikte çevrimdışı saklayın</string>
     <string name="offline_lyrics_disclaimer_title">Çevrimdışı Senkronize Sözler</string>
-    <string name="offline_lyrics_disclaimer_message">Etkinleştirildiğinde, senkronize sözler çevrimdışıyken de dinleyebilmeniz için Download/Music/ChordPlay/lyrics konumuna kaydedilir.
+    <string name="offline_lyrics_disclaimer_message">Etkinleştirildiğinde, senkronize sözler çevrimdışıyken de dinleyebilmeniz için Download/Music/YouPlay/lyrics konumuna kaydedilir.
 
 Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="agree_and_enable">Kabul Et ve Etkinleştir</string>
@@ -1338,16 +1338,16 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="shelf_new_releases_desc">En son albümler, tekliler ve EP\'ler</string>
     <string name="shelf_other_label">Daha Fazla Öneri</string>
     <string name="shelf_other_desc">Müzik türleri, ruh halleri ve diğer keşifler</string>
-    <string name="design_style_chordplay">ChordPlay Modern</string>
+    <string name="design_style_chordplay">YouPlay Modern</string>
     <string name="design_style_chordplay_desc">Büyüleyici parlayan cam, canlı renkler ve dokunsal kontroller</string>
     <string name="design_style_classic">Klasik</string>
     <string name="design_style_classic_desc">Apple Music\'ten ilham alan sade koyu arayüz ve standart oynatıcı</string>
     <string name="player_experience">Oynatıcı Deneyimi</string>
     <string name="player_interface">Oynatıcı Arayüzü</string>
-    <string name="player_interface_desc">WavePlay veya klasik ChordPlay düzeni arasında seçim yapın</string>
+    <string name="player_interface_desc">WavePlay veya klasik YouPlay düzeni arasında seçim yapın</string>
     <string name="player_interface_waveplay">WavePlay</string>
     <string name="player_interface_waveplay_desc">Sinestezi şeritleri, dinamik dalga formu ve 5 düğmeli ışıklı panel</string>
-    <string name="player_interface_og">ChordPlay Klasik</string>
+    <string name="player_interface_og">YouPlay Klasik</string>
     <string name="player_interface_og_desc">Orijinal kontrol paneli, arama çubuğu ve ses kaydırıcısı</string>
     <string name="player_layout">Oynatıcı Düzeni</string>
     <string name="player_layout_modern">Modern Ambiyans</string>
@@ -1408,7 +1408,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="advanced_and_performance">Gelişmiş &amp; Performans</string>
     <string name="support_community">Destek &amp; Topluluk</string>
     <string name="reddit_community">Reddit Topluluğu</string>
-    <string name="reddit_community_subtitle">r/ChordPlay • Tartışmalara katılın ve geri bildirim paylaşın</string>
+    <string name="reddit_community_subtitle">Sayan201/YouPlay • Tartışmalara katılın ve geri bildirim paylaşın</string>
     <string name="dock_style">Dock Stili</string>
     <string name="dock_style_section">Gezinme Çubuğu ve Cam</string>
     <string name="dock_style_normal">Normal</string>
@@ -1440,23 +1440,23 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="chordplay_pass_device">BU CİHAZDA · GİZLİ</string>
     <string name="chordplay_pass_pass_no">KART NO.</string>
     <string name="chordplay_pass_since">ÜYELİK</string>
-    <string name="chordplay_pass_stub">CHORDPLAY PASS</string>
+    <string name="chordplay_pass_stub">YOUPLAY PASS</string>
     <string name="chordplay_pass_tier">ERİŞİM</string>
     <string name="chordplay_pass_tier_listener">DİNLEYİCİ</string>
-    <string name="chordplay_pass_unnamed">ChordPlay Dinleyicisi</string>
-    <string name="community_hub">ChordPlay Mesajı</string>
+    <string name="chordplay_pass_unnamed">YouPlay Dinleyicisi</string>
+    <string name="community_hub">YouPlay Mesajı</string>
     <string name="community_hub_subtitle">Geliştiriciden not ve topluluk bağlantıları</string>
     <string name="delete_preset">Ön ayarı sil</string>
     <string name="delete_preset_confirmation">«%1$s» ön ayarını silmek istediğinizden emin misiniz?</string>
     <string name="delete_preset_title">Ön ayar silinsin mi?</string>
     <string name="developer_avatar">Geliştirici Avatarı</string>
-    <string name="developer_role_subtitle">@code4nigel • Baş Geliştirici ve Sürdürücü</string>
+    <string name="developer_role_subtitle">@Sayan201 • Baş Geliştirici ve Sürdürücü</string>
     <string name="discord_rich_presence">Discord Rich Presence</string>
     <string name="download_update">v%1$s İndir</string>
     <string name="downloading_update_progress">İndiriliyor: %%%1$d</string>
     <string name="explore_hint">Ruh halleri ve türler</string>
-    <string name="github_issues_desc">github.com/code4nigel/ChordPlay • Kaynak kod ve sorunlar</string>
-    <string name="github_repository_desc">code4nigel/ChordPlay • Yıldız verin ve katkıda bulunun</string>
+    <string name="github_issues_desc">github.com/Sayan201/YouPlay • Kaynak kod ve sorunlar</string>
+    <string name="github_repository_desc">Sayan201/YouPlay • Yıldız verin ve katkıda bulunun</string>
     <string name="install_update">Güncellemeyi yükle</string>
     <string name="melody">Melody</string>
     <string name="melody_adventurous">Maceracı</string>
@@ -1465,7 +1465,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="melody_banned">Melody\'den engellendi</string>
     <string name="melody_discovery">Keşif</string>
     <string name="melody_discovery_subtitle">Favorilere kıyasla daha fazla yeni keşif</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_genres">Melody\'mdeki türler</string>
     <string name="melody_genres_fewer">Daha az göster</string>
     <string name="melody_genres_more">%1$d tane daha göster</string>
@@ -1491,7 +1491,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="melody_saved">Melody çalma listelerine kaydedildi</string>
     <string name="melody_similar_liked">Beğenilenlere benzer şarkılar</string>
     <string name="melody_similar_liked_subtitle">Beğendiğiniz şarkıları kullanarak benzerlerini keşfedin</string>
-    <string name="melody_started">ChordPlay Melody başlatıldı</string>
+    <string name="melody_started">YouPlay Melody başlatıldı</string>
     <string name="melody_starter_artists">Başlangıç sanatçıları</string>
     <string name="melody_starter_build">Melody Oluştur</string>
     <string name="melody_starter_moods">Başlangıç ruh halleri</string>
@@ -1523,7 +1523,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="onboarding_lastfm_desc">Çalınanları scrobble edin ve sanatçı türlerini zenginleştirin</string>
     <string name="onboarding_name_placeholder">Adınız (isteğe bağlı, yalnızca yerel)</string>
     <string name="onboarding_name_subtitle">Bu cihaz için dinleyici adınızı belirleyin — gizli, yerel ve hesap gerektirmez.</string>
-    <string name="onboarding_name_title">ChordPlay\'e Hoş Geldiniz</string>
+    <string name="onboarding_name_title">YouPlay\'e Hoş Geldiniz</string>
     <string name="onboarding_preview_loading">Örnek parça alınıyor…</string>
     <string name="onboarding_reduce_blur_desc">Düşük segment cihazlarda ağır bulanıklığı hafif tonlu yüzeylerle değiştirir</string>
     <string name="onboarding_replay_tip">Bu kuruluma istediğiniz zaman Ayarlar › Destek ve Topluluk veya Hakkında bölümünden dönebilirsiniz.</string>
@@ -1542,21 +1542,21 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="onboarding_yt_desc">Kitaplığınıza, beğenilen şarkılara ve geçmişe erişin</string>
     <string name="preset_name">Ön Ayar Adı</string>
     <string name="radio">Radyo</string>
-    <string name="radio_featured">ChordPlay Radyo</string>
+    <string name="radio_featured">YouPlay Radyo</string>
     <string name="radio_featured_subtitle">Sizin için seçilen sonsuz müzik</string>
     <string name="radio_recent_seeds">Son çalınanlar</string>
     <string name="radio_start_hint">Sanatçı, şarkı veya albüm arayın</string>
     <string name="radio_start_station">İstasyon başlat</string>
     <string name="radio_stations">Sizin İçin İstasyonlar</string>
-    <string name="reddit_community_desc">r/ChordPlay • Tartışmalara katılın ve özellik isteyin</string>
+    <string name="reddit_community_desc">Sayan201/YouPlay • Tartışmalara katılın ve özellik isteyin</string>
     <string name="remove_from_cache">Önbellekten kaldır</string>
     <string name="remove_from_history">Geçmişten kaldır</string>
     <string name="rename_preset">Ön ayarı yeniden adlandır</string>
     <string name="rename_preset_title">Ön Ayarı Yeniden Adlandır</string>
     <string name="replay_welcome_setup">Karşılama Kurulumunu Yeniden Başlat</string>
-    <string name="replay_welcome_setup_subtitle">Etkileşimli ChordPlay Pass ve hızlı yapılandırma akışını tekrar açın</string>
+    <string name="replay_welcome_setup_subtitle">Etkileşimli YouPlay Pass ve hızlı yapılandırma akışını tekrar açın</string>
     <string name="shelf_melody_desc">Sonsuz kişisel miks erişim kartı</string>
-    <string name="shelf_melody_label">ChordPlay Melody</string>
+    <string name="shelf_melody_label">YouPlay Melody</string>
     <string name="shelf_replay_desc">Dinleme istatistikleri ve öne çıkanlar hikaye kartı</string>
     <string name="find_your_mood">Modunu Bul</string>
     <string name="shelf_find_your_mood_desc">Ana sayfada ruh hali ve tür kutucukları</string>
@@ -1568,7 +1568,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="shelves_show_all">Gizli tüm bölümleri göster</string>
     <string name="shelves_show_shelf">Bölümü göster</string>
     <string name="shelves_visibility_header">Öne Çıkan Kartlar ve Görünürlük</string>
-    <string name="show_melody_on_home">Ana sayfada ChordPlay Melody\'yi Göster</string>
+    <string name="show_melody_on_home">Ana sayfada YouPlay Melody\'yi Göster</string>
     <string name="show_melody_on_home_subtitle">Melody kişisel miks kartını Ana sayfa akışınızda gösterin</string>
     <string name="show_replay_in_library">Kitaplıkta Replay\'i Göster</string>
     <string name="show_replay_in_library_subtitle">Replay istatistik kartlarınızı Kitaplığın üst kısmında görüntüleyin</string>
@@ -1593,14 +1593,14 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="onboarding_hero_tagline">Müzik seninle daha güzel</string>
     <string name="onboarding_identity_placeholder">Adınız (yerel kimlik)</string>
     <string name="onboarding_restore_identity">Geri Yükle</string>
-    <string name="onboarding_identity_saved_hint">Yerel olarak saklanır · Downloads/Music/ChordPlay/you</string>
+    <string name="onboarding_identity_saved_hint">Yerel olarak saklanır · Downloads/Music/YouPlay/you</string>
     <string name="onboarding_identity_restored">%1$s geri yüklendi (%2$d ayar)</string>
     <string name="onboarding_welcome_back_restore">Tekrar hoş geldiniz, %1$s · Geri yüklemek için dokunun</string>
     <string name="onboarding_github_tag">Yıldızla ve Katkıda Bulun</string>
     <string name="player_animation_speed">Oynatıcı animasyon hızı</string>
     <string name="player_animation_speed_subtitle">Oynatıcıdan sıraya ve şarkı sözlerine geçiş hızını ayarlayın</string>
     <string name="sync_identity_card">Kimlik Kartını Eşitle</string>
-    <string name="sync_identity_card_subtitle">Profil, ayarlar ve istatistikleri Downloads/Music/ChordPlay/you konumuna kaydedin</string>
+    <string name="sync_identity_card_subtitle">Profil, ayarlar ve istatistikleri Downloads/Music/YouPlay/you konumuna kaydedin</string>
     <string name="sync_identity_saved">Kimlik şuraya kaydedildi: %1$s</string>
     <string name="sync_identity_failed">Kimlik kaydedilemedi: %1$s</string>
     <string name="adaptive_dock_blur">Dock bulanıklık yoğunluğu</string>
@@ -1636,7 +1636,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="drive_frequency_daily">Günlük</string>
     <string name="drive_frequency_monthly">Aylık</string>
     <string name="drive_frequency_weekly">Haftalık</string>
-    <string name="drive_included_identity_header">ChordPlay Identity</string>
+    <string name="drive_included_identity_header">YouPlay Identity</string>
     <string name="drive_included_identity_subtitle">Unique ID %1$s and preferences are included in sync</string>
     <string name="drive_new_device">Yeni cihaz olarak yedekle</string>
     <string name="drive_new_device_footer">Bu telefonun dinlemeleri kendi cihazı olarak kalır. Diğer cihazlarınızın dinlemeleri Replay\'de bunlara eklenir.</string>
@@ -1716,7 +1716,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="replay_year_night_owl_detail">So much of your listening happened after 10 pm.</string>
     <string name="replay_year_open">Open your Replay %1$s</string>
     <string name="replay_year_opener_detail">Let’s look back at what you played.</string>
-    <string name="replay_year_opener_end">in ChordPlay</string>
+    <string name="replay_year_opener_end">in YouPlay</string>
     <string name="replay_year_opener_start">Your</string>
     <plurals name="replay_year_played_times">
         <item quantity="one">Played %1$s time</item>
@@ -1735,7 +1735,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="replay_year_top_songs">The rest of your top songs</string>
     <string name="replay_year_unmute">Unmute the story</string>
     <string name="restore_identity_pass">Restore from Pass Card (PNG / JSON)</string>
-    <string name="restore_identity_pass_subtitle">Pick a ChordPlay Pass image or identity file to restore settings &amp; stats</string>
+    <string name="restore_identity_pass_subtitle">Pick a YouPlay Pass image or identity file to restore settings &amp; stats</string>
     <string name="square_video_thumbnails">Kare video küçük resimleri</string>
     <string name="square_video_thumbnails_subtitle">Müzik videosu kapaklarını geniş ekran yerine kare olarak göster</string>
     <string name="your_preferences">Tercihleriniz</string>
@@ -1751,10 +1751,10 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="queue_playlist_verifying">Kaydedilen şarkılar ve sıraları kontrol ediliyor…</string>
     <string name="queue_playlist_account_changed">YouTube Music profili değişti. Devam etmek için önceki profile dönün.</string>
     <string name="queue_playlist_creation_unconfirmed">YouTube Music, listenin oluşturulduğunu doğrulamadı. Tekrar denemeden önce kitaplığınızı kontrol edin.</string>
-    <string name="queue_playlist_saved">YouTube Music’e kaydedildi. ChordPlay, bu cihazda listeyi çalarken kayıtlı Automix ayarlarını kullanacak.</string>
+    <string name="queue_playlist_saved">YouTube Music’e kaydedildi. YouPlay, bu cihazda listeyi çalarken kayıtlı Automix ayarlarını kullanacak.</string>
     <string name="queue_playlist_mismatch">YouTube Music listeyi oluşturdu ancak şarkılar veya sıraları kuyruktakilerden farklı.</string>
-    <string name="queue_playlist_verify_failed">YouTube Music listeyi oluşturdu. ChordPlay şarkıları henüz doğrulayamadı.</string>
-    <string name="queue_playlist_mix_failed">Liste YouTube Music’te. ChordPlay miks ayarlarını bu cihaza kaydedemedi.</string>
+    <string name="queue_playlist_verify_failed">YouTube Music listeyi oluşturdu. YouPlay şarkıları henüz doğrulayamadı.</string>
+    <string name="queue_playlist_mix_failed">Liste YouTube Music’te. YouPlay miks ayarlarını bu cihaza kaydedemedi.</string>
     <string name="queue_playlist_retry_verify">Tekrar doğrula</string>
     <string name="queue_history_title">Sıra geçmişini ekle</string>
     <string name="queue_history_count">Geçmişteki %2$d parçanın %1$d tanesi eklenecek</string>
@@ -1780,7 +1780,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="your_space_tab_space">Alan</string>
     <string name="your_space_tab_mixes">Miksler</string>
     <string name="your_space_tab_artists">Sanatçılar</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">Harmonik keşif</string>
     <string name="customize_your_space">Alanını Özelleştir</string>
     <string name="speed_dial_layout">Düzen</string>
@@ -1788,7 +1788,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="speed_dial_tile_border">Karo stili</string>
     <string name="speed_dial_mixes_dial">Miksler sayfası</string>
     <string name="speed_dial_artist_dial">Sanatçı sayfası</string>
-    <string name="speed_dial_chord_wave">Chord Wave karosu</string>
+    <string name="speed_dial_chord_wave">YouPlay Wave karosu</string>
     <string name="speed_dial_show_names">Karo adlarını göster</string>
     <string name="speed_dial_show_pins">Sabitleme rozetlerini göster</string>
     <string name="speed_dial_reset_hidden">Gizli karoları geri yükle</string>
@@ -1843,7 +1843,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="enable_logging_subtitle">Records app logs and device info only while enabled so you can attach them to bug reports</string>
     <string name="enable_logging_running">Logging active, including after app restarts. Turn off to share or save the log.</string>
     <string name="enable_logging_confirm_title">Tanılama günlüğü etkinleştirilsin mi?</string>
-    <string name="enable_logging_confirm_message">While enabled, ChordPlay records internal app events, playback diagnostics, crashes, and device details (%1$s, %2$s, app %3$s) to a local log file. Logging stays active across restarts until you turn it off, and nothing is sent automatically.</string>
+    <string name="enable_logging_confirm_message">While enabled, YouPlay records internal app events, playback diagnostics, crashes, and device details (%1$s, %2$s, app %3$s) to a local log file. Logging stays active across restarts until you turn it off, and nothing is sent automatically.</string>
     <string name="enable_logging_confirm_action">Enable logging</string>
     <string name="log_ready_title">Log recorded</string>
     <string name="log_ready_message">The log is %1$s. Share it, or save it to your phone\'s storage.</string>
@@ -1852,19 +1852,19 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="log_saved">Log saved</string>
     <string name="log_save_failed">Günlük kaydedilemedi</string>
     <string name="offline_lyrics_prompt_title">Şarkı sözleri çevrimdışı indirilsin mi?</string>
-    <string name="offline_lyrics_prompt_message">Kelime kelime ve satır satır senkronize şarkı sözlerini indirilen müziklerinizle birlikte Download/Music/ChordPlay/lyrics konumuna kaydederek internet olmadan da görüntüleyin.\n\nTamam\'ı seçtiğinizde bu ayarı etkinleştirir ve koşulları kabul edersiniz. Herhangi bir söz sağlayıcısı itiraz ederse impemailsyuses@gmail.com adresine yazın.</string>
+    <string name="offline_lyrics_prompt_message">Kelime kelime ve satır satır senkronize şarkı sözlerini indirilen müziklerinizle birlikte Download/Music/YouPlay/lyrics konumuna kaydederek internet olmadan da görüntüleyin.\n\nTamam\'ı seçtiğinizde bu ayarı etkinleştirir ve koşulları kabul edersiniz. Herhangi bir söz sağlayıcısı itiraz ederse impemailsyuses@gmail.com adresine yazın.</string>
     <string name="okay">Tamam</string>
     <string name="not_now">Şimdi değil</string>
     <string name="never">Asla</string>
     <string name="keep_screen_on">Ekranı açık tut</string>
-    <string name="keep_screen_on_subtitle">ChordPlay kullanırken ekranın kapanmasını önler</string>
+    <string name="keep_screen_on_subtitle">YouPlay kullanırken ekranın kapanmasını önler</string>
     <string name="keep_screen_on_1_min">1 dk</string>
     <string name="keep_screen_on_5_min">5 dk</string>
     <string name="keep_screen_on_15_min">15 dk</string>
     <string name="keep_screen_on_indefinitely">Süresiz</string>
     <string name="hide_ai_music">Yapay zekâ müziğini gizle</string>
     <string name="hide_ai_music_subtitle" formatted="false">Bilinen yapay zekâ sanatçılarının şarkılarını arama, Ana Sayfa, mix ve radyodan kaldırır. Bu filtre yüzde 100 etkili değildir.</string>
-    <string name="hide_ai_music_sources">Listeler: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. ChordPlay listeleri günde bir kez günceller.</string>
+    <string name="hide_ai_music_sources">Listeler: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. YouPlay listeleri günde bir kez günceller.</string>
     <string name="performance_profile">Performans profili</string>
     <string name="performance_profile_auto">Oto</string>
     <string name="performance_profile_balanced">Dengeli</string>
@@ -1885,7 +1885,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="miniplayer_animation_speed">Mini oynatıcı animasyon hızı</string>
     <string name="miniplayer_animation_speed_subtitle">Mini oynatıcının büyüme ve küçülme hızını ayarlayın</string>
     <string name="extra_section">Ekstra</string>
-    <string name="chordplay_repo_tile_title">ChordPlay</string>
+    <string name="chordplay_repo_tile_title">YouPlay</string>
     <string name="chordplay_repo_tile_subtitle">GitHub Deposu</string>
     <string name="dev_profile_tile_title">Geliştirici</string>
     <string name="discord_tos_confirm_title">Discord Terms of Service notice</string>
@@ -1893,7 +1893,7 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="spotify_tos_warning_title">Spotify Terms of Service notice</string>
     <string name="spotify_tos_warning">This feature uses your personal Spotify session cookie (sp_dc) because Spotify does not offer a public API for Canvas or private library access here. Your cookie stays encrypted on this device and is sent only to Spotify, but using unofficial session tokens may violate Spotify\'s Terms of Service.</string>
     <string name="spotify_tos_continue">Continue to sign in</string>
-    <string name="update_signature_mismatch_body">ChordPlay %1$s yeni bir imzalama anahtarı kullanıyor; bu nedenle Android tek seferlik temiz yeniden kurulum gerektiriyor.</string>
+    <string name="update_signature_mismatch_body">YouPlay %1$s yeni bir imzalama anahtarı kullanıyor; bu nedenle Android tek seferlik temiz yeniden kurulum gerektiriyor.</string>
     <string name="update_signature_mismatch_steps">Önce Ayarlar → Yedekle ve Geri Yükle bölümünden yedek alın, kaldırırken silinmemesi için APK\'yı İndirilenler\'e kaydedin, mevcut uygulamayı kaldırın ve kaydedilen APK\'yı yükleyin.</string>
     <string name="save_apk_to_downloads">APK\'yı İndirilenler\'e Kaydet</string>
     <string name="apk_saved_to_downloads">%1$s İndirilenler\'e kaydedildi</string>
@@ -1948,8 +1948,8 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="lyrics_share_image">Görsel</string>
     <string name="lyrics_share_saving">Kaydediliyor…</string>
     <string name="lyrics_share_gradient">Gradyan</string>
-    <string name="lyrics_share_show_logo">ChordPlay logosunu göster</string>
-    <string name="share_show_chordplay">ChordPlay’i göster</string>
+    <string name="lyrics_share_show_logo">YouPlay logosunu göster</string>
+    <string name="share_show_chordplay">YouPlay’i göster</string>
     <string name="share_format_story">Hikaye</string>
     <string name="share_format_card">Kart</string>
     <string name="share_copy_link">Bağlantıyı kopyala</string>

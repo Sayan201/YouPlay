@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ChordPlay"
+rootProject.name = "YouPlay"
 include(":shared")
 include(":sharedUi")
 include(":desktopApp")

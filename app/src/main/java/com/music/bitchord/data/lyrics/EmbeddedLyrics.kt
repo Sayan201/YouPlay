@@ -136,7 +136,7 @@ object EmbeddedLyrics {
             }
             val defaultLyrics = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "Music/ChordPlay/lyrics/${file.nameWithoutExtension}.lrc"
+                "Music/YouPlay/lyrics/${file.nameWithoutExtension}.lrc"
             )
             if (defaultLyrics.isFile && defaultLyrics.length() in 1..MAX_TAG_BYTES.toLong()) {
                 return@runCatching defaultLyrics.readText().takeIf { it.isNotBlank() }
@@ -158,8 +158,8 @@ object EmbeddedLyrics {
         )
 
         val searchDirs = buildList {
-            // 1. Download/Music/ChordPlay/lyrics
-            add(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Music/ChordPlay/lyrics"))
+            // 1. Download/Music/YouPlay/lyrics
+            add(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Music/YouPlay/lyrics"))
             // 2. Custom folder / lyrics
             val customUri = AppSettings.customDownloadLocationUri.value
             if (AppSettings.saveToCustomDownloadLocation.value && !customUri.isNullOrBlank()) {

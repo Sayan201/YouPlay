@@ -108,7 +108,6 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.ChordPlayPalette
 import com.music.bitchord.data.stats.ChordPlayIdentityStore
 import com.music.bitchord.ui.components.GitHubIconBadge
-import com.music.bitchord.ui.components.RedditIconBadge
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.MeshPalette
@@ -213,7 +212,7 @@ internal fun WelcomeStep(
         }
 
         Spacer(Modifier.height(16.dp))
-        OnbSectionLabel("COMMUNITY & OPEN SOURCE")
+        OnbSectionLabel("OPEN SOURCE")
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -228,23 +227,7 @@ internal fun WelcomeStep(
                 onClick = {
                     runCatching {
                         context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel/ChordPlay")),
-                        )
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            )
-            CommunityShowcaseCard(
-                iconRes = R.drawable.ic_reddit,
-                title = "Reddit",
-                tagline = stringResource(R.string.onboarding_reddit_tag),
-                accentPrimary = Color(0xFFFF4500),
-                accentSecondary = Color(0xFFFF7847),
-                isReddit = true,
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.reddit.com/r/ChordPlay/")),
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay")),
                         )
                     }
                 },
@@ -941,7 +924,7 @@ private fun NowPlayingStylePreview(
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        text = song?.artist ?: "ChordPlay WavePlay",
+                        text = song?.artist ?: "YouPlay",
                         color = Onb.Title.copy(alpha = 0.74f),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,

@@ -398,7 +398,7 @@ fun PlayerLivePreview(
                             color = textColor,
                         )
                         Text(
-                            text = activeArtist ?: "ChordPlay",
+                            text = activeArtist ?: "YouPlay",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = fontFamily, fontSize = 10.5.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

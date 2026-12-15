@@ -77,14 +77,14 @@ object LogRecorder {
 
     private fun newFile(folder: File): File {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return File(folder, "chordplay-log-$stamp.txt")
+        return File(folder, "youplay-log-$stamp.txt")
     }
 
     private fun begin(file: File, append: Boolean) {
         TrackLog.startSession(
             file,
             header = listOf(
-                "ChordPlay log",
+                "YouPlay log",
                 "build: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.FLAVOR}${BuildConfig.BUILD_TYPE})",
                 "device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                 "abi: ${Build.SUPPORTED_ABIS.joinToString()}",

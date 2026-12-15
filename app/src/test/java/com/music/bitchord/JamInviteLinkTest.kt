@@ -77,11 +77,11 @@ class JamInviteLinkTest {
     @Test
     fun `builds custom scheme URL`() {
         assertEquals(
-            "chordplay://party/ABC123?server=https%3A%2F%2Fmy-party.onrender.com",
+            "youplay://party/ABC123?server=https%3A%2F%2Fmy-party.onrender.com",
             JamInviteLink.schemeUrl("abc123", "https://my-party.onrender.com"),
         )
         assertEquals(
-            "chordplay://party/ABC123",
+            "youplay://party/ABC123",
             JamInviteLink.schemeUrl("abc123", null),
         )
     }

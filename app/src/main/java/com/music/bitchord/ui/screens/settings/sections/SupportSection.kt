@@ -49,7 +49,6 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.CommunitySupportDialog
 import com.music.bitchord.ui.components.GitHubIconBadge
 import com.music.bitchord.ui.components.GLASS_EDGE_WIDTH
-import com.music.bitchord.ui.components.RedditIconBadge
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.lightweightLiquidGlass
 import com.music.bitchord.ui.onboarding.OnboardingState
@@ -135,30 +134,23 @@ fun SupportSection(
             stringResource(R.string.community_hub),
             stringResource(R.string.community_hub_subtitle),
             stringResource(R.string.extra_section),
-            "message", "chordplay", "hub", "community",
-        )
-        val showReddit = matchesSearch(
-            searchQuery,
-            stringResource(R.string.reddit_community),
-            stringResource(R.string.reddit_community_subtitle),
-            "reddit", "r/chordplay", "community", "social",
+            "message", "youplay", "hub", "community",
         )
         val showGithub = matchesSearch(
             searchQuery,
             stringResource(R.string.github_repository),
             stringResource(R.string.chordplay_repo_tile_title),
             stringResource(R.string.chordplay_repo_tile_subtitle),
-            "github.com/code4nigel/ChordPlay",
-            "source", "github", "issues", "bugs", "repo", "repository", "chordplay",
+            "github.com/Sayan201/YouPlay",
+            "source", "github", "issues", "bugs", "repo", "repository", "youplay",
         )
         val showDevProfile = matchesSearch(
             searchQuery,
             stringResource(R.string.developer_profile),
             stringResource(R.string.dev_profile_tile_title),
-            "Shivanshu Yadav",
-            "github.com/code4nigel",
-            "shows dedication", "luck really", "exams",
-            "developer", "profile", "author", "shivanshu", "nigel", "code4nigel",
+            "Sayan201",
+            "github.com/Sayan201",
+            "developer", "profile", "author", "sayan201",
         )
         val showReplaySetup = matchesSearch(
             searchQuery,
@@ -168,40 +160,31 @@ fun SupportSection(
             "welcome", "setup", "onboarding", "pass", "wizard", "replay",
         )
 
-        val showHeroCard = searchQuery.isBlank() || showDevProfile || showReddit || showGithub
+        val showHeroCard = searchQuery.isBlank() || showDevProfile || showGithub
         val anyExtraMatch = showMessage || showReplaySetup
         val anySupportMatch = showHeroCard || anyExtraMatch
 
-        // Joined Hero Card: Shivanshu Yadav + Quote + 3 compact square tiles (Reddit, ChordPlay Repo, Dev Profile)
+        // Joined Hero Card: Sayan201 + 2 compact square tiles (YouPlay Repo, Dev Profile)
         if (showHeroCard) {
             DeveloperHeroCard(
                 version = version,
                 reducedMotion = reduceAnimation || disableInfiniteLoops,
                 useGlass = glassCard,
-                showRedditTile = searchQuery.isBlank() || showReddit,
                 showRepoTile = searchQuery.isBlank() || showGithub,
                 showDevTile = searchQuery.isBlank() || showDevProfile,
                 onClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel")))
-                    }
-                },
-                onQuoteTap = {
-                    Toast.makeText(context, "Shows dedication, but he needs luck really! 🚀", Toast.LENGTH_SHORT).show()
-                },
-                onRedditClick = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.reddit.com/r/ChordPlay/")))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201")))
                     }
                 },
                 onRepoClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel/ChordPlay")))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay")))
                     }
                 },
                 onDevProfileClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel")))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201")))
                     }
                 },
             )
@@ -289,12 +272,9 @@ private fun DeveloperHeroCard(
     version: String,
     reducedMotion: Boolean,
     useGlass: Boolean,
-    showRedditTile: Boolean,
     showRepoTile: Boolean,
     showDevTile: Boolean,
     onClick: () -> Unit,
-    onQuoteTap: () -> Unit,
-    onRedditClick: () -> Unit,
     onRepoClick: () -> Unit,
     onDevProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -356,7 +336,7 @@ private fun DeveloperHeroCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Shivanshu Yadav",
+                        text = "Sayan201",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -367,7 +347,7 @@ private fun DeveloperHeroCard(
                     Spacer(Modifier.height(3.dp))
 
                     Text(
-                        text = "Lead Architect & Developer • ChordPlay v$version",
+                        text = "Developer & Maintainer • YouPlay v$version",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -385,7 +365,7 @@ private fun DeveloperHeroCard(
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = "github.com/code4nigel",
+                            text = "github.com/Sayan201",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.SemiBold,
@@ -402,26 +382,7 @@ private fun DeveloperHeroCard(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                .clickable(onClick = onQuoteTap)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-        ) {
-            Text(
-                text = "💡 Legend has it Shivanshu spent his time building ChordPlay instead of prepping for exams... shows dedication, but he needs luck really!",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                lineHeight = 16.sp,
-            )
-        }
-
-        val visibleTiles = (if (showRedditTile) 1 else 0) +
-            (if (showRepoTile) 1 else 0) +
+        val visibleTiles = (if (showRepoTile) 1 else 0) +
             (if (showDevTile) 1 else 0)
         if (visibleTiles > 0) {
             Spacer(Modifier.height(10.dp))
@@ -429,23 +390,7 @@ private fun DeveloperHeroCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val tileModifier = if (visibleTiles == 3) {
-                    Modifier.weight(1f)
-                } else {
-                    Modifier.widthIn(max = 112.dp).weight(1f, fill = false)
-                }
-                if (showRedditTile) {
-                    CommunitySquareTile(
-                        title = "Reddit",
-                        handle = "r/ChordPlay",
-                        accent = Color(0xFFFF4500),
-                        useGlass = useGlass,
-                        onClick = onRedditClick,
-                        modifier = tileModifier,
-                    ) {
-                        RedditIconBadge(size = 32.dp)
-                    }
-                }
+                val tileModifier = Modifier.weight(1f)
                 if (showRepoTile) {
                     CommunitySquareTile(
                         title = stringResource(R.string.chordplay_repo_tile_title),
@@ -461,7 +406,7 @@ private fun DeveloperHeroCard(
                 if (showDevTile) {
                     CommunitySquareTile(
                         title = stringResource(R.string.dev_profile_tile_title),
-                        handle = "code4nigel",
+                        handle = "Sayan201",
                         accent = secondary,
                         useGlass = useGlass,
                         onClick = onDevProfileClick,

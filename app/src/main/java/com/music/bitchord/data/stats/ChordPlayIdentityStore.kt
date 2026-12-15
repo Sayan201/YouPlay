@@ -182,8 +182,8 @@ data class WaveIdentitySignature(
  */
 object ChordPlayIdentityStore {
 
-    const val RELATIVE_SUBDIR = "Music/ChordPlay/you"
-    const val DISPLAY_FOLDER = "Downloads/Music/ChordPlay/you"
+    const val RELATIVE_SUBDIR = "Music/YouPlay/you"
+    const val DISPLAY_FOLDER = "Downloads/Music/YouPlay/you"
     private const val IDENTITY_TAG = "chordplay_identity"
     private const val SCHEMA_VERSION = 1
     private const val MIME_JSON = "application/json"
@@ -383,8 +383,8 @@ object ChordPlayIdentityStore {
                 val bytes = readUriBytes(context, uri) ?: error("Couldn't open identity file")
                 val identity = if (ChordPlayPassPng.isPng(bytes)) {
                     val embeddedJson = ChordPlayPassPng.extractPayload(bytes)
-                        ?: error("No ChordPlay Pass data found in this image (compressed photos strip Pass metadata)")
-                    decodeIdentity(embeddedJson) ?: error("Unreadable ChordPlay Pass data in image")
+                        ?: error("No YouPlay Pass data found in this image (compressed photos strip Pass metadata)")
+                    decodeIdentity(embeddedJson) ?: error("Unreadable YouPlay Pass data in image")
                 } else {
                     decodeIdentity(bytes.decodeToString())
                 }

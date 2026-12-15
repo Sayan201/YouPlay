@@ -389,4 +389,4 @@ private const val PREVIEW_REST_MS = 1_200L
 private const val CLIP_SCRIM = 0.4f
 private val PREVIEW_BLUR = 10.dp
 private val PlainFill = Color.White.copy(alpha = 0.10f)
-private const val LYRICS_FILE_PREFIX = "chordplay-lyrics"
+private const val LYRICS_FILE_PREFIX = "youplay-lyrics"

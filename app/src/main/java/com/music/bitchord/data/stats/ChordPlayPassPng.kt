@@ -195,7 +195,7 @@ object ChordPlayPassPng {
             letterSpacing = 0.12f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
-        canvas.drawText("CHORDPLAY PASS", 90f, 93f, labelPaint)
+        canvas.drawText("YOUPLAY PASS", 90f, 93f, labelPaint)
 
         // Identity Code (CP-XXXX)
         val codePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -228,7 +228,7 @@ object ChordPlayPassPng {
             textSize = 20f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
-        canvas.drawText("Import this image in ChordPlay to restore settings & stats", 66f, h - 62f, footerPaint)
+        canvas.drawText("Import this image in YouPlay to restore settings & stats", 66f, h - 62f, footerPaint)
 
         // 11-bar spectrum fingerprint at bottom-right
         val barWidth = 14f

@@ -193,7 +193,7 @@
     <string name="switch_to_list_view">リスト表示に切り替え</string>
     <string name="your_replay">あなたのReplay</string>
     <string name="your_listening_experience">あなたの再生体験</string>
-    <string name="default_replay_holder">ChordPlayリスナー</string>
+    <string name="default_replay_holder">YouPlayリスナー</string>
     <string name="member_since">登録日</string>
     <string name="import_spotify">Spotify からインポート</string>
     <string name="import_spotify_subtitle">プレイリストのリンクから</string>
@@ -250,10 +250,10 @@
 
     <string name="explore_hint">ムードとジャンル</string>
     <string name="melody">Melody</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_subtitle">終わりのないパーソナルミックス</string>
     <string name="radio">ラジオ</string>
-    <string name="radio_featured">ChordPlay ラジオ</string>
+    <string name="radio_featured">YouPlay ラジオ</string>
     <string name="radio_featured_subtitle">あなたのために選ばれたエンドレスミュージック</string>
     <string name="radio_recent_seeds">最近再生したステーション</string>
     <string name="radio_start_hint">アーティスト、曲、またはアルバムを検索</string>
@@ -329,7 +329,7 @@
     <string name="your_space_tab_space">スペース</string>
     <string name="your_space_tab_mixes">ミックス</string>
     <string name="your_space_tab_artists">アーティスト</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">ハーモニックディスカバリー</string>
     <string name="customize_your_space">マイスペースをカスタマイズ</string>
     <string name="speed_dial_layout">レイアウト</string>
@@ -337,7 +337,7 @@
     <string name="speed_dial_tile_border">タイルスタイル</string>
     <string name="speed_dial_mixes_dial">ミックスページ</string>
     <string name="speed_dial_artist_dial">アーティストページ</string>
-    <string name="speed_dial_chord_wave">Chord Wave タイル</string>
+    <string name="speed_dial_chord_wave">YouPlay Wave タイル</string>
     <string name="speed_dial_show_names">タイル名を表示</string>
     <string name="speed_dial_show_pins">ピンバッジを表示</string>
     <string name="speed_dial_reset_hidden">非表示のタイルを復元</string>

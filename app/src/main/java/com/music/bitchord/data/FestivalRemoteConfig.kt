@@ -28,7 +28,7 @@ import okhttp3.Request
 object FestivalRemoteConfig {
 
     private const val CONFIG_URL =
-        "https://raw.githubusercontent.com/code4nigel/ChordPlay/main/app/version/festivals.json"
+        "https://raw.githubusercontent.com/Sayan201/YouPlay/main/app/version/festivals.json"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -52,8 +52,8 @@ object FestivalRemoteConfig {
             // Security check: only allow HTTPS URLs from trusted domains
             val sanitizedDecorationUrl = rawDecorationUrl?.takeIf { url ->
                 url.startsWith("https://", ignoreCase = true) &&
-                    (url.contains("githubusercontent.com/code4nigel/", ignoreCase = true) ||
-                        url.contains("github.com/code4nigel/", ignoreCase = true))
+                    (url.contains("githubusercontent.com/Sayan201/", ignoreCase = true) ||
+                        url.contains("github.com/Sayan201/", ignoreCase = true))
             }
 
             // Persist to local disk so next cold launch starts with correct state in 0ms

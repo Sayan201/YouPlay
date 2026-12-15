@@ -3862,7 +3862,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 onSongPicked?.invoke(song)
 
-                val source = QueueSource("Chord Wave", PlaybackSourceType.EXPLORE)
+                val source = QueueSource("YouPlay Wave", PlaybackSourceType.EXPLORE)
                 onPlayRadio?.invoke(song, source)
                     ?: playRadioHandler?.invoke(song, source)
                     ?: playRadioEvent.tryEmit(song to source)

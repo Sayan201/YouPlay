@@ -204,7 +204,7 @@ internal class ChordModelStorage(
 object ChordModelManager {
 
     private const val TAG = "ChordModelManager"
-    private const val BASE_URL = "https://raw.githubusercontent.com/code4nigel/ChordPlay/main/models/"
+    private const val BASE_URL = "https://raw.githubusercontent.com/Sayan201/YouPlay/main/models/"
     const val MODEL_FILE_NAME = "chord_recognition_int8.onnx"
     const val MODEL_BYTES = 4_939_585L
     const val EXPECTED_SHA256 = "ba6d4fee9e2867644465ca24957c9edf6865bd84f070e46b11964c46d9855f56"

@@ -122,7 +122,7 @@ private val PlayerWavePreviewPresets = listOf(
     ),
     PlayerWavePreviewPreset(
         title = "Midnight Reverie",
-        artist = "ChordPlay Radio",
+        artist = "YouPlay Radio",
         primary = Color(0xFF42D9F5),
         secondary = Color(0xFF7B61FF),
         highlight = Color(0xFF9DF0FF),

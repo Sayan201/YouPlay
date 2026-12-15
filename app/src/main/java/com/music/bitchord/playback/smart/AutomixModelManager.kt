@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object AutomixModelManager {
 
     private const val TAG = "AutomixModelManager"
-    private const val BASE_URL = "https://raw.githubusercontent.com/code4nigel/ChordPlay/main/models/"
+    private const val BASE_URL = "https://raw.githubusercontent.com/Sayan201/YouPlay/main/models/"
 
     private val requiredModels = listOf(
         BeatTracker.MODEL_ASSET,

@@ -148,16 +148,10 @@ fun AboutSection(
             stringResource(R.string.dont_repeat_songs_subtitle),
             "repeat", "suggestions", "history",
         )
-        val showReddit = matchesSearch(
-            searchQuery,
-            stringResource(R.string.reddit_community),
-            stringResource(R.string.reddit_community_subtitle),
-            "reddit", "community",
-        )
         val showGithub = matchesSearch(
             searchQuery,
             stringResource(R.string.github_repository),
-            "code4nigel/ChordPlay",
+            "Sayan201/YouPlay",
             "github", "source", "issues",
         )
         val showReleases = matchesSearch(
@@ -169,14 +163,14 @@ fun AboutSection(
         val showDevProfile = matchesSearch(
             searchQuery,
             stringResource(R.string.developer_profile),
-            "code4nigel",
-            "developer", "profile", "author", "nigel",
+            "Sayan201",
+            "developer", "profile", "author",
         )
         val showLicenses = matchesSearch(
             searchQuery,
             stringResource(R.string.open_source_licenses),
             stringResource(R.string.open_source_licenses_subtitle),
-            "licenses", "open source", "credits", "notices", "third-party", "gpl", "upstream", "bitchord", "attribution",
+            "licenses", "open source", "credits", "notices", "third-party", "gpl", "upstream", "attribution",
         )
         val showReplaySetup = matchesSearch(
             searchQuery,
@@ -186,9 +180,9 @@ fun AboutSection(
         )
 
         val anyAboutMatch = showUpdate || showReplay || showWorkOutGenres || showDontRepeatSongs ||
-            showReddit || showGithub || showReleases || showDevProfile || showLicenses || showReplaySetup
+            showGithub || showReleases || showDevProfile || showLicenses || showReplaySetup
 
-        // Hero Card: ChordPlay Branding & Version (shown when not searching, or when update matches)
+        // Hero Card: YouPlay Branding & Version (shown when not searching, or when update matches)
         if (searchQuery.isBlank() || showUpdate) {
             Box(
                 modifier = Modifier
@@ -216,7 +210,7 @@ fun AboutSection(
                     Spacer(Modifier.height(10.dp))
 
                     Text(
-                        text = "ChordPlay",
+                        text = "YouPlay",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -348,7 +342,7 @@ fun AboutSection(
             SettingsSearchEmpty(query = searchQuery)
         } else {
             val hasUserDataSection = showReplay || showWorkOutGenres || showDontRepeatSongs
-            val hasLinksSection = showReddit || showGithub || showReleases || showDevProfile || showLicenses || showReplaySetup
+            val hasLinksSection = showGithub || showReleases || showDevProfile || showLicenses || showReplaySetup
 
             if (hasUserDataSection || hasLinksSection) {
                 // Single Unified About Block
@@ -411,29 +405,14 @@ fun AboutSection(
                         }
 
                         var linkPreceding = false
-                        if (showReddit) {
-                            SettingsRow(
-                                icon = Icons.Rounded.OpenInNew,
-                                title = stringResource(R.string.reddit_community),
-                                subtitle = stringResource(R.string.reddit_community_subtitle),
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.reddit.com/r/ChordPlay/")))
-                                    }
-                                },
-                            )
-                            linkPreceding = true
-                        }
-
                         if (showGithub) {
-                            if (linkPreceding) RowDivider()
                             SettingsRow(
                                 icon = Icons.Rounded.OpenInNew,
                                 title = stringResource(R.string.github_repository),
-                                subtitle = "code4nigel/ChordPlay",
+                                subtitle = "Sayan201/YouPlay",
                                 onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel/ChordPlay")))
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay")))
                                     }
                                 },
                             )
@@ -448,7 +427,7 @@ fun AboutSection(
                                 subtitle = stringResource(R.string.latest_releases_subtitle),
                                 onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel/ChordPlay/releases")))
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201/YouPlay/releases")))
                                     }
                                 },
                             )
@@ -460,10 +439,10 @@ fun AboutSection(
                             SettingsRow(
                                 icon = Icons.Rounded.OpenInNew,
                                 title = stringResource(R.string.developer_profile),
-                                subtitle = "github.com/code4nigel",
+                                subtitle = "github.com/Sayan201",
                                 onClick = {
                                     runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/code4nigel")))
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Sayan201")))
                                     }
                                 },
                             )
@@ -504,16 +483,16 @@ fun AboutSection(
                             textDecoration = TextDecoration.Underline,
                         ),
                     )
-                    append("ChordPlay $version by Shivanshu (code4nigel)\n")
-                    withLink(LinkAnnotation.Url("https://github.com/code4nigel/ChordPlay", linkStyles)) {
+                    append("YouPlay $version by Sayan201\n")
+                    withLink(LinkAnnotation.Url("https://github.com/Sayan201/YouPlay", linkStyles)) {
                         append("GitHub")
                     }
                     append("   ")
-                    withLink(LinkAnnotation.Url("https://github.com/code4nigel", linkStyles)) {
+                    withLink(LinkAnnotation.Url("https://github.com/Sayan201", linkStyles)) {
                         append("Developer")
                     }
                     append("   ")
-                    withLink(LinkAnnotation.Url("https://github.com/code4nigel/ChordPlay/releases", linkStyles)) {
+                    withLink(LinkAnnotation.Url("https://github.com/Sayan201/YouPlay/releases", linkStyles)) {
                         append("Releases")
                     }
                 },

@@ -14,7 +14,7 @@ import android.content.Intent
 import com.music.bitchord.data.model.Song
 
 internal object ChordPlayShareLinks {
-    const val CHORDPLAY_RELEASES_URL = "https://github.com/code4nigel/ChordPlay/releases/latest"
+    const val CHORDPLAY_RELEASES_URL = "https://github.com/Sayan201/YouPlay/releases/latest"
 
     fun hasShareableTrackUrl(song: Song): Boolean =
         song.localUri == null && song.videoId.isNotBlank() &&
@@ -29,9 +29,9 @@ internal object ChordPlayShareLinks {
             song.title
         }
         return if (hasShareableTrackUrl(song)) {
-            "$header\n${songUrl(song)}\n\nListen on ChordPlay:\n$CHORDPLAY_RELEASES_URL"
+            "$header\n${songUrl(song)}\n\nListen on YouPlay:\n$CHORDPLAY_RELEASES_URL"
         } else {
-            "$header\n\nListen on ChordPlay:\n$CHORDPLAY_RELEASES_URL"
+            "$header\n\nListen on YouPlay:\n$CHORDPLAY_RELEASES_URL"
         }
     }
 

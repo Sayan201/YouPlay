@@ -76,7 +76,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.chordplay.music"
+        applicationId = "com.music.youplay"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -131,7 +131,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.dev.chordplay"
+            applicationId = "com.music.youplay"
             resValue("string", "app_name", "YouPlay")
         }
         create("prod") {
@@ -474,10 +474,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.dev.chordplay on $serial")
+            logger.lifecycle("verifyDevInstall: compiling com.music.youplay on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.dev.chordplay",
+                "-m", "verify", "-f", "com.music.youplay",
             ).inheritIO().start().waitFor()
         }
     }

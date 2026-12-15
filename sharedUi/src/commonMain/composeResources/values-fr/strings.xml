@@ -193,7 +193,7 @@
     <string name="switch_to_list_view">Passer à l\'affichage en liste</string>
     <string name="your_replay">Votre Replay</string>
     <string name="your_listening_experience">Votre expérience d\'écoute</string>
-    <string name="default_replay_holder">Auditeur ChordPlay</string>
+    <string name="default_replay_holder">Auditeur YouPlay</string>
     <string name="member_since">Membre depuis</string>
     <string name="import_spotify">Importer depuis Spotify</string>
     <string name="import_spotify_subtitle">Depuis un lien de playlist</string>
@@ -250,10 +250,10 @@
 
     <string name="explore_hint">Humeurs et genres</string>
     <string name="melody">Melody</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_subtitle">Mix personnel infini</string>
     <string name="radio">Radio</string>
-    <string name="radio_featured">ChordPlay Radio</string>
+    <string name="radio_featured">YouPlay Radio</string>
     <string name="radio_featured_subtitle">De la musique sans fin choisie pour vous</string>
     <string name="radio_recent_seeds">Récemment écouté</string>
     <string name="radio_start_hint">Rechercher un artiste, titre ou album</string>
@@ -329,7 +329,7 @@
     <string name="your_space_tab_space">Espace</string>
     <string name="your_space_tab_mixes">Mix</string>
     <string name="your_space_tab_artists">Artistes</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">Découverte harmonique</string>
     <string name="customize_your_space">Personnaliser Votre Espace</string>
     <string name="speed_dial_layout">Disposition</string>
@@ -337,7 +337,7 @@
     <string name="speed_dial_tile_border">Style de tuile</string>
     <string name="speed_dial_mixes_dial">Page des mix</string>
     <string name="speed_dial_artist_dial">Page des artistes</string>
-    <string name="speed_dial_chord_wave">Tuile Chord Wave</string>
+    <string name="speed_dial_chord_wave">Tuile YouPlay Wave</string>
     <string name="speed_dial_show_names">Afficher les noms</string>
     <string name="speed_dial_show_pins">Afficher les épingles</string>
     <string name="speed_dial_reset_hidden">Restaurer les tuiles masquées</string>

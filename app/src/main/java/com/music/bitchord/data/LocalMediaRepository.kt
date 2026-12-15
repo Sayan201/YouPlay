@@ -157,7 +157,7 @@ object LocalMediaRepository {
                     }
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning Music/ChordPlay directory: ${it.message}") }
+        }.onFailure { Log.w(TAG, "Failed scanning Music/YouPlay directory: ${it.message}") }
 
         val filled = appDownloads.map { song ->
             val uri = song.localUri ?: return@map song

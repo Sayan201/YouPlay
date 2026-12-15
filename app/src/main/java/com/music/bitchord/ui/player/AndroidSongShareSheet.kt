@@ -482,7 +482,7 @@ private enum class SongShareBackground(@param:StringRes val label: Int, val sour
 }
 
 private const val SONG_FILE_NAME = "song.png"
-private const val SONG_FILE_PREFIX = "chordplay-song"
+private const val SONG_FILE_PREFIX = "youplay-song"
 private const val DRAWER_SCREEN_SHARE = 0.92f
 private const val PREVIEW_SCREEN_SHARE = 0.44f
 private const val CLIP_SCRIM = 0.4f

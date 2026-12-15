@@ -63,7 +63,6 @@ import com.music.bitchord.ui.AppUiHost
 import com.music.bitchord.ui.components.AudioPopupCard
 import com.music.bitchord.ui.components.GitHubIconBadge
 import com.music.bitchord.ui.components.LocalAppHazeState
-import com.music.bitchord.ui.components.RedditIconBadge
 import com.music.bitchord.ui.onboarding.ChordPlayIdentityCard
 import com.music.bitchord.ui.player.AudioOutputDevice
 import com.music.bitchord.ui.player.CanvasVideoSpec
@@ -398,7 +397,6 @@ private fun WelcomeIdentityCardPreview() {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 GitHubIconBadge(size = 44.dp)
-                RedditIconBadge(size = 44.dp)
             }
         }
     }

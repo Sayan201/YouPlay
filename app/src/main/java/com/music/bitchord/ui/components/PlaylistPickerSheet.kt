@@ -1186,7 +1186,7 @@ private fun PlaylistRow(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     ) {
                         Text(
-                            text = "ChordPlay",
+                            text = "YouPlay",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,

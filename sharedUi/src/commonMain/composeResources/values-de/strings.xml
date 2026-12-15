@@ -193,7 +193,7 @@
     <string name="switch_to_list_view">Zur Listenansicht wechseln</string>
     <string name="your_replay">Dein Replay</string>
     <string name="your_listening_experience">Dein Hörerlebnis</string>
-    <string name="default_replay_holder">ChordPlay-Hörer</string>
+    <string name="default_replay_holder">YouPlay-Hörer</string>
     <string name="member_since">Mitglied seit</string>
     <string name="import_spotify">Aus Spotify importieren</string>
     <string name="import_spotify_subtitle">Über einen Playlist-Link</string>
@@ -250,10 +250,10 @@
 
     <string name="explore_hint">Stimmungen und Genres</string>
     <string name="melody">Melody</string>
-    <string name="melody_full_name">ChordPlay Melody</string>
+    <string name="melody_full_name">YouPlay Melody</string>
     <string name="melody_subtitle">Endloser persönlicher Mix</string>
     <string name="radio">Radio</string>
-    <string name="radio_featured">ChordPlay Radio</string>
+    <string name="radio_featured">YouPlay Radio</string>
     <string name="radio_featured_subtitle">Endlose Musik, ausgewählt für dich</string>
     <string name="radio_recent_seeds">Kürzlich wiedergegeben</string>
     <string name="radio_start_hint">Suche nach Künstler, Titel oder Album</string>
@@ -329,7 +329,7 @@
     <string name="your_space_tab_space">Bereich</string>
     <string name="your_space_tab_mixes">Mixes</string>
     <string name="your_space_tab_artists">Künstler</string>
-    <string name="chord_wave">Chord Wave</string>
+    <string name="chord_wave">YouPlay Wave</string>
     <string name="chord_wave_subtitle">Harmonische Entdeckung</string>
     <string name="customize_your_space">Deinen Bereich anpassen</string>
     <string name="speed_dial_layout">Layout</string>

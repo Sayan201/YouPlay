@@ -221,7 +221,7 @@ private fun CommunityHeader(
     ) {
         Image(
             painter = painterResource(R.drawable.ic_chordplay_squircle),
-            contentDescription = "ChordPlay",
+            contentDescription = "YouPlay",
             modifier = Modifier
                 .size(if (compact) 56.dp else 64.dp)
                 .clip(iconShape)
@@ -235,7 +235,7 @@ private fun CommunityHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "ChordPlay",
+                text = "YouPlay",
                 color = Onb.Title,
                 fontSize = if (compact) 22.sp else 26.sp,
                 fontWeight = FontWeight.Bold,
@@ -286,25 +286,19 @@ private fun CommunityContentSections(
             OnbSectionLabel("DEVELOPER")
             CommunityLinkCard(
                 iconPainter = painterResource(R.drawable.ic_github),
-                title = "Shivanshu Yadav",
+                title = "Sayan201",
                 subtitle = stringResource(R.string.developer_role_subtitle),
-                onClick = { openExternalUrl(context, "https://github.com/code4nigel") },
+                onClick = { openExternalUrl(context, "https://github.com/Sayan201") },
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OnbSectionLabel("COMMUNITY")
             CommunityLinkCard(
-                iconPainter = painterResource(R.drawable.ic_reddit),
-                title = stringResource(R.string.reddit_community),
-                subtitle = stringResource(R.string.reddit_community_desc),
-                onClick = { openExternalUrl(context, "https://www.reddit.com/r/ChordPlay/") },
-            )
-            CommunityLinkCard(
                 iconPainter = painterResource(R.drawable.ic_github),
                 title = stringResource(R.string.github_repository),
                 subtitle = stringResource(R.string.github_repository_desc),
-                onClick = { openExternalUrl(context, "https://github.com/code4nigel/ChordPlay") },
+                onClick = { openExternalUrl(context, "https://github.com/Sayan201/YouPlay") },
             )
         }
     }

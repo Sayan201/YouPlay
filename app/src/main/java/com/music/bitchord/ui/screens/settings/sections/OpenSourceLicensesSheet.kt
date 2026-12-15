@@ -82,10 +82,17 @@ private val OpenSourceLicenseGroups: List<LicenseCreditGroup> = listOf(
         title = "Application & Upstream",
         entries = listOf(
             LicenseCreditEntry(
+                name = "YouPlay",
+                license = "GPL-3.0-or-later",
+                copyrightOrAuthor = "Copyright (C) 2026 Sayan201",
+                description = "YouPlay Android YouTube Music client, UI redesign, and music discovery.",
+                url = "https://github.com/Sayan201/YouPlay",
+            ),
+            LicenseCreditEntry(
                 name = "ChordPlay",
                 license = "GPL-3.0-or-later",
                 copyrightOrAuthor = "Copyright (C) 2026 Shivanshu (code4nigel)",
-                description = "ChordPlay Android music player, UI refresh, Automix Studio, Replay, Melody & Radio.",
+                description = "Upstream ChordPlay Android music player.",
                 url = "https://github.com/code4nigel/ChordPlay",
             ),
             LicenseCreditEntry(
@@ -353,7 +360,7 @@ private val OpenSourceLicenseGroups: List<LicenseCreditGroup> = listOf(
             LicenseCreditEntry(
                 name = "GNU General Public License v3.0",
                 license = "GPL-3.0",
-                description = "ChordPlay is free software distributed under the GNU GPL v3.0 or later, without warranty. Full license texts are available in the project repository.",
+                description = "YouPlay is free software distributed under the GNU GPL v3.0 or later, without warranty. Full license texts are available in the project repository.",
                 url = "https://www.gnu.org/licenses/gpl-3.0.html",
             ),
             LicenseCreditEntry(

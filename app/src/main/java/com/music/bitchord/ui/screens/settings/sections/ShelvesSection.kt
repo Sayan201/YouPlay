@@ -294,7 +294,7 @@ fun ShelvesSection(
         searchQuery,
         stringResource(R.string.your_space),
         stringResource(R.string.customize_your_space),
-        "your space", "speed dial", "mixes", "chord wave", "tile", "grid",
+        "your space", "speed dial", "mixes", "youplay wave", "wave", "tile", "grid",
     )
     var showYourSpaceSheet by remember { mutableStateOf(false) }
 
@@ -439,7 +439,7 @@ fun ShelvesSection(
                         append(sdSource.label)
                         if (sdMixes) append(" • Mixes")
                         if (sdArtists) append(" • Artists")
-                        if (sdChordWave) append(" • Chord Wave")
+                        if (sdChordWave) append(" • YouPlay Wave")
                         if (!sdLabels) append(" • Names hidden")
                         if (!sdPins) append(" • Pins hidden")
                     }

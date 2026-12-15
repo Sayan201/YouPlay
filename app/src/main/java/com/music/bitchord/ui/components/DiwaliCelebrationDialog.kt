@@ -144,7 +144,7 @@ fun DiwaliCelebrationDialog(
                 Text(
                     text = buildAnnotatedString {
                         withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
-                            append("ChordPlay ")
+                            append("YouPlay ")
                         }
                         append("wishes\nyou a Happy\nDiwali")
                     },
