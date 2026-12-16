@@ -72,6 +72,22 @@ object QueueBuilder {
     }
 
     /**
+     * Exact YouTube Music watch-queue ordering: keeps [candidates] in their
+     * returned order without stripping video cuts or enforcing per-artist caps,
+     * skipping only recordings already present in [existing] or earlier in [candidates].
+     */
+    fun extendExactOrder(existing: List<Song>, candidates: List<Song>): List<Song> {
+        val taken = existing.toMutableList()
+        val out = mutableListOf<Song>()
+        for (candidate in candidates) {
+            if (taken.any { isSameRecording(it, candidate) }) continue
+            taken += candidate
+            out += candidate
+        }
+        return out
+    }
+
+    /**
      * Whether two entries are the same recording. Ids differ between the audio
      * and video cuts of a track, which is exactly the case id equality misses.
      */

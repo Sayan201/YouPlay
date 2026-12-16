@@ -840,6 +840,7 @@ class PlaybackService : MediaLibraryService() {
     private var preferredPrefetchRequest: Pair<Boolean, List<String>>? = null
     private var autoplaySeed: String? = null
     private var autoplayContinuation: String? = null
+    private var autoplayBuffer: List<Song> = emptyList()
 
     /** Index in the live queue represented by entry zero of the persisted window. */
     private var persistedQueueStart = 0
@@ -1087,6 +1088,7 @@ class PlaybackService : MediaLibraryService() {
                 (mediaItem != null && !mediaItem.fromAutoplay)
             ) {
                 autoplayContinuation = null
+                autoplayBuffer = emptyList()
             }
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
@@ -2617,12 +2619,14 @@ class PlaybackService : MediaLibraryService() {
         }
         if (enabled) {
             autoplayContinuation = null
+            autoplayBuffer = emptyList()
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
             loadAutoplayForCurrentTrack()
         } else {
             autoplayContinuation = null
+            autoplayBuffer = emptyList()
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
@@ -2688,26 +2692,46 @@ class PlaybackService : MediaLibraryService() {
                     queueSongs
                 }
                 val useYtmAlgo = AppSettings.ytmAlgorithmEnabled.value
-                val result = loadAutoplayTracksPage(
-                    existing = existing,
-                    seedSong = current,
-                    limit = remaining,
-                    continuation = if (useYtmAlgo) autoplayContinuation else null,
-                    useYtmAlgorithm = useYtmAlgo,
-                )
-                val batch = result.getOrElse {
-                    TrackLog.w(
-                        "BitChord",
-                        "notification autoplay failed: ${it.message}",
-                        about = current.videoId,
+                val bufferedHead = if (useYtmAlgo && autoplayBuffer.isNotEmpty()) {
+                    val (head, tail) = splitAutoplayBatch(
+                        existing = existing,
+                        candidates = autoplayBuffer,
+                        limit = remaining,
+                        useYtmAlgorithm = true,
                     )
-                    AutoplayBatch(emptyList())
+                    autoplayBuffer = tail
+                    head
+                } else {
+                    if (!useYtmAlgo) autoplayBuffer = emptyList()
+                    emptyList()
                 }
-                val resolved = batch.tracks
-                if (useYtmAlgo && batch.continuation != null) {
-                    autoplayContinuation = batch.continuation
-                } else if (!useYtmAlgo) {
-                    autoplayContinuation = null
+                val drainedFromBuffer = bufferedHead.isNotEmpty()
+                val resolved: List<Song> = if (drainedFromBuffer) {
+                    bufferedHead
+                } else {
+                    val result = loadAutoplayTracksPage(
+                        existing = existing,
+                        seedSong = current,
+                        limit = remaining,
+                        continuation = if (useYtmAlgo) autoplayContinuation else null,
+                        useYtmAlgorithm = useYtmAlgo,
+                    )
+                    val batch = result.getOrElse {
+                        TrackLog.w(
+                            "BitChord",
+                            "notification autoplay failed: ${it.message}",
+                            about = current.videoId,
+                        )
+                        null
+                    }
+                    if (!useYtmAlgo) {
+                        autoplayContinuation = null
+                        autoplayBuffer = emptyList()
+                    } else if (batch != null) {
+                        autoplayContinuation = batch.continuation
+                        autoplayBuffer = batch.bufferedRemainder
+                    }
+                    batch?.tracks.orEmpty()
                 }
                 val latestPlayer = player ?: return@launch
                 val latestParty = ListenTogether.state.value
@@ -2736,11 +2760,15 @@ class PlaybackService : MediaLibraryService() {
                             autoplaySeed = null
                             return@launch
                         }
+                        if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
+                        return@launch
                     } else {
                         latestPlayer.addMediaItems(resolved.map { it.toMediaItem() })
+                        if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
+                        remaining -= resolved.size
+                        if (drainedFromBuffer && remaining > 0) continue
+                        return@launch
                     }
-                    if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
-                    return@launch
                 }
 
                 // Empty and failed responses used to leave [autoplaySeed]
@@ -2986,6 +3014,10 @@ class PlaybackService : MediaLibraryService() {
         // AutoPlay's refill on the same track-change path as the ordinary
         // player transition: otherwise the initial suggestions are consumed
         // one by one and a long background session eventually runs dry.
+        if (incoming.currentMediaItem?.fromAutoplay != true) {
+            autoplayContinuation = null
+            autoplayBuffer = emptyList()
+        }
         autoplayLoadJob?.cancel()
         autoplayLoadJob = null
         autoplaySeed = null
@@ -5588,6 +5620,7 @@ class PlaybackService : MediaLibraryService() {
         autoplayLoadJob = null
         autoplaySeed = null
         autoplayContinuation = null
+        autoplayBuffer = emptyList()
         repeatAllStash = emptyList()
         repeatAllStashSeed = null
         sessionSongHistory.clear()

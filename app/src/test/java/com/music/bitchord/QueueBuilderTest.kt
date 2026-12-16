@@ -159,4 +159,23 @@ class QueueBuilderTest {
         val extra = QueueBuilder.extend(listOf(seed), candidates, limit = 10)
         assertEquals(listOf("v1", "v2"), extra.map { it.videoId })
     }
+
+    @Test
+    fun `exact ytm order keeps videos and same artist tracks without capping`() {
+        val seed = song("seed", "Seed Song", "Artist A")
+        val candidates = listOf(
+            seed,
+            video("vid1", "Track Video", "Artist A"),
+            song("a1", "One", "Artist A"),
+            song("a2", "Two", "Artist A"),
+            song("a3", "Three", "Artist A"),
+            song("a4", "Four", "Artist A"),
+            song("a5", "Five", "Artist A"),
+        )
+        val exact = QueueBuilder.extendExactOrder(listOf(seed), candidates)
+        assertEquals(
+            listOf("vid1", "a1", "a2", "a3", "a4", "a5"),
+            exact.map { it.videoId },
+        )
+    }
 }

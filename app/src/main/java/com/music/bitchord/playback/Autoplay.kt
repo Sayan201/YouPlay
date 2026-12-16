@@ -10,6 +10,7 @@ import com.music.bitchord.data.model.isEpisode
 import com.music.bitchord.data.model.isSpokenWord
 import com.music.bitchord.data.podcasts.EpisodeAutoplay
 import com.music.bitchord.data.podcasts.KnownEpisodes
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
@@ -95,28 +96,59 @@ suspend fun youtubeSeedFor(song: Song): String? {
         ?.videoId
 }
 
-/** One resolved AutoPlay page plus an optional YouTube Music continuation token. */
+/** One resolved AutoPlay page plus an optional YouTube Music continuation token and buffered tail. */
 data class AutoplayBatch(
     val tracks: List<Song>,
     val continuation: String? = null,
+    val bufferedRemainder: List<Song> = emptyList(),
 )
 
 /**
- * Loads, de-duplicates and resolves one AutoPlay batch. The playback service is
- * the only caller for the AutoPlay toggle; the player UI's explicit radio start
- * uses this same helper for its initial station batch.
+ * Selects up to [limit] AutoPlay tracks from [candidates], plus any unqueued tail
+ * when [useYtmAlgorithm] is true so long YouTube Music watch pages drain in exact
+ * YTM order before requesting the next continuation page.
+ */
+fun splitAutoplayBatch(
+    existing: List<Song>,
+    candidates: List<Song>,
+    limit: Int,
+    useYtmAlgorithm: Boolean,
+): Pair<List<Song>, List<Song>> {
+    val safeLimit = limit.coerceAtLeast(0)
+    if (!useYtmAlgorithm) {
+        return if (safeLimit == 0) {
+            emptyList<Song>() to emptyList()
+        } else {
+            QueueBuilder.extend(existing, candidates, safeLimit) to emptyList()
+        }
+    }
+    val ordered = QueueBuilder.extendExactOrder(existing, candidates)
+    val head = ordered.take(safeLimit)
+    val remainder = if (ordered.size > safeLimit) ordered.drop(safeLimit) else emptyList()
+    return head to remainder
+}
+
+/**
+ * Loads, de-duplicates and resolves one AutoPlay batch. Explicit radio / station
+ * entry points and the playback service's AutoPlay refill both share this helper.
  */
 suspend fun loadAutoplayTracks(
     existing: List<Song>,
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
+    useYtmAlgorithm: Boolean = AppSettings.ytmAlgorithmEnabled.value,
 ): Result<List<Song>> =
-    loadAutoplayTracksPage(existing, seedSong, limit).map { it.tracks }
+    loadAutoplayTracksPage(
+        existing = existing,
+        seedSong = seedSong,
+        limit = limit,
+        useYtmAlgorithm = useYtmAlgorithm,
+    ).map { it.tracks }
 
 /**
  * Loads an AutoPlay batch, optionally continuing an active YouTube Music watch-next
  * radio [continuation] when [useYtmAlgorithm] is true so recommendations progress
- * smoothly like the official YouTube Music queue.
+ * identically to the official YouTube Music queue.
  */
 suspend fun loadAutoplayTracksPage(
     existing: List<Song>,
@@ -166,22 +198,26 @@ suspend fun loadAutoplayTracksPage(
     }
 
     val related = page.songs.filterNot { it.isSpokenWord || KnownEpisodes.contains(it.videoId) }
-    val extra = QueueBuilder.extend(existing, related, limit)
-    if (extra.isEmpty()) {
-        return Result.success(AutoplayBatch(emptyList(), continuation = page.continuation))
+    val (head, remainder) = splitAutoplayBatch(
+        existing = existing,
+        candidates = related,
+        limit = limit,
+        useYtmAlgorithm = useYtmAlgorithm,
+    )
+    val asQueueItem: (Song) -> Song = { song ->
+        song.copy(
+            radioName = seedSong.radioName,
+            playbackSource = seedSong.playbackSource,
+            playbackSourceType = seedSong.playbackSourceType,
+            playbackSourceId = seedSong.playbackSourceId,
+        ).asQueueEntry(QueueTier.AUTOPLAY)
     }
 
     return Result.success(
         AutoplayBatch(
-            tracks = extra.map {
-                it.copy(
-                    radioName = seedSong.radioName,
-                    playbackSource = seedSong.playbackSource,
-                    playbackSourceType = seedSong.playbackSourceType,
-                    playbackSourceId = seedSong.playbackSourceId,
-                ).asQueueEntry(QueueTier.AUTOPLAY)
-            },
+            tracks = head.map(asQueueItem),
             continuation = page.continuation,
+            bufferedRemainder = remainder.map(asQueueItem),
         ),
     )
 }
