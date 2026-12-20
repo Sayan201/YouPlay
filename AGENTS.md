@@ -63,3 +63,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
   - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`).
   - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> signed `:app:assembleProdRelease` + GitHub Release.
   - `*.disabled` workflows are inactive.
+
+## Maintenance Rule (Required)
+
+- **Always keep `AGENTS.md` up to date**: Any modification to this repo — including dev/beta/prod release bumps, module/file/dependency changes, design rule updates, playback/settings changes, or CI/workflow edits — MUST update this file in the same commit with the latest verified info. Keep it compact and token-efficient.
