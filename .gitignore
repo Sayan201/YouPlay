@@ -44,7 +44,6 @@ brain/
 .debug/
 
 # AI agent configuration
-AGENTS.md
 /output/
 /graphify-out/
 .graphifyignore

@@ -1,0 +1,65 @@
+# AGENTS.md — YouPlay
+
+YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Listen Together server). Downstream fork of **ChordPlay** (`code4nigel/ChordPlay`) ← **BitChord** (`kushagrasinghx/BitChord`).
+
+- **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
+- **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "2.3.6"`, `versionCode = 178` (`app/build.gradle.kts`)
+- **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "ChordPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
+- **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.11.1` · AGP `8.10.1` + overridden R8 `8.13.23` · Kotlin `2.3.20` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
+- **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.0`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.0.4`, Haze `1.3.1`, InnerTubeX `v0.13.2`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.28.0`, SMBJ `0.15.0`, Cast `22.2.0`.
+
+## Module Map (`settings.gradle.kts`)
+
+| Path | Responsibility & key entry points |
+| --- | --- |
+| `:app` (`app/`) | Android client (auto-skipped if no `ANDROID_HOME`/`ANDROID_SDK_ROOT`/`sdk.dir`). `BitChordApplication.kt`, `MainActivity.kt`, `ui/MainViewModel.kt`, `ui/AndroidAppUiHost.kt`, `ui/MainOverlaysHost.kt`, `playback/PlaybackService.kt`, `playback/audio/` (`PrecisionAudioSink`, `DspChain`, `LosslessOutput`, `usb/`, `bluetooth/`), `playback/smart/` (`TrackAnalyzer`, `AutomixModelManager`), `playback/Autoplay.kt`, `playback/CrossfadeController.kt`, `playback/SponsorBlockPlaybackController.kt`, `data/settings/AppSettings.kt`, `data/innertube/` (`AndroidStreamHooks`, `PlaybackTracker`, `potoken/PoTokenWebView.kt`), `ui/screens/settings/` (`SettingsSection.kt`, `sections/`, `previews/`), `download/`, `auth/`, `widget/`. Also vendors `androidx/media3/decoder/ffmpeg/*` and patched `org/schabi/newpipe/extractor/utils/Utils.java`. |
+| `app/src/main/cpp/` | CMake `3.22.1` (C++17, 16KB page alignment): `bitchord_analysis`, `bitchord_dsd`, `bitchord_dst`, `bitchord_mp3`. Prebuilt `app/src/main/jniLibs/{arm64-v8a,armeabi-v7a,x86_64}/libffmpegJNI.so`. |
+| `:shared` (`shared/`) | KMP (`androidTarget`, `jvm`, `jvmSharedMain`, stub `iosMain`). Zero Android/Compose deps in `commonMain`. `data/innertube/` (`Innertube`, `InnertubeParser`, `InnerTubeXResolver`, `StreamResolver`, `PlayerClient`, `potoken/`), `data/lyrics/` (29 providers + `LyricsTranslation`, `TtmlLyrics`), `data/sponsorblock/SponsorBlockRepository.kt`, `data/spotify/`, `data/canvas/`, `data/sources/`, `data/aimusic/`, `data/mixes/`, `data/melody/`, `data/webdav/`, `data/YtMusicRepository.kt`, `data/LocaleTags.kt`, `playback/smart/` (`TransitionPlanner`, `TransitionPolicy`). |
+| `:sharedUi` (`sharedUi/`) | KMP Compose UI shared by Android & Desktop: `ui/player/` (`NowPlayingScreen`, `NowPlayingBackdrop`, `NowPlayingLandscape`, `PlayerControls`, `PlayerLyrics`, `PlayerQueue`, `MeshGradient`, `LivePalette`), `ui/screens/` (`Home`, `Explore`, `Library`, `LiveStations`, `Radio`, `Search`), `ui/theme/`, `ui/components/`, `ui/replay/`. 18 locales in `commonMain/composeResources/values*` (`com.music.bitchord.sharedui.resources`). |
+| `:desktopApp` (`desktopApp/`) | Compose JVM desktop app (`Main.kt`, `DesktopApp.kt`, `DesktopAudioEngine.kt`, `DesktopPoTokenWebView.kt`, `DesktopMpris.kt`, `DesktopWindowsMedia.kt`, `DesktopDiscordRpc.kt`, `DesktopListenTogether.kt`). Uses JavaFX `21.0.10`, JavaCPP FFmpeg `7.1.1`, Ktor `3.0.3`, serialization `1.7.3`, GraalJS `24.1.2`, `sqlite-jdbc`. |
+| `backend/` | Standalone Go `1.27` WebSocket Listen Together server (`gorilla/websocket v1.5.3`, no DB; time-anchor sync). |
+| `native/` & `models/` | C/C++ DSP/analyzer, FFmpeg JNI (`librempeg`), vendored `lame`. Int8 ONNX models (`beat_this`, `chord_recognition`, `vocals_umxhq`) bundled into `:desktopApp` only, not `:app`. |
+| `tools/` & `version/` | `tools/sync_translations.py` (`--check`, `--export-missing`, `--import-translations`); build history JSONs in `version/`. |
+| `.agents/` & `docs/` | `.agents/rules/chordplay-design-system.md` (summarized below), `docs/CHORDPLAY_DESIGN_SYSTEM.md`, `docs/LOCALIZATION.md`, `docs/LYRICS_TRANSLATION.md`, `docs/adr/`. |
+
+## Architecture & Design Rules
+
+- **Navigation**: State-driven in `MainActivity.kt` (no `NavHost`). Tab constants `TAB_HOME=0`, `TAB_RADIO=1`, `TAB_LIBRARY=2`, `TAB_SEARCH=3`, `TAB_PODCASTS=4`; detail stack in `MainViewModel.detailStack` (`StateFlow`).
+- **Persistence**: No Room/SQLite in `:app`. Uses `SharedPreferences` (`bitchord_settings`), `EncryptedPrefs` (`bitchord_auth`), and singleton stores (`AuthStore`, `DownloadStore`, `LocalPlaylistStore`, `MelodyStore`, etc.) initialized in `BitChordApplication.onCreate()`.
+- **Playback**: Media3 `PlaybackService` (`MediaLibraryService`) + `QueueCoordinator`, `Autoplay`, `CrossfadeController`, `SponsorBlockPlaybackController`, DSP processors, `PrecisionAudioSink`, `LosslessOutput`, `FfmpegAudioRenderer` fallback. Extraction: `InnerTubeXResolver` + `StreamResolver` + `NewPipeExtractor` fallback + `PoTokenWebView`.
+- **Design system (`.agents/rules/chordplay-design-system.md` + `docs/CHORDPLAY_DESIGN_SYSTEM.md`)**:
+  - Multi-layer frosted glass with `Haze` blur + `1dp` `Color.White.copy(alpha = 0.08f)` border (no flat opaque panels).
+  - Dynamic artwork palette tinting with WCAG AA contrast; `#0D0E12` base / `#000000` OLED.
+  - Spring physics animations (`Spring.DampingRatioMediumBouncy`, `Spring.StiffnessLow`), never linear.
+  - Fonts: **Poppins** (display/headings), **Parkinsans** (body/metadata).
+  - Modular settings: add sub-screens under `ui/screens/settings/sections/` (`SettingsSection` enum) with a live pinned preview at top for visual settings (`ui/screens/settings/previews/`).
+- **Audio PR rule (`CONTRIBUTING.md`)**: Never claim app telemetry proves physical hardware behavior; separate source metadata, decoder format, DSP, AudioTrack, HAL, advertised capability, and physical endpoint.
+
+## Critical Gotchas
+
+- **Release signing fails hard**: Missing `keystore.properties` or env vars (`ANDROID_KEYSTORE_PATH`/`KEYSTORE_FILE`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) throws `GradleException` for `*Release` tasks. `benchmark` is `initWith(release)` (debug-signed, `.benchmark` suffix).
+- **Do NOT drop R8 `8.13.23` override**: Prevents `NowPlayingScreen` debug `VerifyError` and Kotlin 2.3 metadata warnings while AGP bundles older R8.
+- **NewPipeExtractor pinned to `v0.26.3`**: `v0.26.4` breaks player-JS parsing. `:app` strips upstream `Utils*.class` (`stripNewPipeExtractorUtils`) and declares transitive deps manually — re-derive on bump.
+- **Dual Ktor/serialization**: `:app`/`:shared` use Ktor `3.5.2` + serialization `1.11.0`; `:desktopApp` uses Ktor `3.0.3` + serialization `1.7.3`. Keep `CMP_DESKTOP` aligned with `:desktopApp` (Linux `1.12.0` vs Windows `1.10.3`).
+- **Stale upstream docs/scripts**: `CONTRIBUTING.md`, `ADDITIONAL.md`, `version/Android/README.md`, `scripts/publish-release.ps1` still reference ChordPlay; `DESKTOP.md` and `backend/go.mod` still reference BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
+- **Compose stability**: `compose_stability.conf` marks `kotlin.collections.*`, `data.model.*`, and perf policy classes stable (must remain immutable). Enable compiler reports with `-Pchordplay.composeReports=true`.
+- **IPv4 forced**: `gradle.properties` sets `-Djava.net.preferIPv4Stack=true`.
+- **FFmpeg `.so` rebuild**: Checked-in under `app/src/main/jniLibs/`; rebuild via `native/ffmpeg/build.sh` (NDK + `librempeg`).
+- **CI user preferences**: Prefer `abi=arm64-v8a` when dispatching `android-build.yml`, and share the GitHub Actions run link instead of auto-downloading APK artifacts.
+
+## Conventions, Build, Test & CI
+
+- **Style**: `kotlin.code.style=official`; no Spotless/ktlint/detekt. Conventional commits (`fix(autoplay): ...`, `feat(player): ...`). Docs-only commits to `main` can use `[skip ci]`.
+- **Tests & checks**:
+  ```sh
+  ./gradlew :app:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest :app:lintDevDebug
+  ./gradlew assembleDevDebug                       # -PabiFilter=arm64-v8a to narrow ABI
+  python tools/sync_translations.py --check        # Also test LocaleStringsTest
+  ./gradlew :desktopApp:test                       # JDK 21
+  cd backend && go test -v ./...                   # Go 1.27+
+  ```
+- **Active CI (`.github/workflows/`)**:
+  - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`).
+  - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`).
+  - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> signed `:app:assembleProdRelease` + GitHub Release.
+  - `*.disabled` workflows are inactive.
