@@ -3,7 +3,7 @@
 YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Listen Together server). Downstream fork of **ChordPlay** (`code4nigel/ChordPlay`) ← **BitChord** (`kushagrasinghx/BitChord`).
 
 - **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
-- **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "2.3.6"`, `versionCode = 178` (`app/build.gradle.kts`)
+- **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.0.0"`, `versionCode = 179` (`app/build.gradle.kts`)
 - **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "ChordPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
 - **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.11.1` · AGP `8.10.1` + overridden R8 `8.13.23` · Kotlin `2.3.20` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
 - **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.0`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.0.4`, Haze `1.3.1`, InnerTubeX `v0.13.2`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.28.0`, SMBJ `0.15.0`, Cast `22.2.0`.
@@ -19,7 +19,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 | `:desktopApp` (`desktopApp/`) | Compose JVM desktop app (`Main.kt`, `DesktopApp.kt`, `DesktopAudioEngine.kt`, `DesktopPoTokenWebView.kt`, `DesktopMpris.kt`, `DesktopWindowsMedia.kt`, `DesktopDiscordRpc.kt`, `DesktopListenTogether.kt`). Uses JavaFX `21.0.10`, JavaCPP FFmpeg `7.1.1`, Ktor `3.0.3`, serialization `1.7.3`, GraalJS `24.1.2`, `sqlite-jdbc`. |
 | `backend/` | Standalone Go `1.27` WebSocket Listen Together server (`gorilla/websocket v1.5.3`, no DB; time-anchor sync). |
 | `native/` & `models/` | C/C++ DSP/analyzer, FFmpeg JNI (`librempeg`), vendored `lame`. Int8 ONNX models (`beat_this`, `chord_recognition`, `vocals_umxhq`) bundled into `:desktopApp` only, not `:app`. |
-| `tools/` & `version/` | `tools/sync_translations.py` (`--check`, `--export-missing`, `--import-translations`); build history JSONs in `version/`. |
+| `tools/` & `version/` | `tools/sync_translations.py` (`--check`, `--export-missing`, `--import-translations`); `RELEASE_NOTES.md` (canonical YouPlay release notes); build history JSONs in `version/`. |
 | `.agents/` & `docs/` | `.agents/rules/chordplay-design-system.md` (summarized below), `docs/CHORDPLAY_DESIGN_SYSTEM.md`, `docs/LOCALIZATION.md`, `docs/LYRICS_TRANSLATION.md`, `docs/adr/`. |
 
 ## Architecture & Design Rules
@@ -61,7 +61,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **Active CI (`.github/workflows/`)**:
   - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`).
   - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`).
-  - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> signed `:app:assembleProdRelease` + GitHub Release.
+  - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> signed `:app:assembleProdRelease` + GitHub Release (extracts matching tag section from `RELEASE_NOTES.md`, falling back to GitHub generated notes).
   - `*.disabled` workflows are inactive.
 
 ## Maintenance Rule (Required)

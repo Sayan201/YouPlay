@@ -1,3 +1,15 @@
+# YouPlay v1.0.0 — First Stable Release
+
+Welcome to **YouPlay v1.0.0**! See the full release notes in [RELEASE_NOTES.md](../../RELEASE_NOTES.md).
+
+### Highlights of v1.0.0:
+- **Official YouPlay Release (`com.music.youplay`)**: Signed production APK release with ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) and GitHub Releases in-app update verification.
+- **Crystal Liquid Glass Player & Seekbars**: NexText-inspired crystal liquid glass player controls, **Samy Wave**, **Aurora Silk**, and **iOS** seekbar styles, **Aurora Silk** MiniPlayer timeline, 3-line scrolling lyrics, crisp above-title lyrics, and **Stats for Nerds** audio telemetry pill.
+- **Opt-In SponsorBlock Skipping**: Per-category SponsorBlock segment skipping (`sponsor`, `selfpromo`, `interaction`, `intro`, `outro`, `preview`, `filler`, `music_offtopic`) with an interactive skip prompt and privacy-preserving hash-prefix lookups.
+- **YouTube Music Autoplay & Playback Fixes**: Accurate *Up Next* automix order and buffering, YouTube Music algorithm toggle, InnerTubeX v0.13.2, 8-digit STS recovery, and tokenized `WEB_REMIX` / `TVHTML5` fallback.
+
+---
+
 # ChordPlay v2.1.0 — Global Localization, Dynamic Seasonal Engine & Rich Update Experience
 
 Welcome to ChordPlay v2.1.0! This release brings complete 18-language localization across all screens, a reactive remote festival and seasonal theming engine, and an enhanced update notice experience:

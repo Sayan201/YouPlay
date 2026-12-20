@@ -124,20 +124,50 @@ jobs:
           ls -lh "$STAGED_DIR"/*.apk
           echo "staged_dir=$STAGED_DIR" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve release tag
-        id: tag
+      - name: Resolve release tag & notes
+        id: release_meta
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "name=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+            TAG_NAME="${{ inputs.tag }}"
           else
-            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            TAG_NAME="${GITHUB_REF_NAME}"
           fi
+          echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
+
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          python3 - "$TAG_NAME" "$NOTES_FILE" <<'PY'
+          import pathlib, re, sys
+          tag, out_path = sys.argv[1], sys.argv[2]
+          ver = tag.lstrip("v")
+          src = pathlib.Path("RELEASE_NOTES.md")
+          section = ""
+          if src.exists():
+              text = src.read_text(encoding="utf-8")
+              pattern = re.compile(
+                  rf"(?ms)^#\s+.*?v?{re.escape(ver)}\b.*?(?=^#\s+|\Z)"
+              )
+              m = pattern.search(text)
+              if m:
+                  section = re.sub(r"(?:\r?\n---\s*)+\Z", "", m.group(0).strip())
+          if section:
+              pathlib.Path(out_path).write_text(section + "\n", encoding="utf-8")
+          PY
+          if [ -s "$NOTES_FILE" ]; then
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            gh api "repos/${{ github.repository }}/releases/generate-notes" \
+              -f tag_name="$TAG_NAME" --jq '.body' > "$NOTES_FILE" || printf 'YouPlay %s\n' "$TAG_NAME" > "$NOTES_FILE"
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag.outputs.name }}
-          name: YouPlay ${{ steps.tag.outputs.name }}
-          generate_release_notes: true
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: YouPlay ${{ steps.release_meta.outputs.tag }}
+          body_path: ${{ steps.release_meta.outputs.notes_file }}
           prerelease: ${{ inputs.prerelease || false }}
           files: ${{ steps.stage.outputs.staged_dir }}/*.apk

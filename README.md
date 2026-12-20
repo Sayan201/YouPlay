@@ -9,8 +9,8 @@
 <br/>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
-[![Latest Release](https://img.shields.io/github/v/release/Sayan201/YouPlay?style=flat-square&label=Release&color=FF2D55)](https://github.com/Sayan201/YouPlay/releases)
-[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg?style=flat-square)](https://github.com/Sayan201/YouPlay/releases)
+[![Latest Release](https://img.shields.io/github/v/release/Sayan201/YouPlay?style=flat-square&label=Release&color=FF2D55)](https://github.com/Sayan201/YouPlay/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg?style=flat-square)](https://github.com/Sayan201/YouPlay/releases/latest)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Architecture-Kotlin%20Compose-7F52FF.svg?style=flat-square)](https://kotlinlang.org/)
 
 <br/>
@@ -26,7 +26,7 @@
 > [!IMPORTANT]
 > YouPlay is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
 
-YouPlay is a modern, high-performance music client designed for listeners who care about both audio quality and visual craft. Built with Jetpack Compose and Kotlin Multiplatform, YouPlay pairs the streaming catalog of YouTube Music with a clean, tactile Liquid Glass interface.
+YouPlay is a modern, high-performance music client designed for listeners who care about both audio quality and visual craft. Built with Jetpack Compose and Kotlin Multiplatform, YouPlay pairs the streaming catalog of YouTube Music with a tactile **Crystal Liquid Glass** interface, customizable playback, multi-source audio, and privacy-conscious integrations.
 
 > [!NOTE]
 > YouPlay is a fork of **[ChordPlay](https://github.com/code4nigel/ChordPlay)** by **Shivanshu ([@code4nigel](https://github.com/code4nigel))**, which itself was built on top of the open-source audio and streaming baseline of **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **Kushagra Singh ([@kushagrasinghx](https://github.com/kushagrasinghx))**.
@@ -35,16 +35,37 @@ YouPlay is a modern, high-performance music client designed for listeners who ca
 
 ## Key Features
 
-- **Liquid Glass Player & Settings**: Translucent frosted-glass cards, pill transport controls, real-time audio quality badges (`OPUS` / `AAC` / `Lossless`), and adaptive artwork palettes.
-- **Synced Lyrics & Offline Playback**: Word-by-word and line-by-line synchronized lyrics, background playback, and offline downloads for songs, albums, and playlists.
-- **High-Bitrate Streaming**: Supports Opus and AAC playback with gapless playback and crossfade.
-- **Integrations**: YouTube Music account sync, Spotify Canvas & lyrics, Discord Rich Presence, Listen Together, Last.fm, and ListenBrainz.
+- **Crystal Liquid Glass UI & Themes**
+  - Translucent frosted-glass cards and NexText-inspired crystal liquid glass transport controls powered by `Haze`.
+  - Dynamic artwork palette tinting, true `#000000` OLED black theme, *Preserve Style* custom saved palettes, and modular live-preview Settings.
+- **Customizable Player & Seekbars**
+  - Switch between **Samy Wave**, **Aurora Silk**, and **iOS** seekbars, paired with the **Aurora Silk** MiniPlayer timeline.
+  - Crisp above-title lyrics preview, 3-line scrolling lyrics mode, **Stats for Nerds** audio pipeline telemetry pill, portrait & landscape layouts, and adjustable animation speed / reduce-motion controls.
+- **Synced Lyrics & Translation**
+  - 29 lyrics providers with word-by-word and line-by-line synchronized lyrics (`TTML` / `LRC`), customizable typography (Poppins, Parkinsans, or custom font files), in-player translation, and optional offline synced lyrics storage.
+- **Opt-In SponsorBlock Skipping**
+  - Skip non-music segments automatically or via an interactive skip prompt with per-category toggles (`sponsor`, `selfpromo`, `interaction`, `intro`, `outro`, `preview`, `filler`, `music_offtopic`) using privacy-preserving hash-prefix lookups.
+- **Smart Playback, Autoplay & Audio Engine**
+  - YouTube Music *Up Next* automix order & buffering with an optional YouTube Music algorithm toggle, gapless playback, configurable crossfade curves, Smart Automix transitions, and skip silence.
+  - Multiband equalizer, loudness normalization, `PrecisionAudioSink`, USB DAC preference, and Dolby Atmos / Spatial Audio support when supported by device & source.
+- **Multi-Source & Local Library**
+  - Stream from YouTube Music, external HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional JioSaavn, local device storage, and **SMB** / **WebDAV** network shares, plus offline downloads for songs, albums, and playlists.
+- **Discovery & Extras**
+  - Personalized Home & Explore feeds, **Your Space** speed dial, **Live Stations**, **Lucky Radio**, **Replay** listening recap, **Melody / Tuner**, and AI-music filtering.
+- **Account & Ecosystem Integrations**
+  - YouTube Music account sync (including 256kbps Opus for YouTube Premium), **Spotify** connect & playlist import + Canvas loops, **Discord** Rich Presence, **Listen Together** rooms, **Last.fm** & **ListenBrainz** scrobbling, Chromecast, and 18 languages.
 
 ---
 
 ## Downloads
 
-Pre-built APKs will be available on the [Releases](https://github.com/Sayan201/YouPlay/releases) page once the first YouPlay release is published.
+Download the latest signed production APK from the **[Releases](https://github.com/Sayan201/YouPlay/releases/latest)** page (see **[RELEASE_NOTES.md](RELEASE_NOTES.md)** for full changelogs):
+
+- **`arm64-v8a`** — Recommended for most modern Android devices (smallest download).
+- **`armeabi-v7a`** / **`x86_64`** — ABI-specific builds for older ARM or x86_64 devices.
+- **`universal`** — Combined APK for all supported architectures.
+
+YouPlay also includes a built-in GitHub Releases update checker with ABI matching and SHA-256 / signing-certificate verification.
 
 ---
 
@@ -53,6 +74,7 @@ Pre-built APKs will be available on the [Releases](https://github.com/Sayan201/Y
 - **[ChordPlay](https://github.com/code4nigel/ChordPlay)** by **Shivanshu ([@code4nigel](https://github.com/code4nigel))** — direct upstream project from which YouPlay is forked (Liquid Glass design system, Replay Year, Live Stations, Melody / Tuner, Automix Studio, Onboarding, Your Space, and modular live-preview settings).
 - **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **Kushagra Singh ([@kushagrasinghx](https://github.com/kushagrasinghx))** — upstream open-source baseline (audio service, streaming, download pipeline, and multiplatform core).
 - **[InnerTubeX](https://github.com/MetrolistGroup/innertubex)** & **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** — YouTube Music catalog, cipher tiers, and stream extraction engines.
+- **[SponsorBlock](https://sponsor.ajay.app/)** — crowdsourced segment skip API used for opt-in SponsorBlock skipping.
 - **[Dial](https://github.com/steeben/Dial)** by [@steeben](https://github.com/steeben) — adapted UI/filter components (AI music filtering using the [Flow AI music list](https://ailist.flow-tube.org/v1/aimusic/) CC BY 4.0, [Spotify AI Blocker](https://github.com/CennoxX/spotify-ai-blocker) MIT, and [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) MIT, plus content country, segmented controls, switches, glass alert, and docking search).
 
 Full third-party notices, libraries, vendored UI, fonts, ML models, ported components, and license texts are available in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES/](LICENSES/).
