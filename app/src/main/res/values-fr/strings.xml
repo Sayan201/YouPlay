@@ -2076,4 +2076,8 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="sponsor_block_cat_preview_desc">Extraits d\'aperçu ou récapitulatifs</string>
     <string name="sponsor_block_cat_filler">Remplissage / Digressions</string>
     <string name="sponsor_block_cat_filler_desc">Bavardages ou blagues hors sujet</string>
+    <string name="premium_glass">Verre Premium</string>
+    <string name="premium_glass_subtitle">Réfraction prismatique arc-en-ciel et boutons en goutte de verre. Utilise plus de GPU.</string>
+    <string name="premium_glass_unavailable">Nécessite Android 13 ou plus récent</string>
+    <string name="onboarding_premium_glass_desc">Bords prismatiques arc-en-ciel et boutons en goutte de verre. Désactivé par défaut.</string>
 </resources>

@@ -2053,4 +2053,8 @@
     <string name="sponsor_block_cat_preview_desc">今後の予告やこれまでの振り返り</string>
     <string name="sponsor_block_cat_filler">余談 / 脱線</string>
     <string name="sponsor_block_cat_filler_desc">本編と無関係な雑談やジョーク</string>
+    <string name="premium_glass">プレミアムガラス</string>
+    <string name="premium_glass_subtitle">虹色のプリズム屈折とガラス水滴トグル。GPU使用量が増えます。</string>
+    <string name="premium_glass_unavailable">Android 13 以降が必要です</string>
+    <string name="onboarding_premium_glass_desc">虹色のプリズムエッジとガラス水滴トグル。既定でオフ。</string>
 </resources>

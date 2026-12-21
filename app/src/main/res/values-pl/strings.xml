@@ -2158,4 +2158,8 @@
     <string name="sponsor_block_cat_preview_desc">Zwiastuny dalszych części lub podsumowania</string>
     <string name="sponsor_block_cat_filler">Wypełniacz / Dygresje</string>
     <string name="sponsor_block_cat_filler_desc">Luźne rozmowy lub żarty niezwiązane z utworem</string>
+    <string name="premium_glass">Szkło Premium</string>
+    <string name="premium_glass_subtitle">Tęczowa refrakcja pryzmatyczna i przełączniki kropli szkła. Większe użycie GPU.</string>
+    <string name="premium_glass_unavailable">Wymaga Androida 13 lub nowszego</string>
+    <string name="onboarding_premium_glass_desc">Tęczowe krawędzie pryzmatyczne i przełączniki kropli szkła. Domyślnie wyłączone.</string>
 </resources>

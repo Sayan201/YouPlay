@@ -2075,4 +2075,8 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="sponsor_block_cat_preview_desc">Vorschau auf kommende Teile oder Rückblicke</string>
     <string name="sponsor_block_cat_filler">Füllmaterial / Abschweifung</string>
     <string name="sponsor_block_cat_filler_desc">Abschweifende Gespräche oder Witze abseits des Titels</string>
+    <string name="premium_glass">Premium-Glas</string>
+    <string name="premium_glass_subtitle">Regenbogen-Prismenbrechung &amp; Glastropfen-Schalter. Nutzt mehr GPU.</string>
+    <string name="premium_glass_unavailable">Erfordert Android 13 oder neuer</string>
+    <string name="onboarding_premium_glass_desc">Regenbogen-Prismenkanten und Glastropfen-Schalter. Standardmäßig deaktiviert.</string>
 </resources>

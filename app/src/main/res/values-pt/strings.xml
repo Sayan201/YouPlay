@@ -2079,4 +2079,8 @@ Ao ativar esta opção, você concorda com estes termos.</string>
     <string name="sponsor_block_cat_preview_desc">Prévias de trechos seguintes ou resumos anteriores</string>
     <string name="sponsor_block_cat_filler">Enchimento / Tangentes</string>
     <string name="sponsor_block_cat_filler_desc">Conversas ou piadas fora do assunto da faixa</string>
+    <string name="premium_glass">Vidro Premium</string>
+    <string name="premium_glass_subtitle">Refração de prisma arco-íris e botões em gota de vidro. Usa mais GPU.</string>
+    <string name="premium_glass_unavailable">Requer Android 13 ou superior</string>
+    <string name="onboarding_premium_glass_desc">Bordas de prisma arco-íris e botões em gota de vidro. Desativado por padrão.</string>
 </resources>

@@ -2054,4 +2054,8 @@
     <string name="sponsor_block_cat_preview_desc">后续片段预告或前情提要</string>
     <string name="sponsor_block_cat_filler">无关闲聊</string>
     <string name="sponsor_block_cat_filler_desc">与曲目无关的闲谈或插科打诨</string>
+    <string name="premium_glass">高级玻璃</string>
+    <string name="premium_glass_subtitle">彩虹棱镜折射与玻璃水滴开关，GPU 占用更高。</string>
+    <string name="premium_glass_unavailable">需要 Android 13 或更高版本</string>
+    <string name="onboarding_premium_glass_desc">彩虹棱镜边缘与玻璃水滴开关，默认关闭。</string>
 </resources>

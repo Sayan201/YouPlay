@@ -2119,4 +2119,8 @@
     <string name="sponsor_block_cat_preview_desc">आगे के हिस्से की झलक या पिछले हिस्से का सारांश</string>
     <string name="sponsor_block_cat_filler">फिलर / अतिरिक्त बातें</string>
     <string name="sponsor_block_cat_filler_desc">ट्रैक से हटकर बातचीत या चुटकुले</string>
+    <string name="premium_glass">प्रीमियम ग्लास</string>
+    <string name="premium_glass_subtitle">इंद्रधनुषी प्रिज्म रिफ्रैक्शन और ग्लास-ड्रॉपलेट टॉगल। ज़्यादा GPU उपयोग करता है।</string>
+    <string name="premium_glass_unavailable">Android 13 या उससे नया संस्करण आवश्यक है</string>
+    <string name="onboarding_premium_glass_desc">इंद्रधनुषी प्रिज्म किनारे और ग्लास-ड्रॉपलेट टॉगल। डिफ़ॉल्ट रूप से बंद।</string>
 </resources>

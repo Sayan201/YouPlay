@@ -2058,4 +2058,8 @@
     <string name="sponsor_block_cat_preview_desc">ตัวอย่างช่วงถัดไปหรือสรุปช่วงที่ผ่านมา</string>
     <string name="sponsor_block_cat_filler">ช่วงนอกเรื่อง</string>
     <string name="sponsor_block_cat_filler_desc">การพูดคุยหรือมุกตลกที่ไม่เกี่ยวกับเพลง</string>
+    <string name="premium_glass">กระจกพรีเมียม</string>
+    <string name="premium_glass_subtitle">การหักเหแสงปริซึมสีรุ้งและสวิตช์หยดกระจก ใช้ GPU มากขึ้น</string>
+    <string name="premium_glass_unavailable">ต้องใช้ Android 13 หรือใหม่กว่า</string>
+    <string name="onboarding_premium_glass_desc">ขอบปริซึมสีรุ้งและสวิตช์หยดกระจก ปิดไว้โดยค่าเริ่มต้น</string>
 </resources>

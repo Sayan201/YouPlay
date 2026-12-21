@@ -2052,4 +2052,8 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="sponsor_block_cat_preview_desc">Cuplikan bagian mendatang atau rekap sebelumnya</string>
     <string name="sponsor_block_cat_filler">Pengisi / Melenceng</string>
     <string name="sponsor_block_cat_filler_desc">Obrolan di luar topik atau lelucon di luar lagu</string>
+    <string name="premium_glass">Kaca Premium</string>
+    <string name="premium_glass_subtitle">Refraksi prisma pelangi &amp; tombol tetesan kaca. Menggunakan lebih banyak GPU.</string>
+    <string name="premium_glass_unavailable">Memerlukan Android 13 atau lebih baru</string>
+    <string name="onboarding_premium_glass_desc">Tepi prisma pelangi dan tombol tetesan kaca. Mati secara bawaan.</string>
 </resources>

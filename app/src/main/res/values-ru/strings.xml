@@ -2107,4 +2107,8 @@
     <string name="sponsor_block_cat_preview_desc">Тизеры дальнейших моментов или краткие пересказы</string>
     <string name="sponsor_block_cat_filler">Филлер / Отвлечения</string>
     <string name="sponsor_block_cat_filler_desc">Посторонние разговоры и шутки не по теме трека</string>
+    <string name="premium_glass">Премиум-стекло</string>
+    <string name="premium_glass_subtitle">Радужное призменное преломление и стеклянные переключатели. Выше нагрузка на GPU.</string>
+    <string name="premium_glass_unavailable">Требуется Android 13 или новее</string>
+    <string name="onboarding_premium_glass_desc">Радужные призменные грани и стеклянные переключатели. По умолчанию выключено.</string>
 </resources>

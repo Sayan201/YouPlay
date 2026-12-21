@@ -2091,4 +2091,8 @@
     <string name="sponsor_block_cat_preview_desc">Avances de partes próximas o resúmenes anteriores</string>
     <string name="sponsor_block_cat_filler">Relleno / Tangentes</string>
     <string name="sponsor_block_cat_filler_desc">Charlas o bromas fuera del tema principal</string>
+    <string name="premium_glass">Cristal Premium</string>
+    <string name="premium_glass_subtitle">Refracción de prisma arcoíris y controles de gota de cristal. Usa más GPU.</string>
+    <string name="premium_glass_unavailable">Requiere Android 13 o superior</string>
+    <string name="onboarding_premium_glass_desc">Bordes de prisma arcoíris y controles de gota de cristal. Desactivado por defecto.</string>
 </resources>
