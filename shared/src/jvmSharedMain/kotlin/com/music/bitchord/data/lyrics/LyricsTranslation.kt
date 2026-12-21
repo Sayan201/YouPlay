@@ -67,7 +67,7 @@ object LyricsTranslation {
 
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
     private const val INPUT_TOOLS_ENDPOINT = "https://inputtools.google.com/request"
-    private const val USER_AGENT = "YouPlay/1.0.0"
+    private const val USER_AGENT = "YouPlay/1.0.1"
     // Version 3 invalidates answers cached before the Latin-script retry existed;
     // otherwise a song that once came back untranslated would never take the
     // repaired path after the app is updated.

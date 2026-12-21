@@ -1,3 +1,35 @@
+# YouPlay v1.0.1
+
+A polish, performance, and reliability update following **v1.0.0**, featuring opt-in **Premium Glass**, smoother Home scrolling, upstream **BitChord v1.11.1** hotfixes, and updated core dependencies.
+
+---
+
+### What's New
+
+- **Premium Glass (Opt-in, Off by Default · Android 13+)**
+  - Added a **Premium Glass** toggle in **Settings → Liquid Glass**, **Appearance**, and **first-launch Onboarding** (localized across all 18 languages).
+  - Enables vivid rainbow prism refraction on floating bars and controls (`chromaticAberrationAmount`), a clearer glass surface slab, and real `1.5×` refracting glass-droplet switches (`AndroidLiquidToggle`) with drag-to-toggle physics and seamless overlapped glide/deflate animations.
+  - Stays off by default so standard Liquid Glass remains lightweight; automatically falls back to the upgraded `IosSwitch` when off or on Android 12 and below.
+
+- **Liquid Glass & Motion Polish**
+  - Added finger-tracking interactive sheen and touch glow on glass bars (`GlassNavBar`, `FloatingBottomBar`, `FrostedTopBar`, `AccountProfileSelector`), tilt-reactive specular rim lighting (`GlassLight`), fluid pill spring physics, and predictive back card-lift animations on detail pages.
+  - Upgraded the default `IosSwitch` with drag-to-toggle, damped spring travel, squash/stretch, and press swell.
+
+- **Home Scroll Performance Fixes**
+  - Fixed per-frame recompositions during Home scroll caused by reading `homeBrandCollapse` in composition and inside `remember` keys.
+  - Added a bounded LRU outline cache to `SmoothCornerShape` to eliminate repeated squircle path math during scrolling.
+  - Disabled continuous `MeshGradientBackground` re-blurring on Home/Library entry cards (`MelodyHomeEntryCard` and `ServiceCard`).
+
+- **Playback, Network & Lyrics Reliability (BitChord v1.11.1 Hotfixes)**
+  - Upgraded **Kotlin `2.4.21`** and **InnerTubeX `v0.14.0`**.
+  - Added `ProcessLifetimeExecutor` (prevents shared OkHttp dispatcher shutdown), automatic IPv4 trial fallback (`YouTubeAddressFamily` + off-main-thread `Http.evictConnections()`), `PlayabilityLog`, and hedged `VISIONOS_0_1` client fallback while preserving YouPlay's STS recovery and tokenized fallback.
+  - Added `[bg:]` background vocals and closing-stamp parsing improvements in lyrics.
+
+- **Project Site & Legal Docs**
+  - Published the YouPlay GitHub Pages site (`https://sayan201.github.io/YouPlay/`) with updated Privacy Policy and Terms of Service.
+
+---
+
 # YouPlay v1.0.0 — First Stable Release
 
 Welcome to **YouPlay v1.0.0** — the first official stable release of YouPlay (`com.music.youplay`)!
