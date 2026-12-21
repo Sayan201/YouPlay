@@ -1554,7 +1554,7 @@ private fun BitChordApp(
         OnboardingState.name(context).takeIf { it.isNotBlank() } ?: account?.name
     }
     val homeCollapseRangePx = with(LocalDensity.current) { 78.dp.toPx() }
-    val homeBrandCollapse by remember(homeListState, homeCollapseRangePx) {
+    val homeBrandCollapseState = remember(homeListState, homeCollapseRangePx) {
         derivedStateOf {
             if (homeListState.firstVisibleItemIndex > 0) 1f
             else (homeListState.firstVisibleItemScrollOffset / homeCollapseRangePx).coerceIn(0f, 1f)
@@ -4387,7 +4387,6 @@ private fun BitChordApp(
                                 replayYear = replayYearBadge,
                                 userName = homeUserName,
                                 externalBrandLockup = appDesignStyle == AppDesignStyle.CHORDPLAY,
-                                brandCollapseProgress = homeBrandCollapse,
                                 selectedHomeMood = selectedHomeMood,
                                 moodFeedState = moodHomeFeed,
                                 onSelectHomeMood = viewModel::selectHomeMood,
@@ -5121,10 +5120,10 @@ private fun BitChordApp(
                     !showEqualizer && !showReplay && !showSpotify && !showDiscord && !showHistory &&
                     !showMelody && !showGenres && libraryShowAll == null && selectedMoodGenre == null
                 val homeArtworkColors = rememberArtworkColors(currentSong?.thumbnailUrl)
-                val topFadeAlpha by remember(artistListState, isHomeChordPlayHero, homeBrandCollapse) {
+                val topFadeAlphaState = remember(artistListState, isHomeChordPlayHero, homeBrandCollapseState) {
                     derivedStateOf {
                         if (isHomeChordPlayHero) {
-                            return@derivedStateOf (homeBrandCollapse * 1.15f).coerceIn(0f, 1f)
+                            return@derivedStateOf (homeBrandCollapseState.value * 1.15f).coerceIn(0f, 1f)
                         }
                         val list = artistListState ?: return@derivedStateOf 1f
                         if (list.firstVisibleItemIndex > 0) return@derivedStateOf 1f
@@ -5140,7 +5139,7 @@ private fun BitChordApp(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .rotate(180f)
-                        .graphicsLayer { alpha = topFadeAlpha },
+                        .graphicsLayer { alpha = topFadeAlphaState.value },
                 )
 
                 val settingsSearchActive = showSettings && settingsSubScreen == null &&

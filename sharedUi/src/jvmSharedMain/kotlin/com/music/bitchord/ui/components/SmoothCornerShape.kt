@@ -45,10 +45,27 @@ data class SmoothCornerShape(
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val r = with(density) { radius.toPx() }.coerceAtMost(minOf(size.width, size.height) / 2f)
         if (r <= 0f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
-        return Outline.Generic(
-            Path().apply { addSmoothRoundedRect(size.width, size.height, r, exponent.toDouble()) }
-        )
+        val key = OutlineKey(size.width, size.height, r, exponent)
+        return synchronized(outlineCache) {
+            outlineCache[key] ?: Outline.Generic(
+                Path().apply { addSmoothRoundedRect(size.width, size.height, r, exponent.toDouble()) },
+            ).also { outlineCache[key] = it }
+        }
     }
+}
+
+private data class OutlineKey(
+    val width: Float,
+    val height: Float,
+    val radiusPx: Float,
+    val exponent: Float,
+)
+
+private const val MAX_CACHED_OUTLINES = 64
+
+private val outlineCache = object : java.util.LinkedHashMap<OutlineKey, Outline>(32, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<OutlineKey, Outline>?): Boolean =
+        size > MAX_CACHED_OUTLINES
 }
 
 private const val CORNER_STEPS = 12

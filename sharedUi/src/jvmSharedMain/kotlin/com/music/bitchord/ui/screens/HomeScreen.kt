@@ -2237,7 +2237,7 @@ private fun ServiceCard(
         MeshGradientBackground(
             palette = palette,
             trackKey = trackKey,
-            continuous = true,
+            continuous = false,
             blurRadius = 24.dp,
         )
         Icon(
@@ -2514,7 +2514,7 @@ private fun MelodyHomeEntryCard(
         MeshGradientBackground(
             palette = palette,
             trackKey = "home:melody:entry",
-            continuous = true,
+            continuous = false,
             blurRadius = 22.dp,
             modifier = Modifier.fillMaxSize(),
         )
