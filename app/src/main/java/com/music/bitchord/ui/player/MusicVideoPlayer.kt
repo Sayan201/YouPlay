@@ -82,6 +82,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
@@ -800,6 +803,7 @@ object MusicVideoEngine {
             allowHls: Boolean,
             allowSabr: Boolean,
             isLive: Boolean = liveTrack,
+            client: String? = null,
         ): InnerTubeXResolver.VideoStream? {
             val candidate = try {
                 withTimeoutOrNull(10_000L) {
@@ -812,6 +816,7 @@ object MusicVideoEngine {
                             allowHls = allowHls,
                             allowSabr = allowSabr,
                             isLive = isLive,
+                            client = client,
                         )
                     }
                 }
@@ -821,6 +826,70 @@ object MusicVideoEngine {
             } ?: return null
 
             return candidate
+        }
+
+        suspend fun withVisionOsFallback(
+            ageRestricted: Boolean,
+            allowHls: Boolean,
+            allowSabr: Boolean,
+        ): InnerTubeXResolver.VideoStream? = coroutineScope {
+            val usual = async {
+                try {
+                    Result.success(tryInnerTubeX(ageRestricted = ageRestricted, allowHls = allowHls, allowSabr = allowSabr))
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+            if (isLiveTrack(videoId) || skip.any { it.startsWith(InnerTubeXResolver.VISIONOS_CLIENT) }) {
+                return@coroutineScope usual.await().getOrThrow()
+            }
+            val early = withTimeoutOrNull(VISIONOS_DELAY_MS) { usual.await() }
+            if (early?.isSuccess == true && early.getOrNull() != null) {
+                return@coroutineScope early.getOrThrow()
+            }
+            TrackLog.d(
+                TAG,
+                if (early == null) "video: nothing after ${VISIONOS_DELAY_MS}ms; asking visionOS alongside"
+                else "video: usual clients found no picture; asking visionOS",
+                about = videoId,
+            )
+            val vision = async {
+                try {
+                    Result.success(
+                        tryInnerTubeX(
+                            ageRestricted = false,
+                            allowHls = false,
+                            allowSabr = false,
+                            isLive = false,
+                            client = InnerTubeXResolver.VISIONOS_CLIENT,
+                        ),
+                    )
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+            val usualFirst = early == null && select {
+                usual.onAwait { true }
+                vision.onAwait { false }
+            }
+            if (usualFirst) {
+                val result = usual.await()
+                if (result.isSuccess && result.getOrNull() != null) {
+                    vision.cancel()
+                    return@coroutineScope result.getOrThrow()
+                }
+            }
+            val found = vision.await().getOrNull()
+            if (found != null) {
+                usual.cancel()
+                TrackLog.d(TAG, "video: visionOS found the picture", about = videoId)
+                return@coroutineScope found
+            }
+            usual.await().getOrThrow()
         }
 
         if (liveTrack) {
@@ -847,7 +916,7 @@ object MusicVideoEngine {
 
         if (!forceFallback) {
             if (videoId !in ageGated) {
-                val plain = tryInnerTubeX(ageRestricted = false, allowHls = false, allowSabr = true)
+                val plain = withVisionOsFallback(ageRestricted = false, allowHls = false, allowSabr = true)
                 if (plain != null) return plain
                 TrackLog.d(TAG, "video: plain InnerTubeX exhausted; trying age-restricted", about = videoId)
             }
@@ -1283,6 +1352,9 @@ object MusicVideoEngine {
      * the gate only when no client answered at all, and otherwise reports the
      * clients that answered without a picture as no playable stream.
      */
+    /** How long the usual picture ask has before visionOS starts beside it. */
+    private const val VISIONOS_DELAY_MS = 2_000L
+
     private val ESCALATED_REASONS = setOf(
         StreamResolveException.Reason.AGE_RESTRICTED,
         StreamResolveException.Reason.NO_PLAYABLE_STREAM,

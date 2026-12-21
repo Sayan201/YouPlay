@@ -13,6 +13,7 @@ package com.music.bitchord.data.innertube
 
 import com.music.bitchord.data.MonotonicClock
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.YouTubeAddressFamily
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.NerdStats
 import kotlinx.coroutines.CancellationException
@@ -23,9 +24,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -577,52 +581,198 @@ object StreamResolver {
         isLive: Boolean = false,
     ): Stream? {
         val skip = mutableSetOf<String>()
-        repeat(INNERTUBEX_ATTEMPTS) {
-            val found = try {
-                InnerTubeXResolver.extract(
-                    videoId = videoId,
-                    maxKbps = maxKbps,
-                    skipClients = skip,
-                    requireM4a = requireM4a,
-                    allowHls = isLive,
-                    isLive = isLive,
-                    premium = premiumAudio(),
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                TrackLog.w(TAG, "InnerTubeX failed for $videoId: ${e.javaClass.simpleName}: ${e.message}")
-                return null
-            } ?: return null
-            val isHls = found.isHls || isHlsManifestUrl(found.url)
-            if (found.isLive) markKnownLive(videoId)
-            if (isLive && !isHls) {
-                TrackLog.w(TAG, "InnerTubeX ${found.profileId} returned non-HLS URL for live $videoId; skipping client")
+        // Clients asked by name in this resolve: visionOS, once it has been.
+        val named = mutableSetOf<String>()
+        fun visionOsDue() = !isLive && VISIONOS !in named && skip.none(::isVisionOs)
+        // The network a trial of IPv4 is running on, while the link it asked for is out.
+        var ipv4Trial: String? = null
+        // The client the trial asks again: visionOS by name, otherwise InnerTubeX's choice.
+        var trialClient: String? = null
+        try {
+            var attempt = 0
+            while (attempt < INNERTUBEX_ATTEMPTS) {
+                // On VOD tracks, hedge the first ask after HEDGE_DELAY_MS with
+                // visionOS (or anonymous clients once visionOS was refused).
+                val probed = when {
+                    !isLive && attempt == 0 && ipv4Trial == null ->
+                        hedgedAsk(videoId, maxKbps, skip, requireM4a, named)
+                    attempt >= 1 && ipv4Trial == null && visionOsDue() -> {
+                        named += VISIONOS
+                        TrackLog.d(TAG, "$videoId: asking visionOS by name")
+                        askAndProbe(videoId, maxKbps, skip, requireM4a, isLive = false, client = VISIONOS)
+                    }
+                    else -> askAndProbe(videoId, maxKbps, skip, requireM4a, isLive = isLive, client = trialClient)
+                } ?: break
+                val found = probed.found
+                val verdict = probed.verdict
+                skip += probed.alsoFailed
+                val isHls = found.isHls || isHlsManifestUrl(found.url)
+                if (found.isLive) markKnownLive(videoId)
+                val trialEnded = ipv4Trial != null
+                ipv4Trial?.let { YouTubeAddressFamily.endTrial(it, played = verdict == Probe.OK) }
+                ipv4Trial = null
+                trialClient = null
+                if (verdict == Probe.OK) {
+                    if (found.isLive || isLive) markKnownLive(videoId)
+                    TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps (hls=$isHls, live=${found.isLive || isLive})")
+                    return Stream(
+                        url = found.url,
+                        kbps = found.kbps,
+                        mimeType = found.mimeType,
+                        loudnessDb = found.loudnessDb,
+                        isLive = found.isLive || isLive,
+                        isHls = isHls,
+                    )
+                }
+                TrackLog.w(TAG, "InnerTubeX ${found.profileId} minted an unusable URL for $videoId: $verdict")
+
+                // The player request and the probe may have left by different
+                // address families, which googlevideo refuses whatever the
+                // client. One more ask of the same client with YouTube on IPv4
+                // tells the two apart, and costs none of the clients' attempts.
+                if (!isLive && !isHls && verdict == Probe.REFUSED && !trialEnded) {
+                    ipv4Trial = YouTubeAddressFamily.beginTrial()
+                    trialClient = VISIONOS.takeIf { isVisionOs(found.profileId) }
+                    if (ipv4Trial != null) continue
+                }
+
+                if (verdict == Probe.REFUSED) {
+                    InnerTubeXResolver.exclude(videoId, found.profileId)
+                }
                 skip += found.profileId
-                return@repeat
+                attempt++
             }
-            val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") {
-                if (isHls) probeHls(found.url) else probe(found.url)
-            }
-            if (verdict == Probe.OK) {
-                if (found.isLive || isLive) markKnownLive(videoId)
-                TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps (hls=$isHls, live=${found.isLive || isLive})")
+        } finally {
+            // A trial whose link never got as far as the probe proved nothing.
+            ipv4Trial?.let { YouTubeAddressFamily.endTrial(it, played = false) }
+        }
+        // InnerTubeX found nothing at all before visionOS had its turn.
+        if (visionOsDue()) {
+            TrackLog.d(TAG, "$videoId: nothing from InnerTubeX's own order; asking visionOS by name")
+            val last = askAndProbe(videoId, maxKbps, skip, requireM4a, isLive = false, client = VISIONOS)
+            if (last?.verdict == Probe.OK) {
+                val isHls = last.found.isHls || isHlsManifestUrl(last.found.url)
+                TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${last.found.profileId} @ ${last.found.kbps}kbps (hls=$isHls, live=false)")
                 return Stream(
-                    url = found.url,
-                    kbps = found.kbps,
-                    mimeType = found.mimeType,
-                    loudnessDb = found.loudnessDb,
-                    isLive = found.isLive || isLive,
+                    url = last.found.url,
+                    kbps = last.found.kbps,
+                    mimeType = last.found.mimeType,
+                    loudnessDb = last.found.loudnessDb,
+                    isLive = false,
                     isHls = isHls,
                 )
             }
-            TrackLog.w(TAG, "InnerTubeX ${found.profileId} minted an unusable URL for $videoId: $verdict")
-            if (verdict == Probe.REFUSED) {
-                InnerTubeXResolver.exclude(videoId, found.profileId)
-            }
-            skip += found.profileId
+            last?.let { TrackLog.w(TAG, "InnerTubeX ${it.found.profileId} minted an unusable URL for $videoId: ${it.verdict}") }
         }
         return null
+    }
+
+    private const val VISIONOS = InnerTubeXResolver.VISIONOS_CLIENT
+
+    private fun isVisionOs(profileId: String) = profileId.startsWith(VISIONOS)
+
+    /** A link InnerTubeX minted, and what its probe said. */
+    private class Probed(
+        val found: InnerTubeXResolver.Extracted,
+        val verdict: Probe,
+        /** Clients a hedged ask beside this one also got unusable links from. */
+        val alsoFailed: Set<String> = emptySet(),
+    )
+
+    private suspend fun askAndProbe(
+        videoId: String,
+        maxKbps: Int,
+        skip: Set<String>,
+        requireM4a: Boolean,
+        isLive: Boolean,
+        anonymousOnly: Boolean = false,
+        client: String? = null,
+    ): Probed? {
+        val found = try {
+            InnerTubeXResolver.extract(
+                videoId = videoId,
+                maxKbps = maxKbps,
+                skipClients = skip,
+                requireM4a = requireM4a,
+                allowHls = isLive,
+                isLive = isLive,
+                premium = premiumAudio(),
+                anonymousOnly = anonymousOnly,
+                client = client,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            TrackLog.w(TAG, "InnerTubeX failed for $videoId: ${e.javaClass.simpleName}: ${e.message}")
+            return null
+        } ?: return null
+        val isHls = found.isHls || isHlsManifestUrl(found.url)
+        if (found.isLive) markKnownLive(videoId)
+        if (isLive && !isHls) {
+            TrackLog.w(TAG, "InnerTubeX ${found.profileId} returned non-HLS URL for live $videoId; skipping client")
+            return Probed(found, Probe.UNREACHABLE)
+        }
+        // Interruptible, so a hedged ask that lost the race stops reading.
+        val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") {
+            runInterruptible(Dispatchers.IO) { if (isHls) probeHls(found.url) else probe(found.url) }
+        }
+        InnerTubeXResolver.onProbed(found.profileId, playable = verdict == Probe.OK)
+        return Probed(found, verdict)
+    }
+
+    /**
+     * The first ask for [videoId], hedged: when it has no playable link after
+     * [HEDGE_DELAY_MS], a second ask starts beside it, and whichever link
+     * passes its probe first is the one played.
+     */
+    private suspend fun hedgedAsk(
+        videoId: String,
+        maxKbps: Int,
+        skip: Set<String>,
+        requireM4a: Boolean,
+        named: MutableSet<String>,
+    ): Probed? {
+        val primary = resolverScope.async(TrackLog.about(videoId)) {
+            askAndProbe(videoId, maxKbps, skip, requireM4a, isLive = false)
+        }
+        var hedge: Deferred<Probed?>? = null
+        try {
+            if (withTimeoutOrNull(HEDGE_DELAY_MS) { primary.join() } != null) return primary.await()
+            val visionOs = skip.none(::isVisionOs)
+            if (visionOs) named += VISIONOS
+            TrackLog.d(
+                TAG,
+                "$videoId: nothing playable after ${HEDGE_DELAY_MS}ms; asking " +
+                    (if (visionOs) "visionOS" else "the anonymous clients") + " alongside",
+            )
+            hedge = resolverScope.async(TrackLog.about(videoId)) {
+                if (visionOs) {
+                    askAndProbe(videoId, maxKbps, skip, requireM4a, isLive = false, client = VISIONOS)
+                } else {
+                    askAndProbe(videoId, maxKbps, skip, requireM4a, isLive = false, anonymousOnly = true)
+                }
+            }
+            val pending = mutableListOf(primary, hedge)
+            val failed = mutableListOf<Pair<Deferred<Probed?>, Probed>>()
+            while (pending.isNotEmpty()) {
+                val (done, result) = select {
+                    pending.forEach { d -> d.onAwait { d to it } }
+                }
+                pending.remove(done)
+                if (result?.verdict == Probe.OK) {
+                    val which = if (done === primary) "first ask" else "hedge"
+                    TrackLog.d(TAG, "$videoId: the $which won with ${result.found.profileId}")
+                    return result
+                }
+                if (result != null) failed += done to result
+            }
+            val lead = failed.firstOrNull { it.first === primary } ?: failed.firstOrNull() ?: return null
+            val others = failed.filter { it !== lead }.mapTo(HashSet()) { it.second.found.profileId }
+            return Probed(lead.second.found, lead.second.verdict, others)
+        } finally {
+            primary.cancel()
+            hedge?.cancel()
+        }
     }
 
     private val liveHeadersByUrl = ConcurrentHashMap<String, Map<String, String>>()
@@ -756,6 +906,13 @@ object StreamResolver {
     }
 
     private const val INNERTUBEX_ATTEMPTS = 3
+
+    /**
+     * How long the first ask has before a second starts beside it. A healthy
+     * resolve takes about half a second; one still without a playable link at
+     * a second and a half is stuck on a slow client or connection.
+     */
+    private const val HEDGE_DELAY_MS = 1_500L
 
     /** Logs how long [block] took, whatever it returns — a timing probe, not a control flow change. */
     private suspend inline fun <T> timed(label: String, block: suspend () -> T): T {

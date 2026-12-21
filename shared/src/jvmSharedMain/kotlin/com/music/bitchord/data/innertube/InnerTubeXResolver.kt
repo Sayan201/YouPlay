@@ -20,6 +20,7 @@ import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
 import com.metrolist.innertubex.cipher.YouTubeCipherService
 import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
+import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
 import com.metrolist.innertubex.extraction.PlayerConfig
 import com.metrolist.innertubex.extraction.PoTokenResult
@@ -27,6 +28,7 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.TokenProviderCapabilities
 import com.metrolist.innertubex.extraction.YtConfigParser
+import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
 import com.metrolist.innertubex.sabr.ExperimentalSabrApi
 import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
@@ -186,7 +188,9 @@ object InnerTubeXResolver {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
 
     private val http = HttpClient(OkHttp) {
-        engine { preconfigured = Http.client }
+        // The shared transport, plus a look at each player answer for YouTube's
+        // own reason when it turns a client away: see [PlayabilityLog].
+        engine { preconfigured = Http.client.newBuilder().addInterceptor(PlayabilityLog.interceptor).build() }
         install(ContentNegotiation) {
             json(json)
         }
@@ -364,44 +368,92 @@ object InnerTubeXResolver {
         allowHls: Boolean = false,
         isLive: Boolean = false,
         premium: Boolean = false,
+        anonymousOnly: Boolean = false,
+        client: String? = null,
     ): Extracted? {
         val session = syncInnerTubeSession()
         val initialAllowHls = allowHls || isLive
         val premiumOpus = premium && !requireM4a && !isLive && maxKbps >= PREMIUM_OPUS_KBPS
-        val excludedNow = excludedFor(videoId) + skipClients
-        var resolveFailure: StreamResolveException? = null
-        var stream = try {
-            extractor.extract(
-                videoId = videoId,
-                hints = ContentHints(
-                    isLive = true.takeIf { isLive },
-                )
-                    .withPremium(premiumOpus)
-                    .withStreamCapabilities(
-                        allowHls = initialAllowHls,
-                        allowSabr = false,
-                        allowBoundedRange = true,
-                    ),
-                excludedClients = excludedNow,
-                audioQuality = when {
-                    requireM4a -> AudioQuality.MP4
-                    maxKbps <= LOW_KBPS -> AudioQuality.LOW
-                    premiumOpus -> AudioQuality.HIGH
-                    else -> AudioQuality.AUTO
-                },
-                clientPlaybackNonce = generateClientPlaybackNonce(),
+        val excludedNow = excludedFor(videoId) + skipClients +
+            (if (anonymousOnly) ACCOUNT_CLIENT_IDS else emptySet())
+        val hints = ContentHints(
+            isLive = true.takeIf { isLive },
+        )
+            .withPremium(premiumOpus)
+            .withStreamCapabilities(
+                allowHls = initialAllowHls,
+                allowSabr = false,
+                allowBoundedRange = true,
             )
-        } catch (e: StreamResolveException) {
-            resolveFailure = e
-            val summary = e.diagnostics?.attempts?.joinToString(", ") {
-                "${it.profileId ?: it.clientName}=${it.outcome}"
-            }.orEmpty()
-            if (summary.isNotEmpty()) {
-                TrackLog.w(TAG, "InnerTubeX diagnostics for $videoId (${e.reason}): $summary", about = videoId)
+        val audioQuality = when {
+            requireM4a -> AudioQuality.MP4
+            maxKbps <= LOW_KBPS -> AudioQuality.LOW
+            premiumOpus -> AudioQuality.HIGH
+            else -> AudioQuality.AUTO
+        }
+        var resolveFailure: StreamResolveException? = null
+        var stream: ExtractedStream? = if (client != null) {
+            try {
+                extractor.extract(
+                    videoId = videoId,
+                    hints = hints.copy(playbackClientOverrideId = client),
+                    excludedClients = excludedNow,
+                    audioQuality = audioQuality,
+                    clientPlaybackNonce = generateClientPlaybackNonce(),
+                )
+            } catch (e: StreamResolveException) {
+                resolveFailure = e
+                null
+            } ?: run {
+                resolveFailure?.let { throw it }
+                return null
             }
-            null
-        } ?: run {
-            if (!isLive) {
+        } else {
+            val signedIn = if (signedInFirst(premiumOpus, isLive, excludedNow)) {
+                val attempt = try {
+                    extractor.extract(
+                        videoId = videoId,
+                        hints = hints.copy(playbackClientOverrideId = SIGNED_IN_CLIENT),
+                        excludedClients = excludedNow,
+                        audioQuality = audioQuality,
+                        clientPlaybackNonce = generateClientPlaybackNonce(),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    TrackLog.d(TAG, "signed-in $SIGNED_IN_CLIENT found nothing for $videoId: ${e.message}", about = videoId)
+                    null
+                }
+                if (attempt != null && attempt.sabrBootstrap == null) {
+                    attempt
+                } else {
+                    onSignedInFirstFailed()
+                    null
+                }
+            } else {
+                null
+            }
+            signedIn ?: try {
+                extractor.extract(
+                    videoId = videoId,
+                    hints = hints,
+                    excludedClients = excludedNow,
+                    audioQuality = audioQuality,
+                    clientPlaybackNonce = generateClientPlaybackNonce(),
+                )
+            } catch (e: StreamResolveException) {
+                resolveFailure = e
+                val summary = e.diagnostics?.attempts?.joinToString(", ") {
+                    "${it.profileId ?: it.clientName}=${it.outcome}"
+                }.orEmpty()
+                if (summary.isNotEmpty()) {
+                    TrackLog.w(TAG, "InnerTubeX diagnostics for $videoId (${e.reason}): $summary", about = videoId)
+                }
+                null
+            }
+        }
+        if (stream == null) {
+            if (!isLive && !anonymousOnly) {
                 extractWithTokenizedFallback(
                     videoId = videoId,
                     maxKbps = maxKbps,
@@ -477,6 +529,47 @@ object InnerTubeXResolver {
         if (minted.size >= MAX_REMEMBERED) minted.clear()
         minted[resolvedUrl] = extracted
         return extracted
+    }
+
+    // ---- Signed in first ----------------------------------------------------
+
+    /** Signed-in asks that found nothing or whose link was refused, in a row. */
+    @Volatile
+    private var signedInFailures = 0
+
+    /** Until when ([MonotonicClock]) ordinary songs skip the signed-in ask. */
+    @Volatile
+    private var signedInPausedUntil = 0L
+
+    /**
+     * Whether to ask the signed-in [SIGNED_IN_CLIENT] before InnerTubeX's usual
+     * order. Left alone, InnerTubeX asks anonymous/other clients first; signed
+     * in without Premium audio, asking YouTube Music's web client first with
+     * the user's account gives better first-try success.
+     */
+    private fun signedInFirst(premiumOpus: Boolean, isLive: Boolean, excludedClients: Set<String>): Boolean =
+        !premiumOpus && !isLive &&
+            !Innertube.cookie.isNullOrBlank() &&
+            excludedClients.none(::isSignedInClient) &&
+            MonotonicClock.nowMs() >= signedInPausedUntil
+
+    private fun isSignedInClient(profileId: String): Boolean =
+        profileId == SIGNED_IN_CLIENT || profileId.startsWith("${SIGNED_IN_CLIENT}__")
+
+    /**
+     * How a probe of a link from [profileId] went, so the signed-in ask learns
+     * when the account's links are refused. Other clients' links say nothing about it.
+     */
+    fun onProbed(profileId: String, playable: Boolean) {
+        if (!isSignedInClient(profileId)) return
+        if (playable) signedInFailures = 0 else onSignedInFirstFailed()
+    }
+
+    private fun onSignedInFirstFailed() {
+        if (++signedInFailures < SIGNED_IN_FAILURE_LIMIT) return
+        signedInFailures = 0
+        signedInPausedUntil = MonotonicClock.nowMs() + SIGNED_IN_PAUSE_MS
+        TrackLog.w(TAG, "signed-in $SIGNED_IN_CLIENT failed $SIGNED_IN_FAILURE_LIMIT times in a row; anonymous first for a while")
     }
 
     /** A music video's picture: a video-only stream (SABR, direct, or HLS), and the identity its fetch has to wear. */
@@ -689,6 +782,7 @@ object InnerTubeXResolver {
         allowHls: Boolean = false,
         allowSabr: Boolean = true,
         isLive: Boolean = false,
+        client: String? = null,
     ): VideoStream? {
         syncInnerTubeSession()
         val initialAllowHls = allowHls || isLive
@@ -699,6 +793,7 @@ object InnerTubeXResolver {
                 isLive = true.takeIf { isLive },
                 wantVideo = true,
                 maxVideoHeight = maxHeight,
+                playbackClientOverrideId = client,
             ).withStreamCapabilities(
                 allowHls = initialAllowHls,
                 allowSabr = if (isLive) false else allowSabr,
@@ -866,6 +961,9 @@ object InnerTubeXResolver {
         minted.clear()
         mintedVideoHeaders.clear()
         recentPlayerConfigs.clear()
+        // Another account, or none: what the last one's signed-in asks met says nothing of it.
+        signedInFailures = 0
+        signedInPausedUntil = 0L
         // A new cookie or visitor means a new player config and PoToken binding.
         if (prefs != null) warm(0)
         _sessionGeneration.update { it + 1 }
@@ -883,6 +981,21 @@ object InnerTubeXResolver {
     private const val LOW_KBPS = 64
     private const val PREMIUM_OPUS_KBPS = 256
     private const val EXCLUDE_MS = 10 * 60 * 1000L
+    /**
+     * The anonymous visionOS client, used as a fast fallback for audio and video.
+     * Named explicitly via [ContentHints.playbackClientOverrideId], InnerTubeX
+     * lets it serve tracks/videos that its default ordering either skips or
+     * tries too late.
+     */
+    const val VISIONOS_CLIENT = "VISIONOS_0_1"
+    /** The signed-in client an ordinary song is asked of first: YouTube Music's web app. */
+    private const val SIGNED_IN_CLIENT = "WEB_REMIX"
+    private const val SIGNED_IN_FAILURE_LIMIT = 3
+    private const val SIGNED_IN_PAUSE_MS = 30 * 60 * 1000L
+    /** Every client in InnerTubeX's catalog that sends the account's cookie when there is one. */
+    private val ACCOUNT_CLIENT_IDS: Set<String> by lazy {
+        PlaybackClientCatalog.manifests.filter { it.client.loginSupported }.mapTo(HashSet()) { it.id }
+    }
     private const val FALLBACK_CONFIG_TTL_MS = 30 * 60 * 1000L
     private const val PLAYER_STS_FETCH_TIMEOUT_MS = 8_000L
     private const val MAX_REMEMBERED = 64
