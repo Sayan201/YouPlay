@@ -24,9 +24,9 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 
 ## Architecture & Design Rules
 
-- **Navigation**: State-driven in `MainActivity.kt` (no `NavHost`). Tab constants `TAB_HOME=0`, `TAB_RADIO=1`, `TAB_LIBRARY=2`, `TAB_SEARCH=3`, `TAB_PODCASTS=4`; detail stack in `MainViewModel.detailStack` (`StateFlow`).
+- **Navigation**: State-driven in `MainActivity.kt` (no `NavHost`). Tab constants `TAB_HOME=0`, `TAB_RADIO=1`, `TAB_LIBRARY=2`, `TAB_SEARCH=3`, `TAB_PODCASTS=4`; detail stack in `MainViewModel.detailStack` (`StateFlow`). App-wide predictive back uses `HandlePredictiveBack` (`BackCardMotion.kt`) with separate `backCardState` / `overlayBackCardState`; `SettingsSheet` only registers its own `BackHandler` when `onSectionChange == null` so sub-section back never steals priority from overlays (`Sources`, `Equalizer`, etc.).
 - **Persistence**: No Room/SQLite in `:app`. Uses `SharedPreferences` (`bitchord_settings`), `EncryptedPrefs` (`bitchord_auth`), and singleton stores (`AuthStore`, `DownloadStore`, `LocalPlaylistStore`, `MelodyStore`, etc.) initialized in `BitChordApplication.onCreate()`.
-- **Playback**: Media3 `PlaybackService` (`MediaLibraryService`) + `QueueCoordinator`, `Autoplay`, `CrossfadeController`, `SponsorBlockPlaybackController`, DSP processors, `PrecisionAudioSink`, `LosslessOutput`, `FfmpegAudioRenderer` fallback. Extraction: `InnerTubeXResolver` + `StreamResolver` + `NewPipeExtractor` fallback + `PoTokenWebView`.
+- **Playback**: Media3 `PlaybackService` (`MediaLibraryService`) + `QueueCoordinator`, `Autoplay`, `CrossfadeController`, `SponsorBlockPlaybackController`, DSP processors, `PrecisionAudioSink`, `LosslessOutput`, `FfmpegAudioRenderer` fallback. Mid-song quality upgrades (`swapIn`) audition silently then equal-power crossfade (`320ms`) onto `spare` (`adoptPlayerForQualityUpgrade`) with `replaceMediaItem` fallback. Extraction: `InnerTubeXResolver` + `StreamResolver` + `NewPipeExtractor` fallback + `PoTokenWebView`.
 - **Design system (`.agents/rules/chordplay-design-system.md` + `docs/CHORDPLAY_DESIGN_SYSTEM.md`)**:
   - Multi-layer frosted glass with `Haze` blur + `1dp` `Color.White.copy(alpha = 0.08f)` border (no flat opaque panels).
   - Dynamic artwork palette tinting with WCAG AA contrast; `#0D0E12` base / `#000000` OLED.

@@ -11,7 +11,11 @@
 
 package com.music.bitchord.ui.components.glass
 
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -22,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Predictive back card-lift curves and state, adapted from ozyern/exhale's
@@ -95,3 +100,36 @@ fun Modifier.predictiveBackCard(state: BackCardState): Modifier =
                 drawRect(Color.Black, alpha = BackCardMotion.SCRIM_ALPHA * BackCardMotion.lift(p) * 0.25f)
             }
         }
+
+/**
+ * Reusable predictive back handler that drives a [BackCardState] during an
+ * edge swipe and springs cleanly back on cancel via [ExhaleMotion.settle].
+ */
+@Composable
+fun HandlePredictiveBack(
+    enabled: Boolean,
+    state: BackCardState,
+    reduceMotion: Boolean,
+    onBack: () -> Unit,
+) {
+    PredictiveBackHandler(enabled = enabled) { events ->
+        try {
+            events.collect { event ->
+                state.side = if (event.swipeEdge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+                state.progress = if (reduceMotion) 0f else event.progress
+            }
+            state.progress = 0f
+            onBack()
+        } catch (_: CancellationException) {
+            if (reduceMotion) {
+                state.progress = 0f
+            } else {
+                animate(
+                    initialValue = state.progress,
+                    targetValue = 0f,
+                    animationSpec = ExhaleMotion.settle(),
+                ) { value, _ -> state.progress = value }
+            }
+        }
+    }
+}

@@ -4578,30 +4578,58 @@ class PlaybackService : MediaLibraryService() {
             // NerdStats cleanup for why the pre-upgrade claim has to be
             // captured here rather than looked up again on revert.
             val previousFormat = NerdStats.declaredFormat(mediaId)
-            swappingMediaId = mediaId
-            swapCutAt = SystemClock.elapsedRealtime()
             val upgradedMetadata = now.item.mediaMetadata.buildUpon()
                 .setExtras(Bundle(now.item.mediaMetadata.extras ?: Bundle()).apply {
                     putBoolean(EXTRA_QUALITY_UPGRADED, true)
                 })
                 .build()
-            player.replaceMediaItem(
-                player.currentMediaItemIndex,
-                now.item.buildUpon()
-                    .setUri(upgradedUri)
-                    .setMediaMetadata(upgradedMetadata)
-                    .withResolvedStreamType(stream.url)
-                    .build(),
-            )
+            val upgradedItem = now.item.buildUpon()
+                .setUri(upgradedUri)
+                .setMediaMetadata(upgradedMetadata)
+                .withResolvedStreamType(stream.url)
+                .build()
             val upgradedSourceName = stream.sourceConfigId?.let { SourceRegistry.config(it)?.displayName }
                 ?: "Upgrade"
+            val standbyPlayer = spare
+            val smoothOk = if (standbyPlayer != null && crossfade?.isTransitioning() != true) {
+                crossfadeIntoQualityUpgrade(
+                    mediaId = mediaId,
+                    activePlayer = player,
+                    standbyPlayer = standbyPlayer,
+                    upgradedItem = upgradedItem,
+                )
+            } else {
+                false
+            }
+            val commitPosition: Long
+            if (smoothOk) {
+                swapCutAt = null
+                commitPosition = this@PlaybackService.player?.currentPosition ?: now.position
+            } else {
+                if (this@PlaybackService.player !== player ||
+                    player.currentMediaItem?.mediaId != mediaId ||
+                    crossfade?.isTransitioning() == true
+                ) {
+                    QualityUpgrade.shelve(mediaId, stream)
+                    TrackLog.d("BitChord", "upgrade for $mediaId shelved during standby handoff")
+                    return@withContext
+                }
+                swappingMediaId = mediaId
+                swapCutAt = SystemClock.elapsedRealtime()
+                commitPosition = player.currentPosition
+                player.replaceMediaItem(player.currentMediaItemIndex, upgradedItem)
+                player.seekTo(player.currentMediaItemIndex, commitPosition)
+                player.prepare()
+            }
             NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
             NerdStats.recordSource(mediaId, upgradedSourceName)
-            player.seekTo(player.currentMediaItemIndex, now.position)
-            player.prepare()
             QualityUpgrade.unshelve(mediaId)
-            TrackLog.d("BitChord", "upgraded to ${stream.format.summary} at ${now.position}ms ($upgradedSourceName)")
-            watchUpgrade(mediaId, now.uri, now.position, now.duration, previousFormat)
+            TrackLog.d(
+                "BitChord",
+                "upgraded to ${stream.format.summary} at ${commitPosition}ms ($upgradedSourceName, " +
+                    "${if (smoothOk) "smooth-crossfade" else "replace"})",
+            )
+            watchUpgrade(mediaId, now.uri, commitPosition, now.duration, previousFormat)
             if (QualityUpgrade.continueAfterLossySwap(mediaId)) {
                 // The immediate JioSaavn improvement stays audible while a
                 // slower lossless source is checked against its higher-quality
@@ -4611,7 +4639,7 @@ class PlaybackService : MediaLibraryService() {
                 val firstPass = upgradeJob
                 scope.launch {
                     firstPass?.join()
-                    lookForBetterCopy(player)
+                    this@PlaybackService.player?.let { lookForBetterCopy(it) }
                 }
             }
             // The opening again, this time sized for Automix rather than for
@@ -4643,6 +4671,178 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
         }
+    }
+
+    /**
+     * Smoothly crossfades an already-auditioned quality upgrade onto [standbyPlayer]
+     * using equal-power gains so YouTube Music → JioSaavn / Lossless switches never
+     * drop to silence. Returns `false` if standby cannot prepare or is interrupted
+     * before the fade starts, allowing [swapIn] to fall back cleanly.
+     */
+    private suspend fun crossfadeIntoQualityUpgrade(
+        mediaId: String,
+        activePlayer: ExoPlayer,
+        standbyPlayer: ExoPlayer,
+        upgradedItem: MediaItem,
+    ): Boolean {
+        val currentIndex = activePlayer.currentMediaItemIndex
+        if (currentIndex !in 0 until activePlayer.mediaItemCount) return false
+        val newItems = (0 until activePlayer.mediaItemCount).map { i ->
+            if (i == currentIndex) upgradedItem else activePlayer.getMediaItemAt(i)
+        }
+        val wasPlaying = activePlayer.playWhenReady
+
+        standbyPlayer.stop()
+        standbyPlayer.clearMediaItems()
+        standbyPlayer.skipSilenceEnabled = activePlayer.skipSilenceEnabled
+        standbyPlayer.repeatMode = activePlayer.repeatMode
+        standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
+        standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        standbyPlayer.volume = 0f
+        standbyPlayer.setMediaItems(newItems, currentIndex, activePlayer.currentPosition.coerceAtLeast(0L))
+        spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
+        standbyPlayer.playWhenReady = false
+        standbyPlayer.prepare()
+
+        val readyDeadline = SystemClock.elapsedRealtime() + UPGRADE_STANDBY_READY_MS
+        var isReady = false
+        while (SystemClock.elapsedRealtime() < readyDeadline) {
+            if (player !== activePlayer ||
+                activePlayer.currentMediaItemIndex != currentIndex ||
+                activePlayer.currentMediaItem?.mediaId != mediaId ||
+                crossfade?.isTransitioning() == true
+            ) {
+                resetStandbyPlayer(standbyPlayer)
+                return false
+            }
+            if (standbyPlayer.playbackState == Player.STATE_READY) {
+                isReady = true
+                break
+            }
+            if (standbyPlayer.playbackState == Player.STATE_IDLE && standbyPlayer.playerError != null) {
+                break
+            }
+            delay(16)
+        }
+
+        if (!isReady) {
+            TrackLog.w("BitChord", "quality upgrade standby not ready; falling back to replace", about = mediaId)
+            resetStandbyPlayer(standbyPlayer)
+            return false
+        }
+
+        // Sync standby directly to the live playback position right before fading in.
+        standbyPlayer.seekTo(currentIndex, activePlayer.currentPosition.coerceAtLeast(0L))
+        val willPlay = wasPlaying && activePlayer.playWhenReady
+        if (willPlay) {
+            standbyPlayer.play()
+            val runDeadline = SystemClock.elapsedRealtime() + 600L
+            while (!standbyPlayer.isPlaying && SystemClock.elapsedRealtime() < runDeadline) {
+                if (player !== activePlayer || activePlayer.currentMediaItemIndex != currentIndex) {
+                    resetStandbyPlayer(standbyPlayer)
+                    return false
+                }
+                delay(10)
+            }
+            if (standbyPlayer.isPlaying) {
+                standbyPlayer.seekTo(currentIndex, activePlayer.currentPosition.coerceAtLeast(0L))
+                val resyncDeadline = SystemClock.elapsedRealtime() + 300L
+                while (standbyPlayer.playbackState != Player.STATE_READY &&
+                    SystemClock.elapsedRealtime() < resyncDeadline
+                ) {
+                    delay(10)
+                }
+            }
+        } else {
+            val seekDeadline = SystemClock.elapsedRealtime() + 400L
+            while (standbyPlayer.playbackState != Player.STATE_READY &&
+                SystemClock.elapsedRealtime() < seekDeadline
+            ) {
+                delay(10)
+            }
+        }
+
+        if (player !== activePlayer ||
+            activePlayer.currentMediaItemIndex != currentIndex ||
+            activePlayer.currentMediaItem?.mediaId != mediaId ||
+            crossfade?.isTransitioning() == true
+        ) {
+            resetStandbyPlayer(standbyPlayer)
+            return false
+        }
+
+        if (willPlay) {
+            val fadeStart = SystemClock.elapsedRealtime()
+            try {
+                while (true) {
+                    val elapsed = SystemClock.elapsedRealtime() - fadeStart
+                    val progress = (elapsed.toFloat() / UPGRADE_CROSSFADE_MS).coerceIn(0f, 1f)
+                    if (player !== activePlayer ||
+                        activePlayer.currentMediaItemIndex != currentIndex ||
+                        activePlayer.currentMediaItem?.mediaId != mediaId ||
+                        crossfade?.isTransitioning() == true
+                    ) {
+                        resetStandbyPlayer(standbyPlayer)
+                        activePlayer.volume = 1f
+                        return false
+                    }
+                    if (standbyPlayer.playWhenReady != activePlayer.playWhenReady) {
+                        standbyPlayer.playWhenReady = activePlayer.playWhenReady
+                    }
+                    val inGain = sin(progress * (PI / 2.0)).toFloat()
+                    val outGain = cos(progress * (PI / 2.0)).toFloat()
+                    standbyPlayer.volume = inGain
+                    activePlayer.volume = outGain
+                    val swapTrim = 1f / sqrt((inGain + outGain).coerceAtLeast(1f))
+                    loudnessA.setBlendTrim(swapTrim)
+                    loudnessB.setBlendTrim(swapTrim)
+                    if (progress >= 1f) break
+                    delay(16)
+                }
+            } finally {
+                loudnessA.setBlendTrim(1f)
+                loudnessB.setBlendTrim(1f)
+            }
+        }
+
+        adoptPlayerForQualityUpgrade(outgoing = activePlayer, incoming = standbyPlayer)
+        return true
+    }
+
+    private fun resetStandbyPlayer(standbyPlayer: ExoPlayer) {
+        standbyPlayer.stop()
+        standbyPlayer.clearMediaItems()
+        standbyPlayer.volume = 1f
+    }
+
+    /**
+     * Hands session ownership to [incoming] after a smooth quality upgrade without
+     * re-firing [onTrackBecameCurrent] (the track identity has not changed).
+     */
+    private fun adoptPlayerForQualityUpgrade(outgoing: ExoPlayer, incoming: ExoPlayer) {
+        smoothPause.cancel(restoreVolume = true)
+        setSessionOwner(outgoing, owns = false)
+        setSessionOwner(incoming, owns = true)
+
+        outgoing.removeListener(playbackListener)
+        outgoing.removeAnalyticsListener(formatListener)
+
+        player = incoming
+        spare = outgoing
+
+        val heldFilter = activeFilter
+        activeFilter = spareFilter
+        spareFilter = heldFilter
+
+        incoming.addListener(playbackListener)
+        incoming.addAnalyticsListener(formatListener)
+
+        mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
+
+        incoming.volume = 1f
+        resetStandbyPlayer(outgoing)
+        swappingMediaId = null
+        refreshCustomLayouts()
     }
 
     /** Main thread. Null unless [mediaId] is still current and has another upgrade slot. */
@@ -9060,6 +9260,8 @@ class PlaybackService : MediaLibraryService() {
          * ordinary swap, minutes from any blend, is as immediate as it was.
          */
         const val UPGRADE_AFTER_CROSSFADE_MS = 5_000L
+        const val UPGRADE_STANDBY_READY_MS = 3_000L
+        const val UPGRADE_CROSSFADE_MS = 320L
 
         /**
          * How long a replacement gets to report a length before it is

@@ -27,9 +27,7 @@ import android.view.WindowManager
 import com.music.bitchord.ui.player.AndroidPlayerHost
 import com.music.bitchord.ui.player.PlayerPlatform
 import android.widget.Toast
-import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -355,6 +353,7 @@ import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
 import com.music.bitchord.ui.components.glass.AndroidLiquidToggle
 import com.music.bitchord.ui.components.glass.BackCardState
 import com.music.bitchord.ui.components.glass.ExhaleMotion
+import com.music.bitchord.ui.components.glass.HandlePredictiveBack
 import com.music.bitchord.ui.components.glass.LocalGlassLight
 import com.music.bitchord.ui.components.glass.predictiveBackCard
 import com.music.bitchord.ui.components.glass.rememberGlassLight
@@ -678,9 +677,17 @@ class MainActivity : AppCompatActivity() {
                 val glassLight = rememberGlassLight(
                     enabled = liquidGlassEnabled && isGlassSupported(),
                 )
-                val usePremiumSwitch = premiumGlassEnabled &&
+                val targetPremiumSwitch = premiumGlassEnabled &&
                     isRuntimeShaderSupported() &&
                     !reduceDynamicBlurForGlass
+                // Defer swapping the switch renderer until the toggle finishes gliding so
+                // flipping Premium Glass ON/OFF never unmounts or snaps the switch mid-tap.
+                var usePremiumSwitch by remember { mutableStateOf(targetPremiumSwitch) }
+                LaunchedEffect(targetPremiumSwitch) {
+                    if (targetPremiumSwitch == usePremiumSwitch) return@LaunchedEffect
+                    delay(if (targetPremiumSwitch) 260L else 360L)
+                    usePremiumSwitch = targetPremiumSwitch
+                }
                 val premiumSwitchRenderer: PremiumSwitchRenderer? = remember(usePremiumSwitch) {
                     if (usePremiumSwitch) {
                         { checked, onCheckedChange, modifier, enabled, darkSurface, accentOverride ->
@@ -3540,10 +3547,16 @@ private fun BitChordApp(
         // leaves the tab bar and mini player in place.
         // Replay's three layers unwind in the order they were opened. Ahead of
         // every other handler because they are drawn over everything else.
+        val backCardState = remember { BackCardState() }
+        val overlayBackCardState = remember { BackCardState() }
+        val settingsSubOverlayOpen = showSpotify || showDiscord || showAccountScrobbling ||
+            showSources || showListenTogether || showEqualizer || showReplay
         BackHandler(enabled = showReplayShare) { showReplayShare = false }
         BackHandler(enabled = replayStory != null && !showReplayShare) { replayStory = null }
-        BackHandler(
+        HandlePredictiveBack(
             enabled = showReplay && replayStory == null && !showReplayShare,
+            state = if (settingsSubScreen == "replay") overlayBackCardState else backCardState,
+            reduceMotion = reducePlayerMotion,
         ) {
             if (settingsSubScreen == "replay") {
                 // Dismiss Replay overlay and return to SettingsSheet beneath.
@@ -3553,82 +3566,115 @@ private fun BitChordApp(
                 showReplay = false
             }
         }
-        val backCardState = remember { BackCardState() }
-        PredictiveBackHandler(
+        HandlePredictiveBack(
             enabled = (detail != null && showSpotify) || (detail != null && !showSettings && !showAccountScrobbling && !showSources && !showListenTogether &&
                 !showEqualizer && !showReplay),
-        ) { events ->
-            try {
-                events.collect { event ->
-                    backCardState.side = if (event.swipeEdge == BackEventCompat.EDGE_RIGHT) -1f else 1f
-                    backCardState.progress = if (reducePlayerMotion) 0f else event.progress
-                }
-                backCardState.progress = 0f
-                viewModel.closeDetail()
-            } catch (_: CancellationException) {
-                if (reducePlayerMotion) {
-                    backCardState.progress = 0f
-                } else {
-                    animate(
-                        initialValue = backCardState.progress,
-                        targetValue = 0f,
-                        animationSpec = ExhaleMotion.settle(),
-                    ) { value, _ -> backCardState.progress = value }
-                }
-            }
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
+            viewModel.closeDetail()
         }
-        BackHandler(enabled = selectedMoodGenre != null && detail == null && !showSettings && !showReplay && !showMelody) {
+        HandlePredictiveBack(
+            enabled = selectedMoodGenre != null && detail == null && !showSettings && !showReplay && !showMelody,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             viewModel.closeMoodGenre()
         }
-        BackHandler(enabled = showMelody && detail == null && !showSettings && !showReplay) {
+        HandlePredictiveBack(
+            enabled = showMelody && detail == null && !showSettings && !showReplay,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showMelody = false
         }
-        BackHandler(enabled = showGenres && selectedMoodGenre == null && detail == null && !showSettings && !showReplay && !showMelody) {
+        HandlePredictiveBack(
+            enabled = showGenres && selectedMoodGenre == null && detail == null && !showSettings && !showReplay && !showMelody,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showGenres = false
         }
-        BackHandler(enabled = showAllLiveStations && detail == null && !showSettings && !showReplay && !showMelody) {
+        HandlePredictiveBack(
+            enabled = showAllLiveStations && detail == null && !showSettings && !showReplay && !showMelody,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showAllLiveStations = false
         }
-        BackHandler(enabled = showDiscord) {
+        HandlePredictiveBack(
+            enabled = showDiscord,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showDiscord = false
         }
-        BackHandler(enabled = showSpotify && detail == null) {
+        HandlePredictiveBack(
+            enabled = showSpotify && detail == null,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showSpotify = false
         }
-        BackHandler(enabled = showAccountScrobbling && !showDiscord && !showSpotify) {
+        HandlePredictiveBack(
+            enabled = showAccountScrobbling && !showDiscord && !showSpotify,
+            state = if (settingsSubScreen == "account_scrobbling") overlayBackCardState else backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showAccountScrobbling = false
             if (settingsSubScreen == "account_scrobbling") settingsSubScreen = null
         }
-        BackHandler(enabled = showSources) {
+        HandlePredictiveBack(
+            enabled = showSources,
+            state = if (settingsSubScreen == "sources") overlayBackCardState else backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showSources = false
             if (settingsSubScreen == "sources") settingsSubScreen = null
         }
-        BackHandler(enabled = showListenTogether) {
+        HandlePredictiveBack(
+            enabled = showListenTogether,
+            state = if (settingsSubScreen == "listen_together") overlayBackCardState else backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showListenTogether = false
             if (settingsSubScreen == "listen_together") settingsSubScreen = null
         }
-        BackHandler(enabled = showEqualizer) {
+        HandlePredictiveBack(
+            enabled = showEqualizer,
+            state = if (settingsSubScreen == "equalizer") overlayBackCardState else backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showEqualizer = false
             if (settingsSubScreen == "equalizer") settingsSubScreen = null
         }
         // One back step out of Settings, or out of any tab but Home, lands on
         // Home rather than exiting — only Home itself hands back to the system,
         // which is what actually closes/minimizes the app.
-        BackHandler(enabled = showSettings && currentSettingsSection != null) {
+        HandlePredictiveBack(
+            enabled = showSettings && currentSettingsSection != null && !settingsSubOverlayOpen,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             currentSettingsSection = currentSettingsSection?.parentSection()
         }
-        BackHandler(enabled = showSettings && currentSettingsSection == null && !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer && !showReplay) {
+        HandlePredictiveBack(
+            enabled = showSettings && currentSettingsSection == null && !settingsSubOverlayOpen,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
             showSettings = false
             // Only when Settings was the whole of what was on screen. Opened
             // over Replay or over a release page, closing it reveals that again
             // rather than throwing both away.
             if (detail == null && !showReplay) selectedTab = startTab
         }
-        BackHandler(
-            enabled = detail == null && !showSettings && !showAccountScrobbling && !showSpotify &&
-                !showSources && !showListenTogether && !showEqualizer && !showReplay &&
+        HandlePredictiveBack(
+            enabled = detail == null && !showSettings && !settingsSubOverlayOpen &&
                 !showMelody && !showGenres && selectedMoodGenre == null &&
                 selectedTab != startTab,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
         ) {
             selectedTab = startTab
         }
@@ -3640,12 +3686,30 @@ private fun BitChordApp(
         BackHandler(enabled = editingSource != null) { editingSource = null }
         BackHandler(enabled = editingPartyServer) { editingPartyServer = false }
         BackHandler(enabled = editingSignatureApi) { editingSignatureApi = false }
-        BackHandler(enabled = showHistory) { showHistory = false }
+        HandlePredictiveBack(
+            enabled = showHistory,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
+            showHistory = false
+        }
         // Disabled while a detail page is open over the grid: that one's own
         // BackHandler below has to close first, or back would skip past it
         // straight to Library. See [onLibraryItemClick].
-        BackHandler(enabled = libraryShowAll != null && detail == null) { libraryShowAll = null }
-        BackHandler(enabled = detailActiveShelf != null) { detailActiveShelf = null }
+        HandlePredictiveBack(
+            enabled = libraryShowAll != null && detail == null,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
+            libraryShowAll = null
+        }
+        HandlePredictiveBack(
+            enabled = detailActiveShelf != null,
+            state = backCardState,
+            reduceMotion = reducePlayerMotion,
+        ) {
+            detailActiveShelf = null
+        }
 
         // The player is drawn over the page in this same window, so while it
         // is up the page leaves the semantics tree: TalkBack must not walk or
@@ -5003,7 +5067,10 @@ private fun BitChordApp(
                 // Discord (pushed over Account) was covered by the page it opened
                 // from — hence skipped while it is up.
                 IsolatedScope {
-                when (settingsSubScreen.takeUnless { showDiscord || showSpotify }) {
+                val activeSettingsSubScreen = settingsSubScreen.takeUnless { showDiscord || showSpotify }
+                if (activeSettingsSubScreen != null) {
+                Box(modifier = Modifier.fillMaxSize().predictiveBackCard(overlayBackCardState)) {
+                when (activeSettingsSubScreen) {
                     "account_scrobbling" -> {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
@@ -5111,6 +5178,8 @@ private fun BitChordApp(
                             }
                         }
                     }
+                }
+                }
                 }
                 }
 

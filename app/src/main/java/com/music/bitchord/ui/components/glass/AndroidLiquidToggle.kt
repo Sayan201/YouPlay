@@ -313,6 +313,8 @@ private class LiquidToggleMotion(
     private var pressJob: Job? = null
     private var releaseJob: Job? = null
     private var settleJob: Job? = null
+    private var settleGeneration: Int = 0
+    private var pointerDown: Boolean = false
     private val velocityTracker = VelocityTracker()
     private val startMark = TimeSource.Monotonic.markNow()
 
@@ -329,21 +331,26 @@ private class LiquidToggleMotion(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             down.consume()
-            press()
-            var lastPos = down.position
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) {
-                    change.consume()
-                    break
+            pointerDown = true
+            try {
+                press()
+                var lastPos = down.position
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) {
+                        change.consume()
+                        break
+                    }
+                    val delta = change.position - lastPos
+                    lastPos = change.position
+                    if (delta != Offset.Zero) {
+                        change.consume()
+                        onDragDelta(delta)
+                    }
                 }
-                val delta = change.position - lastPos
-                lastPos = change.position
-                if (delta != Offset.Zero) {
-                    change.consume()
-                    onDragDelta(delta)
-                }
+            } finally {
+                pointerDown = false
             }
             onDragEnded()
             if (wasLastDrag()) {
@@ -373,6 +380,7 @@ private class LiquidToggleMotion(
 
     fun animateToValue(target: Float, pressed: Boolean = true) {
         val clamped = if (target.isFinite()) target.coerceIn(0f, 1f) else valueAnim.value
+        val myGen = ++settleGeneration
         settleJob?.cancel()
         settleJob = scope.launch {
             mutatorMutex.mutate {
@@ -392,20 +400,22 @@ private class LiquidToggleMotion(
                                 snapshotFlow { abs(valueAnim.value - clamped) }
                                     .first { it <= 0.28f }
                             }
-                            release()
+                            if (myGen == settleGeneration && !pointerDown) release()
                         }
                         if (velocityAnim.value != 0f) {
                             launch { velocityAnim.animateTo(0f, velocitySpec) }
                         }
                         travelJob.join()
-                        if (!pressed) release()
+                        if (!pressed && myGen == settleGeneration && !pointerDown) release()
                     }
                     released = true
                 } finally {
-                    if (!released && (pressAnim.value != 0f || scaleXAnim.value != 1f || scaleYAnim.value != 1f)) {
-                        launch { pressAnim.animateTo(0f, pressSpec) }
-                        launch { scaleXAnim.animateTo(1f, scaleXSpec) }
-                        launch { scaleYAnim.animateTo(1f, scaleYSpec) }
+                    // Only release if no newer tap/drag superseded this animation; otherwise
+                    // spawning unowned release animations here fights the active tap's press().
+                    if (!released && myGen == settleGeneration && !pointerDown &&
+                        (pressAnim.value != 0f || scaleXAnim.value != 1f || scaleYAnim.value != 1f)
+                    ) {
+                        release()
                     }
                 }
             }

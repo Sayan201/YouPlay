@@ -253,7 +253,11 @@ fun SettingsScreen(
         }
     }
 
-    BackHandler(enabled = effectiveSection != null) {
+    // When MainActivity owns currentSection via onSectionChange, it also owns the
+    // BackHandler in proper LIFO priority behind overlays (Sources, Equalizer, etc.).
+    // Registering a competing BackHandler here stole the first back gesture while
+    // an overlay was open over a Settings sub-section.
+    BackHandler(enabled = onSectionChange == null && effectiveSection != null) {
         updateSection(effectiveSection?.parentSection())
     }
 
