@@ -127,6 +127,16 @@ enum class SourceKind(
         rank = 1,
     ),
 
+    ARCHIVE_FLAC(
+        label = "Internet Archive FLAC",
+        detail = "Automatically upgrades matching tracks to free public FLAC copies from Internet Archive (live tapes, netlabels, Creative Commons & public domain). No account needed.",
+        labels = listOf("FLAC", "Free", "Public"),
+        needsServer = false,
+        canServeLossless = true,
+        worthPrefetching = false,
+        rank = 2,
+    ),
+
     JIOSAAVN(
         label = "JioSaavn",
         detail = "Optional JioSaavn streams up to 320kbps AAC/MP4. Catalogue matching can select the wrong song.",
