@@ -168,6 +168,9 @@ interface PlayerHost {
     @Composable
     fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit, accentColor: Color? = null)
 
+    /** Asks the active playback service to smooth-switch to a ready HQ/Lossless upgrade. */
+    fun requestUpgradeQuality() = Unit
+
     /** Casting to a network receiver. Absent, and so never drawn, where the platform has none. */
     val castState: StateFlow<CastUi> get() = NoCast
 

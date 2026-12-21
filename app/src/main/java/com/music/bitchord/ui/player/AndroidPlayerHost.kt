@@ -45,6 +45,7 @@ import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
 import com.music.bitchord.playback.LocalPlaybackVolume
 import com.music.bitchord.playback.LocalVolumeTarget
+import com.music.bitchord.playback.QualityUpgradeBridge
 import com.music.bitchord.playback.SponsorBlockPlaybackBridge
 import com.music.bitchord.playback.localVolumeTarget
 import com.music.bitchord.playback.cast.CastController
@@ -346,6 +347,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             isPlaying = isPlaying,
             accentColor = accentColor,
         )
+
+    override fun requestUpgradeQuality() {
+        QualityUpgradeBridge.request()
+    }
 
     // The phone is the platform that can turn picked lyrics into a picture: a
     // bitmap, a canvas, the gallery and the chooser are all Android's here. The

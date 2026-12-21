@@ -237,6 +237,26 @@ object NerdStats {
      */
     val racingLossless = MutableStateFlow<Set<String>>(emptySet())
 
+    /**
+     * YouTube (or lower-tier) video ids with a ready higher-quality upgrade
+     * waiting on the shelf for explicit user confirmation via the "Switch to
+     * HQ" pill beside the codec badge. Maps `videoId` → short label such as
+     * `"320 kbps"`, `"Lossless"`, `"Hi-Res"`, `"Atmos"`, or `"HQ"`.
+     */
+    val availableUpgrades = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    fun onUpgradeAvailable(videoId: String, label: String) {
+        if (videoId.isBlank() || label.isBlank()) return
+        availableUpgrades.update { current ->
+            val capped = if (current.size >= MAX_REMEMBERED && videoId !in current) emptyMap() else current
+            capped + (videoId to label)
+        }
+    }
+
+    fun clearUpgradeAvailable(videoId: String) {
+        availableUpgrades.update { if (videoId in it) it - videoId else it }
+    }
+
     fun onLosslessRaceStart(videoId: String) {
         // Upgrade lookups also run for read-ahead items, so two loader threads
         // can arrive here together. Assigning `value += videoId` is a
@@ -374,6 +394,7 @@ object NerdStats {
     fun forgetLastSession() {
         current.value = null
         racingLossless.value = emptySet()
+        availableUpgrades.value = emptyMap()
         picked.clear()
         declared.clear()
         sources.clear()

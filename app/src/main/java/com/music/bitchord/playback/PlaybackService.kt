@@ -191,6 +191,16 @@ import java.util.Locale
 /** Session command used by both the player UI and the media notification. */
 const val ACTION_TOGGLE_AUTOPLAY = "com.music.bitchord.action.TOGGLE_AUTOPLAY"
 
+/** Lightweight bridge letting Now Playing's "Switch to HQ" pill invoke [PlaybackService]. */
+object QualityUpgradeBridge {
+    @Volatile
+    var onUpgradeRequest: (() -> Unit)? = null
+
+    fun request() {
+        onUpgradeRequest?.invoke()
+    }
+}
+
 /** Session command used to smoothly swap the current track's version (film vs release). */
 const val ACTION_SWAP_VERSION = "com.music.bitchord.action.SWAP_VERSION"
 const val EXTRA_SWAP_MEDIA_ITEM = "bitchord.swap.media_item"
@@ -1352,6 +1362,9 @@ class PlaybackService : MediaLibraryService() {
         NerdStats.forgetLastSession()
         localBitrateCache.clear()
         QualityUpgrade.forgetLastSession()
+        QualityUpgradeBridge.onUpgradeRequest = {
+            scope.launch(Dispatchers.Main) { upgradeQualityNow() }
+        }
 
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
@@ -1481,6 +1494,7 @@ class PlaybackService : MediaLibraryService() {
             // upgrade can put another source back under the listener.
             if (dataSpec.uri.getQueryParameter(DIRECT_YOUTUBE_PARAMETER) == "1") {
                 QualityUpgrade.forget(videoId)
+                NerdStats.clearUpgradeAvailable(videoId)
                 StreamChoice.forget(videoId)
                 NerdStats.clearDeclared(videoId)
                 NerdStats.recordSource(videoId, "YouTube")
@@ -2565,6 +2579,7 @@ class PlaybackService : MediaLibraryService() {
 
         OriginalVersion.pin(song.videoId)
         QualityUpgrade.forget(song.videoId)
+        NerdStats.clearUpgradeAvailable(song.videoId)
         StreamChoice.forget(song.videoId)
         NerdStats.clearDeclared(song.videoId)
         NerdStats.recordSource(song.videoId, "YouTube")
@@ -4157,7 +4172,19 @@ class PlaybackService : MediaLibraryService() {
      * served from the disk cache was never resolved at all and is judged here
      * instead — see [adoptCachedTrack] and [QualityUpgrade.adoptUnresolved].
      */
-    private fun lookForBetterCopy(player: ExoPlayer) {
+    private fun upgradeLabelFor(stream: SourceStream): String {
+        val f = stream.format
+        val hiRes = f.isLossless == true && ((f.bitDepth ?: 0) > 16 || (f.sampleRateHz ?: 0) > 48_000)
+        return when {
+            hiRes -> "Hi-Res"
+            f.isLossless == true -> "Lossless"
+            f.isDolbyAtmos -> "Atmos"
+            f.kbps != null -> "${f.kbps} kbps"
+            else -> "HQ"
+        }
+    }
+
+    private fun lookForBetterCopy(player: ExoPlayer, userInitiated: Boolean = false) {
         if (!NetworkMonitor.online.value) return
         val item = player.currentMediaItem ?: return
         val mediaId = item.mediaId
@@ -4166,16 +4193,6 @@ class PlaybackService : MediaLibraryService() {
         val shelved = QualityUpgrade.shelvedFor(mediaId)
         if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) return
         if (upgradeJob?.isActive == true) {
-            // Already hunting for this track. One left over from a track the
-            // queue has moved past is a different matter: it can only come
-            // back with an answer about a song nobody is listening to, and
-            // until it does it holds the slot the current track needs.
-            //
-            // Unless it is proving a stream it already found, which
-            // [cancelStaleUpgradeJob] leaves alone — the fields below are then
-            // handed to this track while that one runs on unreferenced, which
-            // is all it needs: it carries its own media id and ends itself by
-            // shelving what it proved.
             if (upgradeFor == mediaId) return
             cancelStaleUpgradeJob()
         }
@@ -4184,13 +4201,14 @@ class PlaybackService : MediaLibraryService() {
             TrackLog.d("BitChord", "looking again for a better copy of $mediaId", about = mediaId)
         }
         upgradeJob = scope.launch(TrackLog.about(mediaId)) {
-            // A previous visit to this track already did all the expensive
-            // parts and lost the swap to a skip. Nothing about the answer has
-            // gone stale — the stream is still parked and its bytes are still
-            // on disk — so this goes straight to the swap and skips the ten
-            // seconds of catalogue searching it would otherwise repeat.
             if (shelved != null) {
-                TrackLog.d("BitChord", "re-offering the upgrade already proved for $mediaId")
+                if (!userInitiated) {
+                    NerdStats.onUpgradeAvailable(mediaId, upgradeLabelFor(shelved))
+                    NerdStats.onLosslessRaceEnd(mediaId)
+                    return@launch
+                }
+                TrackLog.d("BitChord", "applying user-requested upgrade for $mediaId")
+                NerdStats.clearUpgradeAvailable(mediaId)
                 NerdStats.onLosslessRaceStart(mediaId)
                 try {
                     swapIn(mediaId, shelved)
@@ -4235,6 +4253,18 @@ class PlaybackService : MediaLibraryService() {
             val better = withContext(Dispatchers.IO) {
                 QualityUpgrade.lookAgain(mediaId, playingSeconds)
             } ?: return@launch
+            if (!userInitiated) {
+                // Do not auto-switch mid-song after YouTube already started playing:
+                // different masters can drift or mismatch. Keep the ready upgrade
+                // shelved and offer a tappable "Switch to HQ" pill beside the codec badge.
+                QualityUpgrade.shelve(mediaId, better)
+                val label = upgradeLabelFor(better)
+                NerdStats.onUpgradeAvailable(mediaId, label)
+                NerdStats.onLosslessRaceEnd(mediaId)
+                TrackLog.d("BitChord", "upgrade ready for manual switch: $mediaId ($label)", about = mediaId)
+                return@launch
+            }
+            NerdStats.clearUpgradeAvailable(mediaId)
             try {
                 swapIn(mediaId, better)
             } finally {
@@ -4294,25 +4324,25 @@ class PlaybackService : MediaLibraryService() {
             TrackLog.d("BitChord", "manual upgrade ignored for $mediaId: upgrade already running", about = mediaId)
             return
         }
-        val remaining = manualUpgradeThrottle.tryAcquire(SystemClock.elapsedRealtime())
-        if (remaining > 0) {
-            TrackLog.d(
-                "BitChord",
-                "manual upgrade ignored for $mediaId: ${remaining}ms cooldown remaining",
-                about = mediaId,
-            )
-            return
+        val hasShelvedOffer = QualityUpgrade.shelvedFor(mediaId) != null
+        if (!hasShelvedOffer) {
+            val remaining = manualUpgradeThrottle.tryAcquire(SystemClock.elapsedRealtime())
+            if (remaining > 0) {
+                TrackLog.d(
+                    "BitChord",
+                    "manual upgrade ignored for $mediaId: ${remaining}ms cooldown remaining",
+                    about = mediaId,
+                )
+                return
+            }
         }
         OriginalVersion.unpin(mediaId)
-        // A manual retry is a request for the addon's state *now*. In
-        // particular, do not replay a successful empty search cached while one
-        // of the addon's upstreams was unavailable or reuse an earlier stream
-        // URL. Running calls are retained and joined; only completed track
-        // answers are discarded. The manifest is intentionally unaffected.
-        SourceRegistry.clearCompletedAddonTrackCalls()
-        QualityUpgrade.askByHand(mediaId)
-        TrackLog.d("BitChord", "upgrade asked for by hand for $mediaId", about = mediaId)
-        lookForBetterCopy(player)
+        if (!hasShelvedOffer) {
+            SourceRegistry.clearCompletedAddonTrackCalls()
+            QualityUpgrade.askByHand(mediaId)
+        }
+        TrackLog.d("BitChord", "upgrade asked for by hand for $mediaId (shelved=$hasShelvedOffer)", about = mediaId)
+        lookForBetterCopy(player, userInitiated = true)
     }
 
     /**
@@ -4636,6 +4666,7 @@ class PlaybackService : MediaLibraryService() {
             NerdStats.recordSource(mediaId, upgradedSourceName)
             publishNerdStats()
             QualityUpgrade.unshelve(mediaId)
+            NerdStats.clearUpgradeAvailable(mediaId)
             TrackLog.d(
                 "BitChord",
                 "upgraded to ${stream.format.summary} at ${commitPosition}ms ($upgradedSourceName, " +
@@ -5331,24 +5362,15 @@ class PlaybackService : MediaLibraryService() {
             runCatching { StreamResolver.resolve(videoId) }
         }
 
-        // First past the post. A null because [lookup] won is a module miss; a
-        // null because [fallback] won means YouTube has a URL and the modules
-        // are still looking — [lookup.isActive] below is what tells those
-        // apart, which is the question the old head start answered by timing
-        // out rather than by asking.
-        val quick: SourceStream? = select {
-            lookup.onAwait { it }
-            // A fallback that finished without a URL has not won anything.
-            //
-            // This clause used to yield null unconditionally, which treats "the
-            // YouTube walk is over" as "YouTube has a URL" — true only while
-            // failing was the slow outcome. It no longer is: [StreamResolver]
-            // now answers a known-unplayable track immediately, so the losing
-            // leg crosses the line first and, before this, took the track down
-            // with it while a module lookup that was about to succeed was still
-            // running. Exactly the case in the report — an age-gated track that
-            // YouTube would never serve and a catalogue that had it all along.
-            fallback.onAwait { resolved -> if (resolved.isSuccess) null else lookup.await() }
+        // Wait briefly for higher-ranked sources (e.g. JioSaavn) before falling back
+        // to YouTube on cold starts so the track starts cleanly on the better master
+        // with zero mid-song mismatch. Returns immediately if sources miss/finish early.
+        val waitedForSource = withTimeoutOrNull(SOURCE_WAIT_START_MS) { lookup.await() }
+        val quick: SourceStream? = if (waitedForSource != null) {
+            waitedForSource
+        } else {
+            val yt = fallback.await()
+            if (yt.isSuccess) null else lookup.await()
         }
 
         // A manifest cannot be substituted here, however good it is. This
@@ -7310,6 +7332,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        QualityUpgradeBridge.onUpgradeRequest = null
         smoothPause.cancel(restoreVolume = false)
         automixStudio?.detach()
         automixStudio = null
@@ -9244,6 +9267,7 @@ class PlaybackService : MediaLibraryService() {
          * enough that a dead server costs a pause rather than a stall.
          */
         const val SUBSTITUTE_TIMEOUT_MS = 20_000L
+        const val SOURCE_WAIT_START_MS = 2_500L
 
         /**
          * How much of a track has to be left for a mid-track quality swap to

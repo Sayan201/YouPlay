@@ -11,6 +11,7 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -2315,6 +2316,69 @@ fun ChordPlayQualityBadgePill(
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * Compact glass pill offered beside the codec badge when YouTube started
+ * playback after the wait-and-start timeout and a higher-quality source is
+ * ready for explicit user-initiated smooth switching.
+ */
+@Composable
+fun SwitchToUpgradePill(
+    song: Song,
+    palette: MeshPalette = remember { MeshPalette(emptyList()) },
+    modifier: Modifier = Modifier,
+) {
+    val upgrades by NerdStats.availableUpgrades.collectAsStateWithLifecycle()
+    val upgradeLabel = upgrades[song.videoId]
+    val haptics = rememberHaptics()
+    val accents = rememberLiftedArtworkAccents(palette)
+    val accentColor = accents.primary
+
+    AnimatedVisibility(
+        visible = upgradeLabel != null && song.localUri == null && !song.isLive,
+        enter = fadeIn(tween(200)) + scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)),
+        exit = fadeOut(tween(150)) + scaleOut(tween(150)),
+        modifier = modifier,
+    ) {
+        val label = upgradeLabel ?: "HQ"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier
+                .playerLiquidGlassSurface(
+                    shape = CircleShape,
+                    accentColor = accentColor,
+                    activeGlow = 0.22f,
+                    showBorder = true,
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    haptics.play(Haptic.Tap)
+                    PlayerPlatform.host.requestUpgradeQuality()
+                }
+                .padding(horizontal = 11.dp, vertical = 5.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.HighQuality,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.94f),
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = "Switch to $label",
+                color = Color.White.copy(alpha = 0.94f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

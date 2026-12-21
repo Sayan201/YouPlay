@@ -23,6 +23,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -248,13 +249,22 @@ internal fun PortraitControlDeck(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(bottom = 8.dp),
                 ) {
-                    ChordPlayQualityBadgePill(
-                        song = song,
-                        isLoading = isLoading || audioVersionSwitching,
-                        onOpenPipeline = onOpenPipeline,
-                        palette = synesthesiaPalette,
-                        isVideoPlayback = isVideoPlayback,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ChordPlayQualityBadgePill(
+                            song = song,
+                            isLoading = isLoading || audioVersionSwitching,
+                            onOpenPipeline = onOpenPipeline,
+                            palette = synesthesiaPalette,
+                            isVideoPlayback = isVideoPlayback,
+                        )
+                        SwitchToUpgradePill(
+                            song = song,
+                            palette = synesthesiaPalette,
+                        )
+                    }
                     SleeveNerdStats(
                         song = song,
                         modifier = Modifier.padding(top = 4.dp),
