@@ -44,6 +44,9 @@ import com.music.bitchord.ui.components.backdrop.highlight.HighlightElement
 import com.music.bitchord.ui.components.backdrop.highlight.HighlightStyle
 import com.music.bitchord.ui.components.backdrop.internal.ShapeProvider
 import com.music.bitchord.ui.components.backdrop.shadow.Shadow
+import com.music.bitchord.ui.components.glass.LocalGlassLight
+import com.music.bitchord.ui.components.glass.specularRim
+import com.music.bitchord.ui.components.glass.touchGlow
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -81,11 +84,11 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
-private const val VIBRANCY = 1f
+/** Apple-matched defaults (Echo + ozyern/exhale liquid glass polish). */
+private const val VIBRANCY = 1.15f
 private const val BLUR_RADIUS_DP = 8f
 private const val LENS_HEIGHT = 0.5f
-private const val LENS_AMOUNT = 0.5f
+private const val LENS_AMOUNT = 0.58f
 private const val LENS_MAX_DP = 48f
 private const val SURFACE_OPACITY = 0.4f
 
@@ -235,6 +238,7 @@ fun Modifier.liquidGlass(
     surfaceTintOverride: Color? = null,
     surfaceOpacityOverride: Float? = null,
     castsShadow: Boolean = true,
+    interactive: Boolean = false,
 ): Modifier {
     val isSupported = isGlassSupported()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -242,6 +246,12 @@ fun Modifier.liquidGlass(
     val adaptiveBlurIntensity by AppSettings.adaptiveDockBlurIntensity.collectAsStateWithLifecycle()
     val liquidGlassActive = AppSettings.liquidGlass.collectAsStateWithLifecycle().value
     val hazeState = LocalAppHazeState.current
+    val glassLightAngle = LocalGlassLight.current
+    val touchGlowModifier = if (interactive) {
+        Modifier.touchGlow(shape = shape, reach = 1.4f, sheenAlpha = 0.06f, spotAlpha = 0.14f, releasePulse = true)
+    } else {
+        Modifier
+    }
 
     // Adaptive Dock mode: apply real backdrop-sampling Haze blur when dynamic blur is enabled,
     // scaled by the user's Adaptive dock blur intensity slider in Appearance settings.
@@ -269,8 +279,9 @@ fun Modifier.liquidGlass(
                 ),
                 shape,
             )
+            .specularRim(shape = shape, strength = 0.38f, width = 0.75.dp)
             .border(
-                width = 0.8.dp,
+                width = 0.6.dp,
                 brush = Brush.verticalGradient(
                     listOf(
                         Color.White.copy(alpha = 0.22f),
@@ -279,6 +290,7 @@ fun Modifier.liquidGlass(
                 ),
                 shape = shape,
             )
+            .then(touchGlowModifier)
     }
 
     // If device doesn't support AGSL lens or user selected Adaptive/Normal Dock (with blur reduced/off),
@@ -296,8 +308,9 @@ fun Modifier.liquidGlass(
                 ),
                 shape,
             )
+            .specularRim(shape = shape, strength = 0.28f, width = 0.7.dp)
             .border(
-                width = 0.8.dp,
+                width = 0.6.dp,
                 brush = Brush.verticalGradient(
                     listOf(
                         Color.White.copy(alpha = 0.20f),
@@ -306,6 +319,7 @@ fun Modifier.liquidGlass(
                 ),
                 shape = shape,
             )
+            .then(touchGlowModifier)
     }
     val activeBackdrop = backdrop ?: LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
@@ -314,12 +328,14 @@ fun Modifier.liquidGlass(
     val blurPx = with(density) { (BLUR_RADIUS_DP * (0.4f + 0.8f * intensity)).dp.toPx() } * GLASS_RESOLUTION_SCALE
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP * intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
     val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP * intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
-    val surfaceTintColor = surfaceTintOverride ?: if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val surfaceTintColor = surfaceTintOverride ?: if (isLightSurface) {
         Color(0xFFFAFAFA)
     } else {
         Color(0xFF121212)
     }
     val surfaceOpacity = surfaceOpacityOverride ?: SURFACE_OPACITY
+    val glossTopAlpha = if (isLightSurface) 0.16f else 0.09f
 
     return drawBackdrop(
         backdrop = activeBackdrop,
@@ -336,10 +352,19 @@ fun Modifier.liquidGlass(
                 )
             }
         },
-        highlight = { Highlight.Default },
+        highlight = {
+            Highlight(style = HighlightStyle.Default(angle = glassLightAngle()))
+        },
         shadow = { if (castsShadow) Shadow.Default else null },
         onDrawSurface = {
             drawRect(color = surfaceTintColor.copy(alpha = surfaceOpacity), size = size)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = glossTopAlpha),
+                    0.45f to Color.Transparent,
+                ),
+                size = size,
+            )
         },
         exportedBackdrop = exportedBackdrop,
         backdropScale = GLASS_RESOLUTION_SCALE,
@@ -350,7 +375,7 @@ fun Modifier.liquidGlass(
                 frozen()
         },
         freezeGeometry = freezeGeometry,
-    )
+    ).then(touchGlowModifier)
 }
 
 /**

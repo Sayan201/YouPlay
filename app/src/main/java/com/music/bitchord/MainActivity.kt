@@ -27,7 +27,9 @@ import android.view.WindowManager
 import com.music.bitchord.ui.player.AndroidPlayerHost
 import com.music.bitchord.ui.player.PlayerPlatform
 import android.widget.Toast
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -57,6 +59,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -346,6 +349,11 @@ import com.music.bitchord.ui.components.LocalAppBackdropFrozen
 import com.music.bitchord.ui.components.LocalAppHazeState
 import com.music.bitchord.ui.components.LocalFrostedGlassDensity
 import com.music.bitchord.ui.components.LocalLiquidGlassEnabled
+import com.music.bitchord.ui.components.glass.BackCardState
+import com.music.bitchord.ui.components.glass.ExhaleMotion
+import com.music.bitchord.ui.components.glass.LocalGlassLight
+import com.music.bitchord.ui.components.glass.predictiveBackCard
+import com.music.bitchord.ui.components.glass.rememberGlassLight
 import com.music.bitchord.ui.components.LocalPageActive
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
@@ -464,6 +472,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -660,10 +669,14 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     1f
                 }
+                val glassLight = rememberGlassLight(
+                    enabled = liquidGlassEnabled && isGlassSupported(),
+                )
                 CompositionLocalProvider(
                     LocalDensity provides scaledDensity,
                     LocalOverscrollFactory provides iosOverscrollFactory,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                    LocalGlassLight provides glassLight,
                     LocalFrostedGlassDensity provides frostedGlassDensity,
                     LocalSeasonalTheme provides seasonalTheme,
                     LocalAppBackdrop provides appBackdrop,
@@ -3514,10 +3527,30 @@ private fun BitChordApp(
                 showReplay = false
             }
         }
-        BackHandler(
+        val backCardState = remember { BackCardState() }
+        PredictiveBackHandler(
             enabled = (detail != null && showSpotify) || (detail != null && !showSettings && !showAccountScrobbling && !showSources && !showListenTogether &&
                 !showEqualizer && !showReplay),
-        ) { viewModel.closeDetail() }
+        ) { events ->
+            try {
+                events.collect { event ->
+                    backCardState.side = if (event.swipeEdge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+                    backCardState.progress = if (reducePlayerMotion) 0f else event.progress
+                }
+                backCardState.progress = 0f
+                viewModel.closeDetail()
+            } catch (_: CancellationException) {
+                if (reducePlayerMotion) {
+                    backCardState.progress = 0f
+                } else {
+                    animate(
+                        initialValue = backCardState.progress,
+                        targetValue = 0f,
+                        animationSpec = ExhaleMotion.settle(),
+                    ) { value, _ -> backCardState.progress = value }
+                }
+            }
+        }
         BackHandler(enabled = selectedMoodGenre != null && detail == null && !showSettings && !showReplay && !showMelody) {
             viewModel.closeMoodGenre()
         }
@@ -3715,6 +3748,7 @@ private fun BitChordApp(
                         }
                     },
                     modifier = Modifier
+                        .predictiveBackCard(backCardState)
                         .then(if (reduceDynamicBlur) Modifier else Modifier.hazeSource(hazeState))
                         .then(
                             if (glassSamplesBackdrop) {

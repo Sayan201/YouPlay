@@ -158,7 +158,7 @@ fun AccountProfileSelector(
                     if (reduceDynamicBlur) {
                         Modifier.background(MaterialTheme.colorScheme.surface)
                     } else if (liquidGlass && isGlassSupported()) {
-                        Modifier.liquidGlass(shape = shape)
+                        Modifier.liquidGlass(shape = shape, interactive = true)
                     } else {
                         Modifier.optimizedHazeEffect(
                             state = hazeState,
