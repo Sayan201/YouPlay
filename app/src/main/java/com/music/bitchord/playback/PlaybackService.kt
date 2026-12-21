@@ -1484,6 +1484,7 @@ class PlaybackService : MediaLibraryService() {
                 StreamChoice.forget(videoId)
                 NerdStats.clearDeclared(videoId)
                 NerdStats.recordSource(videoId, "YouTube")
+                refreshNerdStatsFor(videoId)
                 val streamUrl = try {
                     runBlocking(about) {
                         withTimeout(RESOLVE_TIMEOUT_MS) { StreamResolver.resolve(videoId) }
@@ -1505,7 +1506,8 @@ class PlaybackService : MediaLibraryService() {
                     dataSpec.uri.getQueryParameter(AutomixAnalysisSource.OPUS_QUERY_PARAMETER),
                 )
             ) {
-                NerdStats.recordSource(videoId, "YouTube")
+                // Analysis-only background fetch: must not overwrite NerdStats
+                // with "YouTube" while another source (e.g. JioSaavn) is audible.
                 val streamUrl = try {
                     runBlocking(about) {
                         withTimeout(RESOLVE_TIMEOUT_MS) { StreamResolver.resolve(videoId) }
@@ -1536,6 +1538,7 @@ class PlaybackService : MediaLibraryService() {
                 if (!proving) {
                     NerdStats.onSourceStream(videoId, upgraded.format, sourceName)
                     NerdStats.recordSource(videoId, sourceName)
+                    refreshNerdStatsFor(videoId)
                 }
                 // Logged because the alternative — a swap that silently never
                 // reached its stream — is indistinguishable in the logs from
@@ -1590,6 +1593,7 @@ class PlaybackService : MediaLibraryService() {
                     NerdStats.onSourceStream(videoId, serving.format, sourceName)
                 }
                 NerdStats.recordSource(videoId, sourceName)
+                refreshNerdStatsFor(videoId)
                 // Read-ahead can pin JioSaavn's quick 320kbps answer before
                 // this track becomes current.  It is the right answer for an
                 // immediate start, but it is not the final quality verdict:
@@ -1664,6 +1668,7 @@ class PlaybackService : MediaLibraryService() {
                         ?: "Module"
                     NerdStats.onSourceStream(videoId, won.stream.format, sourceName)
                     NerdStats.recordSource(videoId, sourceName)
+                    refreshNerdStatsFor(videoId)
                     StreamChoice.remember(videoId, won.stream, substituted = true)
                     dataSpec.buildUpon()
                         .setUri(Uri.parse(won.stream.url))
@@ -1680,6 +1685,7 @@ class PlaybackService : MediaLibraryService() {
                 // again while the fallback plays.
                 is Resolved.YouTube -> {
                     NerdStats.recordSource(videoId, "YouTube")
+                    refreshNerdStatsFor(videoId)
                     if (StreamResolver.isKnownLive(videoId) || StreamResolver.isHlsManifestUrl(won.url)) {
                         StreamContainer.declare(won.url, "hls")
                     }
@@ -2558,6 +2564,11 @@ class PlaybackService : MediaLibraryService() {
         }
 
         OriginalVersion.pin(song.videoId)
+        QualityUpgrade.forget(song.videoId)
+        StreamChoice.forget(song.videoId)
+        NerdStats.clearDeclared(song.videoId)
+        NerdStats.recordSource(song.videoId, "YouTube")
+        publishNerdStats()
         val position = activePlayer.currentPosition
         val wasPlaying = activePlayer.isPlaying
         swappingMediaId = song.videoId
@@ -4623,6 +4634,7 @@ class PlaybackService : MediaLibraryService() {
             }
             NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
             NerdStats.recordSource(mediaId, upgradedSourceName)
+            publishNerdStats()
             QualityUpgrade.unshelve(mediaId)
             TrackLog.d(
                 "BitChord",
@@ -5210,7 +5222,9 @@ class PlaybackService : MediaLibraryService() {
                 NerdStats.onSourceStream(mediaId, previousFormat, prevSource)
             } else {
                 NerdStats.clearDeclared(mediaId)
+                NerdStats.recordSource(mediaId, "YouTube")
             }
+            publishNerdStats()
             swappingMediaId = mediaId
             val abandoned = item.localConfiguration?.uri
             player.replaceMediaItem(
@@ -5722,6 +5736,14 @@ class PlaybackService : MediaLibraryService() {
                         publishNerdStats()
                     }
                 }
+            }
+        }
+    }
+
+    private fun refreshNerdStatsFor(mediaId: String) {
+        scope.launch(Dispatchers.Main) {
+            if (player?.currentMediaItem?.mediaId == mediaId) {
+                publishNerdStats()
             }
         }
     }

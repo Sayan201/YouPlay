@@ -3,7 +3,7 @@
 YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Listen Together server). Downstream fork of **ChordPlay** (`code4nigel/ChordPlay`) ← **BitChord** (`kushagrasinghx/BitChord`).
 
 - **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
-- **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.0.1"`, `versionCode = 180` (`app/build.gradle.kts`)
+- **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.0.2"`, `versionCode = 181` (`app/build.gradle.kts`)
 - **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "ChordPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
 - **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.11.1` · AGP `8.10.1` + overridden R8 `8.13.23` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
 - **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.0`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.0.4`, Haze `1.3.1`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.28.0`, SMBJ `0.15.0`, Cast `22.2.0`.

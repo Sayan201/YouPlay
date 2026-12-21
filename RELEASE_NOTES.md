@@ -1,3 +1,25 @@
+# YouPlay v1.0.2
+
+Hotfix release following **v1.0.1**, fixing mid-song quality upgrade transitions, Audio Pipeline source telemetry, the Sources double-back glitch, Premium Glass toggle rapid-tap handling, app-wide predictive back, and the default AMOLED setting.
+
+---
+
+### Fixes & Improvements
+
+- **Smooth Quality Upgrades (YouTube → JioSaavn / Lossless)**
+  - Replaced the in-place `replaceMediaItem` hard cut in `swapIn()` with a dual-player **320 ms equal-power crossfade** on the standby player (`crossfadeIntoQualityUpgrade` / `adoptPlayerForQualityUpgrade`), syncing queue & live position with `LoudnessProcessor.setBlendTrim` headroom balancing and falling back cleanly if standby cannot prepare.
+- **Accurate Live Audio Pipeline & NerdStats Telemetry**
+  - Fixed Automix's background analysis-only YouTube Opus fetch overwriting `NerdStats`'s active source label (e.g. showing `Source: YouTube` over a `341 kbps` JioSaavn AAC stream).
+  - Updated `NerdStats` snapshots immediately via `refreshNerdStatsFor` / `publishNerdStats` whenever a track's source is upgraded, fetched, reverted, or downgraded (`swapIn`, `watchUpgrade`, `revertCurrentToOriginal`, and `ResolvingDataSource`).
+- **Navigation & Predictive Back**
+  - Fixed the double-back glitch when leaving **Sources** (and other overlays) opened from inside a **Settings** sub-section (`SettingsSheet` only owns its `BackHandler` when standalone; `MainActivity` guards sub-section back behind `!settingsSubOverlayOpen`).
+  - Added reusable `HandlePredictiveBack` card-lift gestures app-wide across detail pages, tabs, Settings sub-sections, Settings root, and overlays using separate `backCardState` / `overlayBackCardState`.
+- **Premium Glass Toggle & Default Theme**
+  - Fixed rapid-tap flicker and self-unmount snapping on the **Premium Glass** toggle by deferring `LocalPremiumSwitchRenderer` swaps (`260 ms` ON / `360 ms` OFF) and removing competing release animations from `AndroidLiquidToggle`'s cancellation `finally` block.
+  - Turned **Pure Black (AMOLED)** dark mode **OFF** by default for new installs.
+
+---
+
 # YouPlay v1.0.1
 
 A polish, performance, and reliability update following **v1.0.0**, featuring opt-in **Premium Glass**, smoother Home scrolling, upstream **BitChord v1.11.1** hotfixes, and updated core dependencies.

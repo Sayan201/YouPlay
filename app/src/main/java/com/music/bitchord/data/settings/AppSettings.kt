@@ -575,7 +575,7 @@ object AppSettings {
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appDesignStyle = MutableStateFlow(AppDesignStyle.CHORDPLAY)
     val colorPalette = MutableStateFlow(ChordPlayPalette.DYNAMIC_ARTWORK)
-    val amoledDarkMode = MutableStateFlow(true)
+    val amoledDarkMode = MutableStateFlow(false)
     val seasonalThemeEnabled = MutableStateFlow(false)
     val appFontChoice = MutableStateFlow(AppFontChoice.APPLE_SF_PRO)
     val videoQuality = MutableStateFlow(VideoQuality.AUTO)
@@ -1614,7 +1614,7 @@ object AppSettings {
         speedDialShowChordWave.value = prefs.getBoolean(KEY_SPEED_DIAL_SHOW_CHORD_WAVE, true)
         hiddenSpeedDialIds.value = prefs.getStringSet(KEY_HIDDEN_SPEED_DIAL_IDS, emptySet())?.toSet().orEmpty()
         detailSongSorts.value = readDetailSongSorts()
-        amoledDarkMode.value = prefs.getBoolean("amoled_dark_mode", true)
+        amoledDarkMode.value = prefs.getBoolean("amoled_dark_mode", false)
         val seasonalEnabled = false
         seasonalThemeEnabled.value = false
         com.music.bitchord.ui.theme.SeasonalThemeState.setEnabled(false)
