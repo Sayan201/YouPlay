@@ -13,6 +13,7 @@ import java.util.Locale
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -199,6 +200,11 @@ object Http {
         },
     )
 
+    /** Closing an idle TLS socket can perform network I/O, so never do it on the caller's thread. */
+    private val connectionEvictor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "YouPlay-connection-evictor").apply { isDaemon = true }
+    }
+
     private val baseClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -229,4 +235,12 @@ object Http {
     val client: OkHttpClient = baseClient.newBuilder()
         .addNetworkInterceptor(webDavInterceptor)
         .build()
+
+    /**
+     * Drops idle pooled connections off the caller's thread so subsequent
+     * requests open fresh sockets (e.g. when switching YouTube to IPv4).
+     */
+    fun evictConnections() {
+        connectionEvictor.execute { client.connectionPool.evictAll() }
+    }
 }
