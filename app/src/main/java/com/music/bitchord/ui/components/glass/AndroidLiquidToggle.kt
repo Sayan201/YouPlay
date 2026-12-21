@@ -1,5 +1,6 @@
 /*
  * Adapted from Kyant0/AndroidLiquidGlass (Apache-2.0) and ozyern/exhale (GPL-3.0)
+ * <https://github.com/Kyant0/AndroidLiquidGlass>
  * <https://github.com/ozyern/exhale>
  *
  * This program is free software: you can redistribute it and/or modify
@@ -11,21 +12,14 @@
  */
 package com.music.bitchord.ui.components.glass
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,53 +30,72 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.backdrop.backdrops.emptyBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberCombinedBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
 import com.music.bitchord.ui.components.backdrop.effects.blur
 import com.music.bitchord.ui.components.backdrop.effects.lens
 import com.music.bitchord.ui.components.backdrop.highlight.Highlight
-import com.music.bitchord.ui.components.backdrop.highlight.HighlightStyle
 import com.music.bitchord.ui.components.backdrop.shadow.InnerShadow
 import com.music.bitchord.ui.components.backdrop.shadow.Shadow
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
-import kotlin.math.roundToInt
+import kotlin.time.TimeSource
 
-private val TrackWidth = 58.dp
-private val TrackHeight = 30.dp
-private val ThumbWidth = 34.dp
-private val ThumbHeight = 25.dp
-private val ThumbPadding = 2.5.dp
+private val TrackWidth = 64.dp
+private val TrackHeight = 28.dp
+private val ThumbWidth = 40.dp
+private val ThumbHeight = 24.dp
+private val ThumbPadding = 2.dp
+private val DragTravel = 20.dp
+private val PillShape = RoundedCornerShape(percent = 50)
 
 /**
- * Real Android 13+ refracting glass-droplet toggle used when **Premium Glass**
- * is enabled. Captures its own tiny pill track into a local [LayerBackdrop] so
- * the translucent thumb genuinely refracts the track behind it with rainbow
- * chromatic dispersion at rest and while dragged.
+ * Exact Android 13+ port of Kyant0/AndroidLiquidGlass `LiquidToggle` (as shipped
+ * in `ozyern/exhale`): crisp solid white capsule thumb at rest; on tap or drag
+ * it swells **1.5×** into crystal-clear refracting glass that bends the shrunk
+ * (`0.75×`) pill track inside it with chromatic aberration, `Highlight.Ambient`,
+ * `InnerShadow`, and velocity-coupled squash/stretch.
+ *
+ * Samples its own tiny [LayerBackdrop] track plus [emptyBackdrop] so it never
+ * self-recurses inside `SettingsSheet` / `layerBackdrop(appBackdrop)`.
  */
 @Composable
 fun AndroidLiquidToggle(
@@ -94,210 +107,324 @@ fun AndroidLiquidToggle(
     accentOverride: Color? = null,
 ) {
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val glassLightAngle = LocalGlassLight.current
     val haptics = rememberHaptics()
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
     val density = LocalDensity.current
-    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val dragWidthPx = with(density) { DragTravel.toPx() }.coerceAtLeast(1f)
     val scope = rememberCoroutineScope()
 
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
 
-    val travelPx = with(density) { (TrackWidth - ThumbWidth - ThumbPadding * 2).toPx() }.coerceAtLeast(1f)
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(if (checked) 1f else 0f) }
-    val animatedPos = remember { Animatable(if (checked) 1f else 0f) }
+    val accentColor = accentOverride ?: if (darkSurface) Color(0xFF30D158) else Color(0xFF34C759)
+    val trackColor = if (darkSurface) {
+        Color(0xFF787880).copy(alpha = 0.36f)
+    } else {
+        Color(0xFF787878).copy(alpha = 0.2f)
+    }
 
-    LaunchedEffect(checked, dragging, reduceAnimation) {
-        if (!dragging) {
-            val target = if (checked) 1f else 0f
-            dragFraction = target
-            if (reduceAnimation) {
-                animatedPos.snapTo(target)
-            } else {
-                animatedPos.animateTo(target, spring(dampingRatio = 0.68f, stiffness = 420f))
+    var didDrag by remember { mutableStateOf(false) }
+    var lastEndedWithDrag by remember { mutableStateOf(false) }
+    var fraction by remember { mutableFloatStateOf(if (checked) 1f else 0f) }
+
+    val drag = remember(scope, reduceAnimation) {
+        LiquidToggleMotion(
+            scope = scope,
+            initialValue = fraction,
+            reduceAnimation = reduceAnimation,
+            onDragDelta = { dragAmount ->
+                if (!didDrag && dragAmount.x != 0f) {
+                    didDrag = true
+                }
+                val delta = dragAmount.x / dragWidthPx
+                fraction = if (isLtr) {
+                    (fraction + delta).fastCoerceIn(0f, 1f)
+                } else {
+                    (fraction - delta).fastCoerceIn(0f, 1f)
+                }
+                updateValue(fraction)
+            },
+            onDragEnded = {
+                val wasDrag = didDrag
+                lastEndedWithDrag = wasDrag
+                didDrag = false
+                val next = if (wasDrag) {
+                    targetValue >= 0.5f
+                } else {
+                    !currentChecked
+                }
+                fraction = if (next) 1f else 0f
+                if (next != currentChecked) {
+                    haptics.play(if (next) Haptic.ToggleOn else Haptic.ToggleOff)
+                    currentOnChange?.invoke(next)
+                } else {
+                    animateToValue(fraction, pressed = false)
+                }
+            },
+        )
+    }
+
+    LaunchedEffect(drag) {
+        snapshotFlow { currentChecked }.collectLatest { isSelected ->
+            val target = if (isSelected) 1f else 0f
+            fraction = target
+            val shouldPress = !lastEndedWithDrag
+            lastEndedWithDrag = false
+            if (drag.targetValue != target) {
+                drag.animateToValue(target, pressed = shouldPress)
             }
         }
     }
 
-    val isHeld = pressed || dragging
-    val pressProgress by animateFloatAsState(
-        targetValue = if (isHeld && enabled) 1f else 0f,
-        animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.58f, stiffness = 500f),
-        label = "liquidTogglePress",
-    )
-
-    val accent = accentOverride ?: if (darkSurface) Color(0xFF30D158) else Color(0xFF34C759)
-    val offTrack = if (darkSurface) Color(0xFF787880).copy(alpha = 0.36f) else Color(0xFF787878).copy(alpha = 0.22f)
-    val targetTrack = if (checked) accent else offTrack
-    val animatedTrack by animateColorAsState(
-        targetValue = targetTrack,
-        animationSpec = if (reduceAnimation) snap() else spring(stiffness = 500f),
-        label = "liquidToggleTrack",
-    )
-
     val trackBackdrop = rememberLayerBackdrop()
-    val lensHeightPx = with(density) { 10.dp.toPx() }
-    val lensAmountPx = with(density) { 16.dp.toPx() }
-    val thumbBlurPx = with(density) { 0.8.dp.toPx() }
-
-    val baseModifier = if (onCheckedChange != null) {
-        modifier
-            .minimumInteractiveComponentSize()
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                interactionSource = interaction,
-                indication = null,
-                onValueChange = {
-                    haptics.play(if (it) Haptic.ToggleOn else Haptic.ToggleOff)
-                    onCheckedChange(it)
-                },
-            )
-            .pointerInput(enabled, ltr, travelPx) {
-                if (!enabled) return@pointerInput
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        dragging = true
-                        dragFraction = if (currentChecked) 1f else 0f
-                    },
-                    onDragCancel = {
-                        dragging = false
-                        val target = if (currentChecked) 1f else 0f
-                        dragFraction = target
-                        scope.launch { animatedPos.animateTo(target, ExhaleMotion.crisp()) }
-                    },
-                    onDragEnd = {
-                        dragging = false
-                        val next = dragFraction >= 0.5f
-                        if (next != currentChecked) {
-                            haptics.play(if (next) Haptic.ToggleOn else Haptic.ToggleOff)
-                            currentOnChange?.invoke(next)
-                        } else {
-                            val target = if (currentChecked) 1f else 0f
-                            scope.launch { animatedPos.animateTo(target, ExhaleMotion.crisp()) }
-                        }
-                    },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        val delta = (if (ltr) dragAmount else -dragAmount) / travelPx
-                        val next = (dragFraction + delta).coerceIn(0f, 1f)
-                        dragFraction = next
-                        scope.launch { animatedPos.snapTo(next) }
-                    },
-                )
+    val combinedBackdrop = rememberCombinedBackdrop(
+        emptyBackdrop(),
+        rememberBackdrop(trackBackdrop) { drawBackdrop ->
+            val progress = drag.pressProgress
+            val sx = lerp(2f / 3f, 0.75f, progress)
+            val sy = lerp(0f, 0.75f, progress)
+            scale(sx, sy) {
+                drawBackdrop()
             }
+        },
+    )
+
+    val pointerModifier = if (onCheckedChange != null && enabled) {
+        drag.pointerModifier()
     } else {
-        modifier
+        Modifier
     }
 
     Box(
-        modifier = baseModifier
-            .width(TrackWidth)
-            .height(TrackHeight)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .semantics {
+                role = Role.Switch
+                toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+            }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .then(pointerModifier),
         contentAlignment = Alignment.CenterStart,
     ) {
-        // Track recorded into its own small layer so the sibling thumb droplet
-        // refracts the exact green / grey capsule right underneath it.
         Box(
             modifier = Modifier
-                .matchParentSize()
-                .clip(CircleShape)
+                .size(TrackWidth, TrackHeight)
+                .clip(PillShape)
                 .layerBackdrop(trackBackdrop)
                 .drawBehind {
-                    val r = size.height / 2f
-                    drawRoundRect(
-                        color = animatedTrack,
-                        cornerRadius = CornerRadius(r, r),
-                    )
-                    // Subtle inner lip glow at the bottom of the track for depth.
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.22f),
-                            0.5f to Color.Transparent,
-                            1f to Color.White.copy(alpha = if (checked) 0.14f else 0.08f),
-                        ),
-                        cornerRadius = CornerRadius(r, r),
-                    )
+                    drawRect(lerp(trackColor, accentColor, drag.value))
                 },
         )
 
-        // Real refracting glass-droplet thumb — translucent with rainbow edge dispersion
-        // even at rest, matching exhale's LiquidToggle look.
         Box(
             modifier = Modifier
-                .offset {
-                    val p = if (dragging) dragFraction else animatedPos.value
-                    val baseX = ThumbPadding.toPx() + travelPx * p
-                    val x = if (ltr) baseX else (TrackWidth.toPx() - ThumbWidth.toPx() - baseX)
-                    IntOffset(x.roundToInt(), 0)
-                }
-                .size(width = ThumbWidth, height = ThumbHeight)
                 .graphicsLayer {
-                    val speed = abs(animatedPos.velocity).coerceIn(0f, 8f) / 8f
-                    val swell = lerp(1f, 1.24f, pressProgress)
-                    scaleX = swell + speed * 0.10f
-                    scaleY = lerp(1f, 1.18f, pressProgress) - speed * 0.05f
-                    transformOrigin = TransformOrigin.Center
+                    val p = drag.value
+                    val paddingPx = ThumbPadding.toPx()
+                    translationX = if (isLtr) {
+                        lerp(paddingPx, paddingPx + dragWidthPx, p)
+                    } else {
+                        lerp(-paddingPx, -(paddingPx + dragWidthPx), p)
+                    }
                 }
                 .drawBackdrop(
-                    backdrop = trackBackdrop,
-                    shape = { CircleShape },
+                    backdrop = combinedBackdrop,
+                    shape = { PillShape },
                     effects = {
-                        blur(thumbBlurPx)
+                        val progress = drag.pressProgress
+                        blur(8f.dp.toPx() * (1f - progress))
                         lens(
-                            refractionHeight = lensHeightPx,
-                            refractionAmount = lensAmountPx,
-                            depthEffect = true,
+                            refractionHeight = 5f.dp.toPx() * progress,
+                            refractionAmount = 10f.dp.toPx() * progress,
+                            depthEffect = false,
                             chromaticAberration = true,
-                            chromaticAberrationAmount = 1.75f,
+                            chromaticAberrationAmount = 1.4f,
                         )
                     },
                     highlight = {
-                        Highlight(
-                            style = HighlightStyle.Default(
-                                color = Color.White.copy(alpha = 0.72f),
-                                angle = glassLightAngle(),
-                                falloff = 1.2f,
-                            ),
+                        val progress = drag.pressProgress
+                        Highlight.Ambient.copy(
+                            width = Highlight.Ambient.width / 1.5f,
+                            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                            alpha = progress,
                         )
                     },
                     shadow = {
                         Shadow(
-                            radius = 5.dp,
-                            offset = DpOffset(0.dp, 2.dp),
-                            color = Color.Black.copy(alpha = 0.28f),
+                            radius = 4f.dp,
+                            color = Color.Black.copy(alpha = 0.08f),
                         )
                     },
                     innerShadow = {
+                        val progress = drag.pressProgress
                         InnerShadow(
-                            radius = 3.dp,
-                            offset = DpOffset(0.dp, 1.dp),
-                            color = Color.White.copy(alpha = 0.26f),
+                            radius = 4f.dp * progress,
+                            alpha = progress,
                         )
+                    },
+                    layerBlock = {
+                        scaleX = drag.scaleX
+                        scaleY = drag.scaleY
+                        val velocity = drag.velocity / 50f
+                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                     },
                     onDrawSurface = {
-                        val pos = if (dragging) dragFraction else animatedPos.value
-                        // Translucent clear-glass droplet when ON so the refracted green
-                        // shines right through; soft frosted glass when OFF for contrast.
-                        val onAlpha = lerp(0.18f, 0.08f, pressProgress)
-                        val offAlpha = lerp(if (darkSurface) 0.74f else 0.90f, 0.20f, pressProgress)
-                        val fill = lerpColor(Color.White.copy(alpha = offAlpha), Color.White.copy(alpha = onAlpha), pos)
-                        drawRect(color = fill, size = size)
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = 0.34f),
-                                0.55f to Color.Transparent,
-                                1f to Color.White.copy(alpha = 0.16f),
-                            ),
-                            size = size,
-                        )
+                        val progress = drag.pressProgress
+                        drawRect(Color.White.copy(alpha = 1f - progress))
                     },
-                ),
+                    onDrawFront = {
+                        val progress = drag.pressProgress
+                        if (progress > 0.01f) {
+                            val strokePx = 0.9.dp.toPx()
+                            drawRoundRect(
+                                color = Color.Black.copy(alpha = 0.28f * progress),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+                                style = Stroke(width = strokePx),
+                            )
+                        }
+                    },
+                )
+                .size(ThumbWidth, ThumbHeight),
         )
+    }
+}
+
+private class LiquidToggleMotion(
+    private val scope: CoroutineScope,
+    initialValue: Float,
+    private val reduceAnimation: Boolean,
+    private val onDragDelta: LiquidToggleMotion.(Offset) -> Unit,
+    private val onDragEnded: LiquidToggleMotion.() -> Unit,
+) {
+    private val valueSpec = spring<Float>(1f, 1000f, 0.001f)
+    private val velocitySpec = spring<Float>(0.5f, 300f, 0.01f)
+    private val pressSpec = spring<Float>(1f, 1000f, 0.001f)
+    private val scaleXSpec = spring<Float>(0.6f, 250f, 0.001f)
+    private val scaleYSpec = spring<Float>(0.7f, 250f, 0.001f)
+
+    private val valueAnim = Animatable(initialValue, 0.001f)
+    private val velocityAnim = Animatable(0f, 5f)
+    private val pressAnim = Animatable(0f, 0.001f)
+    private val scaleXAnim = Animatable(1f, 0.001f)
+    private val scaleYAnim = Animatable(1f, 0.001f)
+
+    private val mutatorMutex = MutatorMutex()
+    private var pressJob: Job? = null
+    private var releaseJob: Job? = null
+    private var settleJob: Job? = null
+    private val velocityTracker = VelocityTracker()
+    private val startMark = TimeSource.Monotonic.markNow()
+
+    private fun nowMillis(): Long = startMark.elapsedNow().inWholeMilliseconds
+
+    val value: Float get() = valueAnim.value
+    val targetValue: Float get() = valueAnim.targetValue
+    val pressProgress: Float get() = pressAnim.value
+    val scaleX: Float get() = scaleXAnim.value
+    val scaleY: Float get() = scaleYAnim.value
+    val velocity: Float get() = velocityAnim.value
+
+    fun pointerModifier(): Modifier = Modifier.pointerInput(this) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            press()
+            var lastPos = down.position
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    change.consume()
+                    break
+                }
+                val delta = change.position - lastPos
+                lastPos = change.position
+                if (delta != Offset.Zero) {
+                    change.consume()
+                    onDragDelta(delta)
+                }
+            }
+            onDragEnded()
+            release()
+        }
+    }
+
+    fun updateValue(next: Float) {
+        val coerced = if (next.isFinite()) next.coerceIn(0f, 1f) else valueAnim.value
+        scope.launch {
+            valueAnim.snapTo(coerced)
+            velocityTracker.addPosition(nowMillis(), Offset(coerced, 0f))
+            val raw = velocityTracker.calculateVelocity().x
+            velocityAnim.snapTo(if (raw.isFinite()) raw else 0f)
+        }
+    }
+
+    fun animateToValue(target: Float, pressed: Boolean = true) {
+        val clamped = if (target.isFinite()) target.coerceIn(0f, 1f) else valueAnim.value
+        settleJob?.cancel()
+        settleJob = scope.launch {
+            mutatorMutex.mutate {
+                var released = false
+                try {
+                    if (pressed && !reduceAnimation) press()
+                    if (reduceAnimation) {
+                        valueAnim.snapTo(clamped)
+                        velocityAnim.snapTo(0f)
+                    } else {
+                        valueAnim.animateTo(clamped, valueSpec)
+                        if (velocityAnim.value != 0f) {
+                            velocityAnim.animateTo(0f, velocitySpec)
+                        }
+                    }
+                    release()
+                    released = true
+                } finally {
+                    if (!released && (pressAnim.value != 0f || scaleXAnim.value != 1f || scaleYAnim.value != 1f)) {
+                        launch { pressAnim.animateTo(0f, pressSpec) }
+                        launch { scaleXAnim.animateTo(1f, scaleXSpec) }
+                        launch { scaleYAnim.animateTo(1f, scaleYSpec) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun press() {
+        if (reduceAnimation) return
+        releaseJob?.cancel()
+        pressJob?.cancel()
+        pressJob = scope.launch {
+            launch { pressAnim.animateTo(1f, pressSpec) }
+            launch { scaleXAnim.animateTo(1.5f, scaleXSpec) }
+            launch { scaleYAnim.animateTo(1.5f, scaleYSpec) }
+        }
+    }
+
+    private fun release() {
+        if (reduceAnimation) {
+            scope.launch {
+                pressAnim.snapTo(0f)
+                scaleXAnim.snapTo(1f)
+                scaleYAnim.snapTo(1f)
+                velocityAnim.snapTo(0f)
+            }
+            return
+        }
+        pressJob?.cancel()
+        releaseJob?.cancel()
+        releaseJob = scope.launch {
+            withFrameMillis { }
+            if (valueAnim.value != valueAnim.targetValue) {
+                withTimeoutOrNull(400) {
+                    snapshotFlow { valueAnim.value }
+                        .first { abs(it - valueAnim.targetValue) < 0.025f }
+                }
+            }
+            launch { velocityAnim.animateTo(0f, velocitySpec) }
+            launch { pressAnim.animateTo(0f, pressSpec) }
+            launch { scaleXAnim.animateTo(1f, scaleXSpec) }
+            launch { scaleYAnim.animateTo(1f, scaleYSpec) }
+        }
     }
 }
