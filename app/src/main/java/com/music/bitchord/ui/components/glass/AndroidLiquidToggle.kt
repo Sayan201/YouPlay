@@ -31,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -239,7 +238,7 @@ fun AndroidLiquidToggle(
                             refractionAmount = 10f.dp.toPx() * progress,
                             depthEffect = false,
                             chromaticAberration = true,
-                            chromaticAberrationAmount = 1.4f,
+                            chromaticAberrationAmount = 1.65f,
                         )
                     },
                     highlight = {
@@ -277,9 +276,9 @@ fun AndroidLiquidToggle(
                     onDrawFront = {
                         val progress = drag.pressProgress
                         if (progress > 0.01f) {
-                            val strokePx = 0.9.dp.toPx()
+                            val strokePx = 0.75.dp.toPx()
                             drawRoundRect(
-                                color = Color.Black.copy(alpha = 0.28f * progress),
+                                color = Color.Black.copy(alpha = 0.12f * progress),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
                                 style = Stroke(width = strokePx),
                             )
@@ -298,11 +297,11 @@ private class LiquidToggleMotion(
     private val onDragDelta: LiquidToggleMotion.(Offset) -> Unit,
     private val onDragEnded: LiquidToggleMotion.() -> Unit,
 ) {
-    private val valueSpec = spring<Float>(0.82f, 260f, 0.001f)
-    private val velocitySpec = spring<Float>(0.6f, 220f, 0.01f)
-    private val pressSpec = spring<Float>(0.85f, 360f, 0.001f)
-    private val scaleXSpec = spring<Float>(0.65f, 220f, 0.001f)
-    private val scaleYSpec = spring<Float>(0.72f, 220f, 0.001f)
+    private val valueSpec = spring<Float>(0.86f, 500f, 0.002f)
+    private val velocitySpec = spring<Float>(0.72f, 340f, 0.01f)
+    private val pressSpec = spring<Float>(0.88f, 580f, 0.002f)
+    private val scaleXSpec = spring<Float>(0.68f, 360f, 0.002f)
+    private val scaleYSpec = spring<Float>(0.74f, 360f, 0.002f)
 
     private val valueAnim = Animatable(initialValue, 0.001f)
     private val velocityAnim = Animatable(0f, 5f)
@@ -383,13 +382,24 @@ private class LiquidToggleMotion(
                     if (reduceAnimation) {
                         valueAnim.snapTo(clamped)
                         velocityAnim.snapTo(0f)
+                        release()
                     } else {
-                        valueAnim.animateTo(clamped, valueSpec)
-                        if (velocityAnim.value != 0f) {
-                            velocityAnim.animateTo(0f, velocitySpec)
+                        val travelJob = launch { valueAnim.animateTo(clamped, valueSpec) }
+                        if (pressed) {
+                            // Overlap deflate with the final ~28% of travel so the droplet
+                            // contracts seamlessly into the pill with zero pause at the end.
+                            withTimeoutOrNull(180) {
+                                snapshotFlow { abs(valueAnim.value - clamped) }
+                                    .first { it <= 0.28f }
+                            }
+                            release()
                         }
+                        if (velocityAnim.value != 0f) {
+                            launch { velocityAnim.animateTo(0f, velocitySpec) }
+                        }
+                        travelJob.join()
+                        if (!pressed) release()
                     }
-                    release()
                     released = true
                 } finally {
                     if (!released && (pressAnim.value != 0f || scaleXAnim.value != 1f || scaleYAnim.value != 1f)) {
@@ -426,13 +436,6 @@ private class LiquidToggleMotion(
         pressJob?.cancel()
         releaseJob?.cancel()
         releaseJob = scope.launch {
-            withFrameMillis { }
-            if (valueAnim.value != valueAnim.targetValue) {
-                withTimeoutOrNull(400) {
-                    snapshotFlow { valueAnim.value }
-                        .first { abs(it - valueAnim.targetValue) < 0.025f }
-                }
-            }
             launch { velocityAnim.animateTo(0f, velocitySpec) }
             launch { pressAnim.animateTo(0f, pressSpec) }
             launch { scaleXAnim.animateTo(1f, scaleXSpec) }
