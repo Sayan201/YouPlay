@@ -349,6 +349,10 @@ import com.music.bitchord.ui.components.LocalAppBackdropFrozen
 import com.music.bitchord.ui.components.LocalAppHazeState
 import com.music.bitchord.ui.components.LocalFrostedGlassDensity
 import com.music.bitchord.ui.components.LocalLiquidGlassEnabled
+import com.music.bitchord.ui.components.LocalPremiumSwitchRenderer
+import com.music.bitchord.ui.components.PremiumSwitchRenderer
+import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
+import com.music.bitchord.ui.components.glass.AndroidLiquidToggle
 import com.music.bitchord.ui.components.glass.BackCardState
 import com.music.bitchord.ui.components.glass.ExhaleMotion
 import com.music.bitchord.ui.components.glass.LocalGlassLight
@@ -663,6 +667,8 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
                 val liquidGlassIntensity by AppSettings.liquidGlassIntensity.collectAsStateWithLifecycle()
+                val premiumGlassEnabled by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+                val reduceDynamicBlurForGlass by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
                 val seasonalTheme by SeasonalThemeState.current.collectAsStateWithLifecycle()
                 val frostedGlassDensity = if (liquidGlassEnabled && isGlassSupported()) {
                     (0.65f + 0.55f * liquidGlassIntensity).coerceIn(0.55f, 1.25f)
@@ -672,10 +678,31 @@ class MainActivity : AppCompatActivity() {
                 val glassLight = rememberGlassLight(
                     enabled = liquidGlassEnabled && isGlassSupported(),
                 )
+                val usePremiumSwitch = premiumGlassEnabled &&
+                    liquidGlassEnabled &&
+                    isRuntimeShaderSupported() &&
+                    !reduceDynamicBlurForGlass
+                val premiumSwitchRenderer: PremiumSwitchRenderer? = remember(usePremiumSwitch) {
+                    if (usePremiumSwitch) {
+                        { checked, onCheckedChange, modifier, enabled, darkSurface, accentOverride ->
+                            AndroidLiquidToggle(
+                                checked = checked,
+                                onCheckedChange = onCheckedChange,
+                                modifier = modifier,
+                                enabled = enabled,
+                                darkSurface = darkSurface,
+                                accentOverride = accentOverride,
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                }
                 CompositionLocalProvider(
                     LocalDensity provides scaledDensity,
                     LocalOverscrollFactory provides iosOverscrollFactory,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                    LocalPremiumSwitchRenderer provides premiumSwitchRenderer,
                     LocalGlassLight provides glassLight,
                     LocalFrostedGlassDensity provides frostedGlassDensity,
                     LocalSeasonalTheme provides seasonalTheme,

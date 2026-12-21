@@ -732,6 +732,7 @@ object AppSettings {
     val dockStyle = MutableStateFlow(DockStyle.LIQUID)
     val adaptiveDockBlurIntensity = MutableStateFlow(DEFAULT_ADAPTIVE_DOCK_BLUR_INTENSITY)
     val liquidGlass = MutableStateFlow(true)
+    val premiumGlass = MutableStateFlow(false)
     val liquidGlassIntensity = MutableStateFlow(0.20f)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
@@ -1378,6 +1379,7 @@ object AppSettings {
         videoFill.value = prefs.getBoolean(KEY_VIDEO_FILL, false)
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        premiumGlass.value = prefs.getBoolean(KEY_PREMIUM_GLASS, false)
         dockStyle.value = prefs.getString(KEY_DOCK_STYLE, null)?.let {
             runCatching { DockStyle.valueOf(it) }.getOrNull()
         } ?: if (liquidGlass.value) DockStyle.LIQUID else DockStyle.ADAPTIVE
@@ -2648,6 +2650,11 @@ object AppSettings {
         val clamped = value.coerceIn(0.1f, 1f)
         liquidGlassIntensity.value = clamped
         prefs.edit().putFloat(KEY_LIQUID_GLASS_INTENSITY, clamped).apply()
+    }
+
+    fun setPremiumGlass(value: Boolean) {
+        premiumGlass.value = value
+        prefs.edit().putBoolean(KEY_PREMIUM_GLASS, value).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -4101,6 +4108,7 @@ object AppSettings {
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_PREMIUM_GLASS = "premium_glass"
     private const val KEY_DOCK_STYLE = "dock_style"
     private const val KEY_PREVIOUS_DOCK_STYLE = "previous_non_liquid_dock_style"
     private const val KEY_ADAPTIVE_DOCK_BLUR_INTENSITY = "adaptive_dock_blur_intensity"

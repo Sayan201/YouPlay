@@ -325,23 +325,43 @@ fun Modifier.liquidGlass(
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
     val intensity by AppSettings.liquidGlassIntensity.collectAsStateWithLifecycle()
-    val blurPx = with(density) { (BLUR_RADIUS_DP * (0.4f + 0.8f * intensity)).dp.toPx() } * GLASS_RESOLUTION_SCALE
-    val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP * intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
-    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP * intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+    val isPremium = premiumGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val blurPx = if (isPremium) {
+        with(density) { (BLUR_RADIUS_DP * (0.28f + 0.65f * intensity)).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    } else {
+        with(density) { (BLUR_RADIUS_DP * (0.4f + 0.8f * intensity)).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    }
+    val lensHeightPx = if (isPremium) {
+        with(density) { lerp(11f, 20f, intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    } else {
+        with(density) { (LENS_HEIGHT * LENS_MAX_DP * intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    }
+    val lensAmountPx = if (isPremium) {
+        with(density) { lerp(22f, 36f, intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    } else {
+        with(density) { (LENS_AMOUNT * LENS_MAX_DP * intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+    }
     val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val surfaceTintColor = surfaceTintOverride ?: if (isLightSurface) {
         Color(0xFFFAFAFA)
     } else {
         Color(0xFF121212)
     }
-    val surfaceOpacity = surfaceOpacityOverride ?: SURFACE_OPACITY
-    val glossTopAlpha = if (isLightSurface) 0.16f else 0.09f
+    val surfaceOpacity = surfaceOpacityOverride ?: if (isPremium) 0.16f else SURFACE_OPACITY
+    val glossTopAlpha = if (isPremium) {
+        if (isLightSurface) 0.22f else 0.14f
+    } else {
+        if (isLightSurface) 0.16f else 0.09f
+    }
+    val saturation = if (isPremium) 1.55f else 1f + 0.5f * VIBRANCY
+    val dispersionAmount = if (isPremium) 1.65f else 1f
 
     return drawBackdrop(
         backdrop = activeBackdrop,
         shape = { shape },
         effects = {
-            colorControls(saturation = 1f + 0.5f * VIBRANCY)
+            colorControls(saturation = saturation)
             blur(blurPx)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(
@@ -349,6 +369,7 @@ fun Modifier.liquidGlass(
                     refractionAmount = lensAmountPx,
                     depthEffect = true,
                     chromaticAberration = true,
+                    chromaticAberrationAmount = dispersionAmount,
                 )
             }
         },

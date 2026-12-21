@@ -118,6 +118,7 @@ fun SetupWizard(
     val colorPalette by AppSettings.colorPalette.collectAsStateWithLifecycle()
     val amoledDarkMode by AppSettings.amoledDarkMode.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
     val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val disableInfiniteLoops by AppSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
@@ -320,6 +321,8 @@ fun SetupWizard(
                                 onAmoledDarkMode = AppSettings::setAmoledDarkMode,
                                 liquidGlass = liquidGlass,
                                 onLiquidGlass = AppSettings::setLiquidGlass,
+                                premiumGlass = premiumGlass,
+                                onPremiumGlass = AppSettings::setPremiumGlass,
                                 reduceBlur = reduceBlur,
                                 onReduceBlur = AppSettings::setReduceDynamicBlur,
                                 reduceAnimation = reduceAnimation,

@@ -74,6 +74,21 @@ import kotlin.math.abs
 val LocalFrostedGlassDensity = staticCompositionLocalOf { 1f }
 
 /**
+ * Optional platform renderer for Android's real backdrop-refracting glass-droplet toggle
+ * when Premium Glass is enabled. Null falls back to the pure-Canvas [IosSwitch].
+ */
+typealias PremiumSwitchRenderer = @Composable (
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    enabled: Boolean,
+    darkSurface: Boolean,
+    accentOverride: Color?,
+) -> Unit
+
+val LocalPremiumSwitchRenderer = staticCompositionLocalOf<PremiumSwitchRenderer?> { null }
+
+/**
  * Liquid-glass capsule switch adapted from ozyern/exhale's `LiquidToggle`
  * (`Kyant0/AndroidLiquidGlass` physics) for KMP: supports both tap and
  * horizontal drag-to-toggle, damped spring travel, velocity stretch/squash,
@@ -93,6 +108,11 @@ fun IosSwitch(
     accentOverride: Color? = null,
 ) {
     val dark = darkSurface ?: (MaterialTheme.colorScheme.background.luminance() < 0.5f)
+    val premiumRenderer = LocalPremiumSwitchRenderer.current
+    if (premiumRenderer != null) {
+        premiumRenderer(checked, onCheckedChange, modifier, enabled, dark, accentOverride)
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val host = AppUi.hostOrNull

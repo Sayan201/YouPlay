@@ -47,8 +47,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -78,6 +76,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.menuFrost
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.HazeState
@@ -378,16 +377,11 @@ internal fun OnbToggle(
                 Text(description, color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 16.sp)
             }
             Spacer(Modifier.size(10.dp))
-            Switch(
+            IosSwitch(
                 checked = checked,
                 onCheckedChange = { if (enabled) onCheckedChange(it) },
                 enabled = enabled,
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = Onb.PillPrimary,
-                    checkedThumbColor = Onb.Ink,
-                    uncheckedTrackColor = Onb.SurfaceHigh,
-                    uncheckedThumbColor = Onb.Muted,
-                ),
+                darkSurface = true,
             )
         }
     }

@@ -174,6 +174,7 @@ import com.music.bitchord.ui.components.GitHubIconBadge
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.MIN_CHECK_SPIN_MS
 import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
 import com.music.bitchord.ui.components.languageDisplayNameRes
 import com.music.bitchord.ui.components.lightweightLiquidGlass
 import java.util.Locale
@@ -1055,8 +1056,10 @@ private fun OfflineModeQuickRow() {
 @Composable
 private fun LiquidGlassQuickSection() {
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
     val liquidGlassIntensity by AppSettings.liquidGlassIntensity.collectAsStateWithLifecycle()
     val glassSupported = isGlassSupported()
+    val premiumSupported = isRuntimeShaderSupported()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1137,6 +1140,37 @@ private fun LiquidGlassQuickSection() {
                     onValueChange = AppSettings::setLiquidGlassIntensity,
                     valueRange = 0.1f..1f,
                 )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.premium_glass),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = if (premiumSupported) {
+                                stringResource(R.string.premium_glass_subtitle)
+                            } else {
+                                stringResource(R.string.premium_glass_unavailable)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    IosSwitch(
+                        checked = premiumGlass && premiumSupported,
+                        onCheckedChange = AppSettings::setPremiumGlass,
+                        enabled = premiumSupported,
+                    )
+                }
             }
         }
     }
@@ -1263,6 +1297,14 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             icon = Icons.Rounded.WaterDrop,
             queryTarget = stringResource(R.string.liquid_glass),
             keywords = listOf("liquid", "glass", "intensity", "refraction", "water", "blur"),
+        ),
+        GlobalSettingItem(
+            title = stringResource(R.string.premium_glass),
+            subtitle = stringResource(R.string.premium_glass_subtitle),
+            section = SettingsSection.APPEARANCE,
+            icon = Icons.Rounded.AutoAwesome,
+            queryTarget = stringResource(R.string.premium_glass),
+            keywords = listOf("premium", "glass", "rainbow", "prism", "dispersion", "toggle", "droplet", "exhale"),
         ),
         GlobalSettingItem(
             title = stringResource(R.string.nav_bar_tabs),

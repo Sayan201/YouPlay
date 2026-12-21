@@ -109,6 +109,7 @@ import com.music.bitchord.data.settings.ChordPlayPalette
 import com.music.bitchord.data.stats.ChordPlayIdentityStore
 import com.music.bitchord.ui.components.GitHubIconBadge
 import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.MeshPalette
 import kotlinx.coroutines.delay
@@ -354,6 +355,8 @@ internal fun DesignStyleStep(
     onAmoledDarkMode: (Boolean) -> Unit,
     liquidGlass: Boolean,
     onLiquidGlass: (Boolean) -> Unit,
+    premiumGlass: Boolean,
+    onPremiumGlass: (Boolean) -> Unit,
     reduceBlur: Boolean,
     onReduceBlur: (Boolean) -> Unit,
     reduceAnimation: Boolean,
@@ -453,6 +456,20 @@ internal fun DesignStyleStep(
                         GlassStrengthBar(value = live, onChange = { live = it })
                     }
                 }
+                Spacer(Modifier.height(9.dp))
+                val premiumSupported = isRuntimeShaderSupported()
+                OnbToggle(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = stringResource(R.string.premium_glass),
+                    description = if (premiumSupported) {
+                        stringResource(R.string.onboarding_premium_glass_desc)
+                    } else {
+                        stringResource(R.string.premium_glass_unavailable)
+                    },
+                    checked = premiumGlass && premiumSupported,
+                    onCheckedChange = onPremiumGlass,
+                    enabled = premiumSupported,
+                )
             }
         }
         Spacer(Modifier.height(9.dp))

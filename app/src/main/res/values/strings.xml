@@ -348,6 +348,9 @@
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Real refracting glass on the floating nav bar. Android 12+ only; uses more GPU.</string>
     <string name="liquid_glass_unavailable">Requires Android 12 or newer</string>
+    <string name="premium_glass">Premium Glass</string>
+    <string name="premium_glass_subtitle">Vivid rainbow prism refraction &amp; glass-droplet toggles. Uses more GPU.</string>
+    <string name="premium_glass_unavailable">Requires Android 13 or newer</string>
     <string name="full_screen_cover_art">Full-screen cover art</string>
     <string name="tap_artwork_toggle_fullscreen">Tap to toggle full artwork</string>
     <string name="tap_artwork_toggle_fullscreen_subtitle">Tap the player artwork to switch between full-screen and card layout</string>
@@ -1554,6 +1557,7 @@
     <string name="onboarding_style_subtitle">Try Color Palettes, Black OLED, Liquid Glass, or low-blur mode live.</string>
     <string name="onboarding_black_oled">Black OLED</string>
     <string name="onboarding_glass_desc">Real refraction and depth across bars and overlays</string>
+    <string name="onboarding_premium_glass_desc">Rainbow prism edges and glass-droplet toggles. Off by default.</string>
     <string name="onboarding_glass_unsupported">Not supported on this Android version — surfaces stay adaptively tinted</string>
     <string name="onboarding_reduce_blur_desc">Replaces heavy live blur with lightweight tinted surfaces on lower-end devices</string>
     <string name="onboarding_frame_drop_hint">Dropped %1$d%% of frames rendering live glass — enabling Reduce Dynamic Blur keeps things smoother.</string>

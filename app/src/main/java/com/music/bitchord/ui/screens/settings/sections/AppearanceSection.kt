@@ -108,6 +108,7 @@ import com.music.bitchord.data.settings.PlayerWaveStyle
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
 import com.music.bitchord.ui.performance.displayDensityLabel
 import com.music.bitchord.ui.screens.*
 import com.music.bitchord.ui.screens.settings.localizedDetail
@@ -151,8 +152,10 @@ fun AppearanceSection(
     val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
     val adaptiveDockBlurIntensity by AppSettings.adaptiveDockBlurIntensity.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
     val liquidGlassIntensity by AppSettings.liquidGlassIntensity.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
+    val premiumGlassSupported = isRuntimeShaderSupported()
     val navTabs by AppSettings.navTabs.collectAsStateWithLifecycle()
     val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
     val keepScreenOnDuration by AppSettings.keepScreenOnDuration.collectAsStateWithLifecycle()
@@ -225,7 +228,9 @@ fun AppearanceSection(
             stringResource(R.string.liquid_glass),
             stringResource(R.string.liquid_glass_subtitle),
             stringResource(R.string.glass_intensity),
-            "liquid", "glass", "intensity", "blur", "refraction", "water",
+            stringResource(R.string.premium_glass),
+            stringResource(R.string.premium_glass_subtitle),
+            "liquid", "glass", "premium", "rainbow", "prism", "intensity", "blur", "refraction", "water", "droplet",
         )
         val showNavTabs = matchesSearch(
             searchQuery,
@@ -700,32 +705,51 @@ fun AppearanceSection(
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = TEXT_INSET, end = ROW_INSET, top = 4.dp, bottom = 12.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = TEXT_INSET, end = ROW_INSET, top = 4.dp, bottom = 8.dp),
                             ) {
-                                Text(
-                                    text = stringResource(R.string.glass_intensity),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = "${kotlin.math.round(liquidGlassIntensity * 100f).toInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.glass_intensity),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = "${kotlin.math.round(liquidGlassIntensity * 100f).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                ChordPlaySlider(
+                                    value = liquidGlassIntensity,
+                                    onValueChange = AppSettings::setLiquidGlassIntensity,
+                                    valueRange = 0.1f..1f,
                                 )
                             }
-                            ChordPlaySlider(
-                                value = liquidGlassIntensity,
-                                onValueChange = AppSettings::setLiquidGlassIntensity,
-                                valueRange = 0.1f..1f,
+                            SettingsRow(
+                                icon = Icons.Rounded.AutoAwesome,
+                                title = stringResource(R.string.premium_glass),
+                                subtitle = stringResource(
+                                    if (premiumGlassSupported) R.string.premium_glass_subtitle
+                                    else R.string.premium_glass_unavailable,
+                                ),
+                                enabled = premiumGlassSupported,
+                                trailing = {
+                                    IosSwitch(
+                                        checked = premiumGlass && premiumGlassSupported,
+                                        onCheckedChange = AppSettings::setPremiumGlass,
+                                        enabled = premiumGlassSupported,
+                                    )
+                                },
+                                onClick = { AppSettings.setPremiumGlass(!premiumGlass) },
                             )
                         }
                     }

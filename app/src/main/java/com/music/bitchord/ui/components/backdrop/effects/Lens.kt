@@ -25,7 +25,9 @@ fun BackdropEffectScope.lens(
     @FloatRange(from = 0.0) refractionHeight: Float,
     @FloatRange(from = 0.0) refractionAmount: Float,
     depthEffect: Boolean = false,
-    chromaticAberration: Boolean = false
+    chromaticAberration: Boolean = false,
+    @FloatRange(from = 0.0, to = 2.0) chromaticAberrationAmount: Float =
+        if (chromaticAberration) 1f else 0f,
 ) {
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
@@ -37,8 +39,9 @@ fun BackdropEffectScope.lens(
     val cornerRadii = cornerRadii
     val effect =
         if (cornerRadii != null) {
+            val dispersion = chromaticAberrationAmount.coerceIn(0f, 2f)
             val shader =
-                if (!chromaticAberration) {
+                if (dispersion <= 0f) {
                     obtainRuntimeShader(
                         "Refraction",
                         RoundedRectRefractionShaderString
@@ -56,8 +59,8 @@ fun BackdropEffectScope.lens(
                 setFloatUniform("refractionHeight", refractionHeight)
                 setFloatUniform("refractionAmount", -refractionAmount)
                 setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
-                if (chromaticAberration) {
-                    setFloatUniform("chromaticAberration", 1f)
+                if (dispersion > 0f) {
+                    setFloatUniform("chromaticAberration", dispersion)
                 }
             }
             RuntimeShaderEffect(shader, "content")
