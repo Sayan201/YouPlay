@@ -147,6 +147,7 @@ fun AndroidLiquidToggle(
             onDragEnded = {
                 val wasDrag = didDrag
                 lastEndedWithDrag = wasDrag
+                markEndedWithDrag(wasDrag)
                 didDrag = false
                 val next = if (wasDrag) {
                     targetValue >= 0.5f
@@ -297,11 +298,11 @@ private class LiquidToggleMotion(
     private val onDragDelta: LiquidToggleMotion.(Offset) -> Unit,
     private val onDragEnded: LiquidToggleMotion.() -> Unit,
 ) {
-    private val valueSpec = spring<Float>(1f, 1000f, 0.001f)
-    private val velocitySpec = spring<Float>(0.5f, 300f, 0.01f)
-    private val pressSpec = spring<Float>(1f, 1000f, 0.001f)
-    private val scaleXSpec = spring<Float>(0.6f, 250f, 0.001f)
-    private val scaleYSpec = spring<Float>(0.7f, 250f, 0.001f)
+    private val valueSpec = spring<Float>(0.82f, 260f, 0.001f)
+    private val velocitySpec = spring<Float>(0.6f, 220f, 0.01f)
+    private val pressSpec = spring<Float>(0.85f, 360f, 0.001f)
+    private val scaleXSpec = spring<Float>(0.65f, 220f, 0.001f)
+    private val scaleYSpec = spring<Float>(0.72f, 220f, 0.001f)
 
     private val valueAnim = Animatable(initialValue, 0.001f)
     private val velocityAnim = Animatable(0f, 5f)
@@ -346,9 +347,20 @@ private class LiquidToggleMotion(
                 }
             }
             onDragEnded()
-            release()
+            if (wasLastDrag()) {
+                release()
+            }
         }
     }
+
+    @Volatile
+    private var endedWithDrag: Boolean = false
+
+    fun markEndedWithDrag(wasDrag: Boolean) {
+        endedWithDrag = wasDrag
+    }
+
+    private fun wasLastDrag(): Boolean = endedWithDrag
 
     fun updateValue(next: Float) {
         val coerced = if (next.isFinite()) next.coerceIn(0f, 1f) else valueAnim.value

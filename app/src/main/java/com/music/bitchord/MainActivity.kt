@@ -679,7 +679,6 @@ class MainActivity : AppCompatActivity() {
                     enabled = liquidGlassEnabled && isGlassSupported(),
                 )
                 val usePremiumSwitch = premiumGlassEnabled &&
-                    liquidGlassEnabled &&
                     isRuntimeShaderSupported() &&
                     !reduceDynamicBlurForGlass
                 val premiumSwitchRenderer: PremiumSwitchRenderer? = remember(usePremiumSwitch) {
