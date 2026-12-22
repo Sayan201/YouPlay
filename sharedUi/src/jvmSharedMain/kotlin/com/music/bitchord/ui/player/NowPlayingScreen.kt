@@ -628,7 +628,7 @@ fun NowPlayingScreen(
         panels.lyricsOpen || panels.queueOpen || effectiveLyricsOffsetOpen ||
         overlays.lyricsStyle ||
         overlays.audioPipeline || overlays.videoQuality || overlays.cast || overlays.audioOutput ||
-        overlays.lyricsProviders || mixing || restingCardsScrollState.value > 0
+        overlays.comments || overlays.lyricsProviders || mixing || restingCardsScrollState.value > 0
     LaunchedEffect(
         spotifyCanvasPresentation,
         clipState.spotifyControlsOpen,
@@ -791,6 +791,7 @@ fun NowPlayingScreen(
         )
         PlayerOverlays(
             overlays = overlays,
+            song = song,
             playerHaze = playerHaze,
             accountName = accountName,
             accentColor = synesthesiaPalette.colors.firstOrNull(),
@@ -1678,6 +1679,7 @@ fun NowPlayingScreen(
                             haptics = haptics,
                             likeBurstState = likeBurstState,
                             onToggleLike = onToggleLike,
+                            onOpenComments = { overlays.comments = true },
                             onAddToPlaylist = onAddToPlaylist,
                             onOpenMenu = onOpenMenu,
                             onOpenAlbum = onOpenAlbum,

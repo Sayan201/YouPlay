@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.add_to_playlist
+import com.music.bitchord.sharedui.resources.comments
 import com.music.bitchord.sharedui.resources.like
 import com.music.bitchord.sharedui.resources.more
 import com.music.bitchord.sharedui.resources.remove_from_liked
@@ -105,6 +107,7 @@ internal fun PortraitCredits(
     haptics: Haptics,
     likeBurstState: LikeBurstState,
     onToggleLike: () -> Unit,
+    onOpenComments: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)?,
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
@@ -203,11 +206,12 @@ internal fun PortraitCredits(
             }
         }
         val showLikeBtn = signedIn && song.localUri == null
+        val showCommentsBtn = onOpenComments != null && song.localUri == null
         val showShareLyrics = lyricsOpen && canShareLyrics && onShareLyrics != null
         val showAddToPlaylist = onAddToPlaylist != null && (song.localUri == null || isModernOrVinyl)
         val showSecondaryBtn = showShareLyrics || showAddToPlaylist
         val showInlineMenu = !isWavePlay
-        if (showLikeBtn || showSecondaryBtn || showInlineMenu) {
+        if (showLikeBtn || showCommentsBtn || showSecondaryBtn || showInlineMenu) {
             Spacer(Modifier.width(10.dp))
             Row(
                 modifier = Modifier
@@ -256,6 +260,29 @@ internal fun PortraitCredits(
                                     scaleX = heartScale
                                     scaleY = heartScale
                                 },
+                        )
+                    }
+                }
+                if (showCommentsBtn) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    haptics.play(Haptic.Tap)
+                                    onOpenComments?.invoke()
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChatBubbleOutline,
+                            contentDescription = stringResource(Res.string.comments),
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }

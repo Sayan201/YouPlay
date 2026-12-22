@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
 import com.music.bitchord.data.sponsorblock.SponsorBlockSkipNotice
 import com.music.bitchord.sharedui.resources.Res
@@ -77,6 +78,7 @@ internal class PlayerOverlayState {
     var listenTogetherMembers by mutableStateOf(false)
     var lyricsStyle by mutableStateOf(false)
     var videoQuality by mutableStateOf(false)
+    var comments by mutableStateOf(false)
     var lyricsShare by mutableStateOf<LyricsShareRequest?>(null)
 
     val openListenTogetherMembers: () -> Unit = { listenTogetherMembers = true }
@@ -90,6 +92,7 @@ internal class PlayerOverlayState {
 @Composable
 internal fun PlayerOverlays(
     overlays: PlayerOverlayState,
+    song: Song,
     playerHaze: HazeState,
     accountName: String?,
     accentColor: Color?,
@@ -152,6 +155,14 @@ internal fun PlayerOverlays(
             accentColor = accentColor,
         )
     }
+    if (overlays.comments) {
+        CommentsSheet(
+            song = song,
+            hazeState = playerHaze,
+            accentColor = accentColor,
+            onDismiss = { overlays.comments = false },
+        )
+    }
     if (overlays.listenTogetherMembers) {
         ListenTogetherMembersSheet(
             hazeState = playerHaze,
@@ -203,6 +214,7 @@ internal fun PlayerBackHandlers(
     PlayerBackHandler(enabled = overlays.audioPipeline) { overlays.audioPipeline = false }
     PlayerBackHandler(enabled = overlays.videoQuality) { overlays.videoQuality = false }
     PlayerBackHandler(enabled = overlays.cast) { overlays.cast = false }
+    PlayerBackHandler(enabled = overlays.comments) { overlays.comments = false }
     PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
     PlayerBackHandler(enabled = overlays.lyricsShare != null) { overlays.lyricsShare = null }
     PlayerBackHandler(enabled = lyricPicker.picking) { lyricPicker.cancel() }
