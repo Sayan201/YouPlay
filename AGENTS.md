@@ -62,7 +62,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
   - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`).
   - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`).
   - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> signed `:app:assembleProdRelease` + GitHub Release (extracts matching tag section from `RELEASE_NOTES.md`, falling back to GitHub generated notes).
-  - `pages.yml`: deploys `site/` (+ `assets/icon.png`, `assets/banner.png`) to GitHub Pages (`sayan201.github.io/YouPlay/`).
+  - `pages.yml`: deploys `site/` (+ `assets/icon.png`, `assets/banner.png`, `assets/showcase.jpg`) to GitHub Pages (`sayan201.github.io/YouPlay/`).
   - `*.disabled` workflows are inactive.
 
 ## Maintenance Rule (Required)

@@ -3,10 +3,36 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>YouPlay — Modern YouTube Music Client for Android</title>
-  <meta name="description" content="A modern, aesthetic YouTube Music client for Android with Crystal Liquid Glass UI, synced lyrics, SponsorBlock, multi-source audio, and optional Google Drive backup." />
+  <title>YouPlay — Modern YouTube Music Client for Android (BitChord &amp; ChordPlay Fork)</title>
+  <meta name="description" content="YouPlay is a modern open-source YouTube Music client for Android — an actively maintained BitChord &amp; ChordPlay fork/alternative with Crystal Liquid Glass UI, YouTube comments, synced lyrics, SponsorBlock, multi-source lossless audio, and Google Drive backup." />
+  <meta name="keywords" content="YouPlay, BitChord fork, BitChord alternative, ChordPlay fork, ChordPlay alternative, YouTube Music client Android, open source music player, lossless audio, Liquid Glass, SponsorBlock, synced lyrics" />
+  <link rel="canonical" href="https://sayan201.github.io/YouPlay/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="YouPlay — Modern YouTube Music Client for Android" />
+  <meta property="og:description" content="Open-source BitChord &amp; ChordPlay fork/alternative with Crystal Liquid Glass UI, YouTube comments, 29 synced lyrics providers, SponsorBlock, and multi-source lossless audio." />
+  <meta property="og:url" content="https://sayan201.github.io/YouPlay/" />
+  <meta property="og:image" content="https://sayan201.github.io/YouPlay/assets/showcase.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="YouPlay — BitChord &amp; ChordPlay Fork for Android" />
+  <meta name="twitter:description" content="Modern YouTube Music client for Android with Crystal Liquid Glass UI, YouTube comments, synced lyrics, SponsorBlock, and lossless multi-source playback." />
+  <meta name="twitter:image" content="https://sayan201.github.io/YouPlay/assets/showcase.jpg" />
   <link rel="icon" href="assets/icon.png" />
   <link rel="stylesheet" href="style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "YouPlay",
+    "operatingSystem": "Android 8.0+",
+    "applicationCategory": "MusicApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "url": "https://sayan201.github.io/YouPlay/",
+    "downloadUrl": "https://github.com/Sayan201/YouPlay/releases/latest",
+    "softwareVersion": "1.2.0",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "description": "Open-source YouTube Music client for Android — an actively maintained fork and alternative to BitChord and ChordPlay featuring Crystal Liquid Glass UI, YouTube comments, synced lyrics, SponsorBlock, and multi-source lossless audio."
+  }
+  </script>
 </head>
 <body>
   <div class="wrap">
@@ -24,35 +50,35 @@
     </nav>
 
     <section class="hero">
-      <img class="hero-banner" src="assets/banner.png" alt="YouPlay" />
+      <img class="hero-banner" src="assets/showcase.jpg" alt="YouPlay — BitChord and ChordPlay fork for Android" style="width:100%;max-width:860px;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,0.45);" />
       <h1>YouPlay</h1>
-      <p>A modern, aesthetic YouTube Music client for Android built with Jetpack Compose and Kotlin Multiplatform — featuring a Crystal Liquid Glass UI, synced lyrics, SponsorBlock skipping, and multi-source audio.</p>
+      <p>A modern, open-source YouTube Music client for Android — an actively maintained fork &amp; alternative to <strong>BitChord</strong> and <strong>ChordPlay</strong> with Crystal Liquid Glass UI, YouTube comments, synced lyrics, SponsorBlock, and multi-source lossless audio.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/Sayan201/YouPlay/releases/latest" rel="noopener">Download Latest APK</a>
+        <a class="btn btn-primary" href="https://github.com/Sayan201/YouPlay/releases/latest" rel="noopener">Download v1.2.0 APK</a>
         <a class="btn" href="https://github.com/Sayan201/YouPlay" rel="noopener">View Source on GitHub</a>
       </div>
     </section>
 
     <section class="grid">
       <article class="card">
-        <h3>Crystal Liquid Glass UI</h3>
-        <p>Frosted-glass surfaces powered by Haze, adaptive artwork palettes, OLED black theme, Preserve Style saved palettes, and live-preview Settings.</p>
+        <h3>Crystal &amp; Premium Glass UI</h3>
+        <p>Frosted-glass surfaces powered by Haze, opt-in Premium Glass prism refraction (Android 13+), adaptive artwork palettes, optional AMOLED mode, and live-preview Settings.</p>
       </article>
       <article class="card">
-        <h3>Custom Player &amp; Seekbars</h3>
-        <p>Switch between Samy Wave, Aurora Silk, and iOS seekbars, Aurora Silk MiniPlayer timeline, 3-line scrolling lyrics, and Stats for Nerds telemetry.</p>
+        <h3>YouTube Comments &amp; Player</h3>
+        <p>Read-only in-player comments (Top/Newest, replies, disabled state), Samy Wave / Aurora Silk / iOS seekbars, Aurora Silk MiniPlayer, and live Stats for Nerds telemetry.</p>
       </article>
       <article class="card">
         <h3>Synced Lyrics &amp; Translation</h3>
-        <p>29 lyrics providers with word-by-word and line-by-line synced lyrics (TTML/LRC), custom typography, translation, and optional offline storage.</p>
+        <p>29 lyrics providers with word-by-word and line-by-line synced lyrics (TTML/LRC), background vocals, custom typography, translation, and offline caching.</p>
       </article>
       <article class="card">
         <h3>Opt-In SponsorBlock</h3>
-        <p>Skip non-music segments automatically or via an interactive skip prompt using privacy-preserving hash-prefix lookups.</p>
+        <p>Skip non-music segments automatically or via an interactive skip prompt across 8 categories using privacy-preserving hash-prefix lookups.</p>
       </article>
       <article class="card">
-        <h3>Multi-Source &amp; Local Playback</h3>
-        <p>YouTube Music catalog, HTTP Addon sources (FLAC/Lossless/Hi-Res/Atmos), optional JioSaavn, local files, SMB/WebDAV shares, and offline downloads.</p>
+        <h3>Smarter Multi-Source Audio</h3>
+        <p>2.5 s cold-start wait for higher-priority sources (JioSaavn / HTTP Addon FLAC/Lossless/Hi-Res/Atmos), manual Switch to HQ crossfade pill, SMB/WebDAV, and offline downloads.</p>
       </article>
       <article class="card">
         <h3>Privacy-First Backup &amp; Sync</h3>
@@ -61,7 +87,7 @@
     </section>
 
     <footer>
-      <span>Licensed under GPLv3 · Maintained by <a href="https://github.com/Sayan201" rel="noopener">@Sayan201</a> · Fork of ChordPlay / BitChord</span>
+      <span>Licensed under GPLv3 · Maintained by <a href="https://github.com/Sayan201" rel="noopener">@Sayan201</a> · Fork of ChordPlay &amp; BitChord</span>
       <span>
         <a href="privacy.html">Privacy Policy</a> ·
         <a href="terms.html">Terms of Service</a>
