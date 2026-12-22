@@ -987,13 +987,14 @@ private fun CommentRow(
                 )
             }
 
-            if (!comment.likeCount.isNullOrBlank() || comment.isHearted) {
+            val likeCount = comment.likeCount
+            if (!likeCount.isNullOrBlank() || comment.isHearted) {
                 Row(
                     modifier = Modifier.padding(top = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (!comment.likeCount.isNullOrBlank()) {
+                    if (!likeCount.isNullOrBlank()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1005,7 +1006,7 @@ private fun CommentRow(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                text = comment.likeCount,
+                                text = likeCount,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.55f),
                             )
