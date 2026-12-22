@@ -1,3 +1,24 @@
+# YouPlay v1.2.0
+
+Feature release following **v1.0.2**, adding read-only YouTube comments right inside the Now Playing screen and smarter cold-start source prioritization with manual **Switch to HQ** upgrades.
+
+---
+
+### What's New
+
+- **YouTube Comments in Now Playing (Read-Only)**
+  - Added an icon-only **Comments** button right beside ❤️ inside the player action capsule (`videoDockGlassPill`) for online tracks (`song.localUri == null`), staying accessible even when lyrics are open or comments are disabled.
+  - Added a frosted-glass **CommentsSheet** with drag-to-dismiss synced to the comment list, **Top / Newest** sorting, automatic pagination, **Read more / Show less** expansion, expandable reply threads (*Show more replies*), pinned/verified/creator badges, creator heart indicator, like counts, and a 20-track in-memory LRU cache.
+  - Added a clear **Comments are turned off** state when comments are disabled on YouTube (e.g., Topic / Art Track uploads), distinct from retryable network errors.
+  - Backed by a new KMP `CommentsRepository` using InnerTube `WEB` `/youtubei/v1/next` (modern `commentEntityPayload` + legacy `commentRenderer` fallback) and covered by `CommentsParserTest`.
+
+- **Smarter Source Startup & Manual `Switch to HQ` Pill**
+  - On cold starts with higher-priority audio sources enabled (such as JioSaavn or addon sources), playback now waits up to **2.5 s** (`SOURCE_WAIT_START_MS`) before falling back to YouTube instead of switching abruptly mid-song. Prefetched queued tracks continue to start immediately.
+  - When YouTube starts after a timeout and a higher-quality copy arrives later, the upgrade is shelved behind a tappable **`Switch to HQ` / `<bitrate>` / `Lossless` / `Hi-Res` / `Atmos`** pill beside the codec badge (`SwitchToUpgradePill` / `QualityUpgradeBridge`) so users choose when to crossfade over (`320 ms`).
+  - Clears pending upgrade offers cleanly on revert, downgrade, or completed swap.
+
+---
+
 # YouPlay v1.0.2
 
 Hotfix release following **v1.0.1**, fixing mid-song quality upgrade transitions, Audio Pipeline source telemetry, the Sources double-back glitch, Premium Glass toggle rapid-tap handling, app-wide predictive back, and the default AMOLED setting.
