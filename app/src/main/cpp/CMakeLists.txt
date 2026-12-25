@@ -92,18 +92,3 @@ target_compile_definitions(bitchord_mp3 PRIVATE HAVE_CONFIG_H)
 target_compile_options(bitchord_mp3 PRIVATE -O3 -fno-strict-aliasing -fvisibility=hidden)
 target_link_options(bitchord_mp3 PRIVATE "-Wl,-z,max-page-size=16384")
 target_link_libraries(bitchord_mp3 PRIVATE log)
-
-# FairPlay/Temari sample decryption for the Apple Music lossless source.
-# Temari's prebuilt cdylib ships arm64-v8a only; on other ABIs there is no
-# target, so the Kotlin bridge's loadLibrary fails gracefully and the source
-# stays unavailable instead of breaking the build.
-if(ANDROID_ABI STREQUAL "arm64-v8a")
-    add_library(temari SHARED IMPORTED)
-    set_target_properties(temari PROPERTIES
-        IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libtemari.so")
-
-    add_library(bitchord_temari SHARED jni/temari_jni.cpp)
-    target_link_libraries(bitchord_temari PRIVATE temari log)
-    target_compile_options(bitchord_temari PRIVATE -O2 -fvisibility=hidden)
-    target_link_options(bitchord_temari PRIVATE "-Wl,-z,max-page-size=16384")
-endif()
