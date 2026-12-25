@@ -90,7 +90,7 @@ sealed interface DownloadState {
  */
 object Downloads {
 
-    private const val TAG = "BitChord"
+    private const val TAG = "YouPlay"
     private const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
     private const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
     private const val KEY_CANCELLED_IDS = "cancelled_download_ids"

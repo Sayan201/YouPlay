@@ -273,7 +273,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory {
 
     private fun backgroundScope(): CoroutineScope = CoroutineScope(
         Dispatchers.IO + SupervisorJob() + CoroutineExceptionHandler { _, error ->
-            DebugLog.w("BitChord", "background work failed: ${error.message}")
+            DebugLog.w("YouPlay", "background work failed: ${error.message}")
         },
     )
 

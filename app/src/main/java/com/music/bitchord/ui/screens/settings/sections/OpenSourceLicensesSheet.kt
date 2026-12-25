@@ -96,7 +96,7 @@ private val OpenSourceLicenseGroups: List<LicenseCreditGroup> = listOf(
                 url = "https://github.com/code4nigel/ChordPlay",
             ),
             LicenseCreditEntry(
-                name = "BitChord",
+                name = "YouPlay",
                 license = "GPL-3.0-or-later",
                 copyrightOrAuthor = "Copyright (C) 2024-2026 Kushagra Singh & BitChord contributors",
                 description = "Upstream open-source music player project that ChordPlay was originally forked from.",

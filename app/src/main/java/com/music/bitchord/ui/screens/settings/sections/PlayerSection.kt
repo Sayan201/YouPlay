@@ -50,6 +50,7 @@ import com.music.bitchord.data.settings.PlayerLayoutMode
 import com.music.bitchord.data.settings.LandscapeFontScale
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
+import com.music.bitchord.data.sponsorblock.SponsorBlockSkipMode
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.screens.*
 import com.music.bitchord.ui.screens.settings.localizedLabel
@@ -76,6 +77,7 @@ fun PlayerSection(
     val ytmAlgorithmEnabled by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
     val sponsorBlockEnabled by AppSettings.sponsorBlockEnabled.collectAsStateWithLifecycle()
     val sponsorBlockCategories by AppSettings.sponsorBlockCategories.collectAsStateWithLifecycle()
+    val sponsorBlockSkipMode by AppSettings.sponsorBlockSkipMode.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
@@ -319,6 +321,8 @@ fun PlayerSection(
                         val sponsorSubtitle = when {
                             !sponsorBlockEnabled -> stringResource(R.string.sponsor_block_subtitle)
                             sponsorBlockCategories.isEmpty() -> stringResource(R.string.sponsor_block_choose_categories)
+                            sponsorBlockSkipMode == SponsorBlockSkipMode.MANUAL_SKIP ->
+                                stringResource(R.string.sponsor_block_active_manual_count, sponsorBlockCategories.size)
                             else -> stringResource(R.string.sponsor_block_active_count, sponsorBlockCategories.size)
                         }
                         SettingsRow(
@@ -339,6 +343,33 @@ fun PlayerSection(
                             exit = fadeOut() + shrinkVertically(),
                         ) {
                             Column {
+                                RowDivider()
+                                val autoSkip = sponsorBlockSkipMode == SponsorBlockSkipMode.AUTO_SKIP
+                                SettingsRow(
+                                    icon = null,
+                                    title = stringResource(R.string.sponsor_block_skip_mode_title),
+                                    subtitle = stringResource(
+                                        if (autoSkip) R.string.sponsor_block_skip_mode_auto
+                                        else R.string.sponsor_block_skip_mode_manual,
+                                    ),
+                                    trailing = {
+                                        IosSwitch(
+                                            checked = autoSkip,
+                                            onCheckedChange = { checked ->
+                                                AppSettings.setSponsorBlockSkipMode(
+                                                    if (checked) SponsorBlockSkipMode.AUTO_SKIP
+                                                    else SponsorBlockSkipMode.MANUAL_SKIP,
+                                                )
+                                            },
+                                        )
+                                    },
+                                    onClick = {
+                                        AppSettings.setSponsorBlockSkipMode(
+                                            if (autoSkip) SponsorBlockSkipMode.MANUAL_SKIP
+                                            else SponsorBlockSkipMode.AUTO_SKIP,
+                                        )
+                                    },
+                                )
                                 SettingsSectionDivider(title = stringResource(R.string.sponsor_block_categories_header))
                                 SponsorBlockCategory.entries.forEachIndexed { index, category ->
                                     if (index > 0) RowDivider()

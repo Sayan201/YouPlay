@@ -16,6 +16,16 @@ class SponsorBlockRepositoryTest {
     }
 
     @Test
+    fun skipModeFromStorageDefaultsToAutoSkip() {
+        assertEquals(SponsorBlockSkipMode.AUTO_SKIP, SponsorBlockSkipMode.fromStorage(null))
+        assertEquals(SponsorBlockSkipMode.AUTO_SKIP, SponsorBlockSkipMode.fromStorage(""))
+        assertEquals(SponsorBlockSkipMode.AUTO_SKIP, SponsorBlockSkipMode.fromStorage("unknown"))
+        assertEquals(SponsorBlockSkipMode.AUTO_SKIP, SponsorBlockSkipMode.fromStorage("AUTO_SKIP"))
+        assertEquals(SponsorBlockSkipMode.MANUAL_SKIP, SponsorBlockSkipMode.fromStorage("MANUAL_SKIP"))
+        assertEquals(SponsorBlockSkipMode.MANUAL_SKIP, SponsorBlockSkipMode.fromStorage("manual_skip"))
+    }
+
+    @Test
     fun storageRoundTripPreservesCategoriesDeterministically() {
         val input = setOf(SponsorBlockCategory.OUTRO, SponsorBlockCategory.SPONSOR, SponsorBlockCategory.MUSIC_OFFTOPIC)
         val encoded = SponsorBlockCategory.toStorageString(input)

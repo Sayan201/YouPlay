@@ -59,6 +59,8 @@ import com.music.bitchord.sharedui.resources.sponsor_block_cat_outro
 import com.music.bitchord.sharedui.resources.sponsor_block_cat_preview
 import com.music.bitchord.sharedui.resources.sponsor_block_cat_selfpromo
 import com.music.bitchord.sharedui.resources.sponsor_block_cat_sponsor
+import com.music.bitchord.sharedui.resources.sponsor_block_skip_action
+import com.music.bitchord.sharedui.resources.sponsor_block_skip_prompt
 import com.music.bitchord.sharedui.resources.sponsor_block_skipped
 import com.music.bitchord.sharedui.resources.sponsor_block_unskip
 import com.music.bitchord.ui.LyricsProviderState
@@ -221,8 +223,8 @@ internal fun PlayerBackHandlers(
 }
 
 /**
- * Floating Liquid Glass prompt pill shown briefly when SponsorBlock skips a segment,
- * offering a one-tap [onUnskip] action without adding markers to the seekbar.
+ * Floating Liquid Glass prompt pill shown when SponsorBlock either auto-skips a
+ * segment (offering [onUnskip]) or detects one in manual mode (offering [onSkip]).
  */
 @Composable
 internal fun SponsorBlockSkipPromptOverlay(
@@ -230,6 +232,7 @@ internal fun SponsorBlockSkipPromptOverlay(
     visible: Boolean,
     hazeState: HazeState,
     accentColor: Color?,
+    onSkip: (SponsorBlockSkipNotice) -> Unit,
     onUnskip: (SponsorBlockSkipNotice) -> Unit,
     onDismiss: (SponsorBlockSkipNotice) -> Unit,
 ) {
@@ -273,7 +276,11 @@ internal fun SponsorBlockSkipPromptOverlay(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = stringResource(Res.string.sponsor_block_skipped, categoryLabel),
+                    text = if (active.manual) {
+                        stringResource(Res.string.sponsor_block_skip_prompt, categoryLabel)
+                    } else {
+                        stringResource(Res.string.sponsor_block_skipped, categoryLabel)
+                    },
                     color = Color.White,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
@@ -283,13 +290,23 @@ internal fun SponsorBlockSkipPromptOverlay(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f), CircleShape)
-                        .clickable { onUnskip(active) }
+                        .background(
+                            if (active.manual) (accentColor ?: Color.White).copy(alpha = 0.34f)
+                            else Color.White.copy(alpha = 0.18f),
+                            CircleShape,
+                        )
+                        .clickable {
+                            if (active.manual) onSkip(active) else onUnskip(active)
+                        }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = stringResource(Res.string.sponsor_block_unskip),
+                        text = if (active.manual) {
+                            stringResource(Res.string.sponsor_block_skip_action)
+                        } else {
+                            stringResource(Res.string.sponsor_block_unskip)
+                        },
                         color = Color.White,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,

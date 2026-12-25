@@ -53,7 +53,7 @@ import kotlin.math.sqrt
  */
 object AudioDecoder {
 
-    private const val TAG = "BitChordAudioDecoder"
+    private const val TAG = "YouPlayAudioDecoder"
 
     /** Decoded mono PCM at the container's own sample rate; the caller resamples. */
     data class Pcm(val samples: FloatArray, val sampleRate: Double)

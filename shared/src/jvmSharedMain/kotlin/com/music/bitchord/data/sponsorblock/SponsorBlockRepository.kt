@@ -15,6 +15,17 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToLong
 
+enum class SponsorBlockSkipMode {
+    AUTO_SKIP,
+    MANUAL_SKIP,
+    ;
+
+    companion object {
+        fun fromStorage(raw: String?): SponsorBlockSkipMode =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: AUTO_SKIP
+    }
+}
+
 enum class SponsorBlockCategory(val apiKey: String) {
     MUSIC_OFFTOPIC("music_offtopic"),
     SPONSOR("sponsor"),
@@ -66,6 +77,7 @@ data class SponsorBlockSkipNotice(
     val category: SponsorBlockCategory,
     val skippedFromMs: Long,
     val skippedToMs: Long,
+    val manual: Boolean = false,
 ) {
     val segmentUuid: String get() = skippedUuids.firstOrNull().orEmpty()
 }

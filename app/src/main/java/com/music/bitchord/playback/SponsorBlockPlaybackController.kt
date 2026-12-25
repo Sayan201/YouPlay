@@ -5,6 +5,7 @@ import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sponsorblock.SponsorBlockRepository
+import com.music.bitchord.data.sponsorblock.SponsorBlockSkipMode
 import com.music.bitchord.data.sponsorblock.SponsorBlockSkipNotice
 import com.music.bitchord.data.sponsorblock.SponsorSegment
 import kotlinx.coroutines.CoroutineScope
@@ -258,6 +259,31 @@ internal class SponsorBlockPlaybackController(
         ) ?: return
 
         SponsorBlockPlaybackBridge.suppressAllForTrack(trackId, match.skippedUuids)
+        val isManual = AppSettings.sponsorBlockSkipMode.value == SponsorBlockSkipMode.MANUAL_SKIP
+        if (isManual) {
+            TrackLog.d(
+                "SponsorBlock",
+                "Prompting manual skip for ${match.segment.category.apiKey} (${match.segment.startMs}ms -> ${match.targetMs}ms)",
+                about = trackId,
+            )
+            val notice = SponsorBlockSkipNotice(
+                trackId = trackId,
+                skippedUuids = match.skippedUuids,
+                category = match.segment.category,
+                skippedFromMs = match.segment.startMs,
+                skippedToMs = match.targetMs,
+                manual = true,
+            )
+            SponsorBlockPlaybackBridge.publishNotice(notice)
+            noticeDismissJob?.cancel()
+            noticeDismissJob = scope.launch(Dispatchers.Main) {
+                val remainMs = (match.targetMs - positionMs).coerceIn(3_000L, MANUAL_NOTICE_TIMEOUT_MS)
+                delay(remainMs)
+                SponsorBlockPlaybackBridge.dismissNotice(notice)
+            }
+            return
+        }
+
         internalSeekTargetMs = match.targetMs
         internalSeekUntilElapsedMs = SystemClock.elapsedRealtime() + INTERNAL_SEEK_WINDOW_MS
         TrackLog.d(
@@ -273,6 +299,7 @@ internal class SponsorBlockPlaybackController(
             category = match.segment.category,
             skippedFromMs = match.segment.startMs,
             skippedToMs = match.targetMs,
+            manual = false,
         )
         SponsorBlockPlaybackBridge.publishNotice(notice)
         noticeDismissJob?.cancel()
@@ -293,6 +320,7 @@ internal class SponsorBlockPlaybackController(
     private companion object {
         const val POLL_INTERVAL_MS = 250L
         const val INTERNAL_SEEK_WINDOW_MS = 1_200L
+        const val MANUAL_NOTICE_TIMEOUT_MS = 15_000L
         const val INTERNAL_SEEK_TOLERANCE_MS = 1_500L
         const val NOTICE_TIMEOUT_MS = 6_000L
     }

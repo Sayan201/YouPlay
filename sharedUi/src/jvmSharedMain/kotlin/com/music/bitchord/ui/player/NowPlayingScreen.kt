@@ -781,6 +781,10 @@ fun NowPlayingScreen(
             visible = activeSponsorNotice != null && activeSponsorNotice.trackId == song.videoId,
             hazeState = playerHaze,
             accentColor = synesthesiaPalette.colors.firstOrNull(),
+            onSkip = { notice ->
+                PlayerPlatform.host.suppressSponsorSegment(notice)
+                onSeek(notice.skippedToMs)
+            },
             onUnskip = { notice ->
                 PlayerPlatform.host.suppressSponsorSegment(notice)
                 onSeek(notice.skippedFromMs)

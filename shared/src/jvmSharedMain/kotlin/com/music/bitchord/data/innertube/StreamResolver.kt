@@ -103,7 +103,7 @@ object StreamResolver {
     }
 
 
-    private const val TAG = "BitChord"
+    private const val TAG = "YouPlay"
 
     /** Past this, an extractor fetch is worth flagging rather than just noting. */
     private const val SLOW_FETCH_MS = 2000L

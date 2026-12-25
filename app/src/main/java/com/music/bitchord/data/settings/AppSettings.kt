@@ -33,6 +33,7 @@ import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.sponsorblock.SponsorBlockCategory
+import com.music.bitchord.data.sponsorblock.SponsorBlockSkipMode
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.LocalPlaybackVolume
 import com.music.bitchord.playback.EqLayout
@@ -462,6 +463,12 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /**
+     * Opt-in high-end DJ mode (Apple Music–style AutoMix): locks Automix +
+     * tempo matching ON with full-speed neural beat/vocal analysis. Off by default.
+     */
+    val appleMusicAutomix = MutableStateFlow(false)
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -690,6 +697,9 @@ object AppSettings {
 
     /** Segment categories the user chose to auto-skip when SponsorBlock is enabled. */
     val sponsorBlockCategories = MutableStateFlow<Set<SponsorBlockCategory>>(emptySet())
+
+    /** Whether SponsorBlock skips segments automatically or shows a manual Skip pill. */
+    val sponsorBlockSkipMode = MutableStateFlow(SponsorBlockSkipMode.AUTO_SKIP)
 
     /**
      * Prefer the catalogue audio release when the selected result is a music
@@ -1305,6 +1315,7 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        appleMusicAutomix.value = prefs.getBoolean(KEY_APPLE_MUSIC_AUTOMIX, false)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1367,6 +1378,9 @@ object AppSettings {
         sponsorBlockEnabled.value = prefs.getBoolean(KEY_SPONSOR_BLOCK_ENABLED, false)
         sponsorBlockCategories.value = SponsorBlockCategory.parseStorageSet(
             prefs.getString(KEY_SPONSOR_BLOCK_CATEGORIES, null),
+        )
+        sponsorBlockSkipMode.value = SponsorBlockSkipMode.fromStorage(
+            prefs.getString(KEY_SPONSOR_BLOCK_SKIP_MODE, null),
         )
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
@@ -1972,6 +1986,10 @@ object AppSettings {
             crossfadeSeconds.value = 0
             prefs.edit().putInt(KEY_CROSSFADE, 0).apply()
         }
+        if (!value && appleMusicAutomix.value) {
+            appleMusicAutomix.value = false
+            prefs.edit().putBoolean(KEY_APPLE_MUSIC_AUTOMIX, false).apply()
+        }
         refreshActiveAutomix()
     }
 
@@ -2009,6 +2027,35 @@ object AppSettings {
                 putString(KEY_PRE_LINK_AUTOMIX_MODE, value.name)
             }
         }.apply()
+    }
+
+    fun setAppleMusicAutomix(enabled: Boolean) {
+        appleMusicAutomix.value = enabled
+        if (!::prefs.isInitialized) return
+        val editor = prefs.edit().putBoolean(KEY_APPLE_MUSIC_AUTOMIX, enabled)
+        if (enabled) {
+            if (!prefs.contains(KEY_PRE_APPLE_AUTOMIX_MODE)) {
+                editor.putString(KEY_PRE_APPLE_AUTOMIX_MODE, automixPerformanceMode.value.name)
+            }
+            editor.putString(KEY_AUTOMIX_PERFORMANCE_MODE, AutomixPerformanceMode.PERFORMANCE.name)
+            automixPerformanceMode.value = AutomixPerformanceMode.PERFORMANCE
+            editor.apply()
+            setSmartFadeEnabled(true)
+            if (!automixTempoMatching.value) {
+                automixTempoMatching.value = true
+                prefs.edit().putBoolean(KEY_AUTOMIX_TEMPO_MATCHING, true).apply()
+                refreshActiveAutomix()
+            }
+        } else {
+            val restore = prefs.getString(KEY_PRE_APPLE_AUTOMIX_MODE, null)
+                ?.let { runCatching { AutomixPerformanceMode.valueOf(it) }.getOrNull() }
+            if (restore != null) {
+                automixPerformanceMode.value = restore
+                editor.putString(KEY_AUTOMIX_PERFORMANCE_MODE, restore.name)
+            }
+            editor.remove(KEY_PRE_APPLE_AUTOMIX_MODE)
+            editor.apply()
+        }
     }
 
     fun setSkipSilence(value: Boolean) {
@@ -2536,6 +2583,13 @@ object AppSettings {
                 KEY_SPONSOR_BLOCK_CATEGORIES,
                 SponsorBlockCategory.toStorageString(categories),
             ).apply()
+        }
+    }
+
+    fun setSponsorBlockSkipMode(mode: SponsorBlockSkipMode) {
+        sponsorBlockSkipMode.value = mode
+        if (::prefs.isInitialized) {
+            prefs.edit().putString(KEY_SPONSOR_BLOCK_SKIP_MODE, mode.name).apply()
         }
     }
 
@@ -4033,6 +4087,8 @@ object AppSettings {
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_TEMPO_MATCHING = "automix_tempo_matching"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
+    private const val KEY_APPLE_MUSIC_AUTOMIX = "apple_music_automix"
+    private const val KEY_PRE_APPLE_AUTOMIX_MODE = "pre_apple_automix_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"
@@ -4096,6 +4152,7 @@ object AppSettings {
     private const val KEY_YTM_ALGORITHM_ENABLED = "ytm_algorithm_enabled"
     private const val KEY_SPONSOR_BLOCK_ENABLED = "sponsor_block_enabled"
     private const val KEY_SPONSOR_BLOCK_CATEGORIES = "sponsor_block_categories"
+    private const val KEY_SPONSOR_BLOCK_SKIP_MODE = "sponsor_block_skip_mode"
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"

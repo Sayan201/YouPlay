@@ -107,6 +107,7 @@ fun AudioSection(
     val context = LocalContext.current
     LaunchedEffect(Unit) { AutomixModelManager.refreshState(context) }
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
+    val appleMusicAutomix by AppSettings.appleMusicAutomix.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val smoothPause by AppSettings.smoothPause.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
@@ -195,7 +196,9 @@ fun AudioSection(
             stringResource(R.string.automix),
             stringResource(R.string.automix_enabled_subtitle),
             stringResource(R.string.automix_disabled_subtitle),
-            "smart fade", "automix", "seamless",
+            stringResource(R.string.apple_music_automix_title),
+            stringResource(R.string.apple_music_automix_subtitle),
+            "smart fade", "automix", "seamless", "apple music", "dj", "flagship", "high-end",
         )
         val showAutomixPerf = matchesSearch(
             searchQuery,
@@ -431,6 +434,27 @@ fun AudioSection(
                                     toggleAutomix(!smartFade)
                                 }
                             },
+                        )
+
+                        RowDivider()
+
+                        val toggleAppleAutomix: (Boolean) -> Unit = { enabled ->
+                            AppSettings.setAppleMusicAutomix(enabled)
+                            if (enabled) {
+                                AutomixModelManager.ensureModelsDownloaded(context)
+                            }
+                        }
+                        SettingsRow(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = stringResource(R.string.apple_music_automix_title),
+                            subtitle = stringResource(R.string.apple_music_automix_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = appleMusicAutomix,
+                                    onCheckedChange = toggleAppleAutomix,
+                                )
+                            },
+                            onClick = { toggleAppleAutomix(!appleMusicAutomix) },
                         )
                     }
 
