@@ -169,8 +169,8 @@ fun ThinSlider(
     )
     val canvasHeight = when {
         sheenVisible || mixPulse?.active == true -> height
-        progressBarStyle == ProgressBarStyle.ONE_UI -> 32.dp
-        progressBarStyle == ProgressBarStyle.COLOR_OS -> 22.dp
+        progressBarStyle == ProgressBarStyle.ONE_UI -> 36.dp
+        progressBarStyle == ProgressBarStyle.COLOR_OS -> 28.dp
         else -> height
     }
     val boxHeight = maxOf(activeHeight + 22.dp, canvasHeight + 4.dp)

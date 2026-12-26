@@ -316,8 +316,9 @@ private fun LockScrubber(
     val timeColor = Color.White.copy(alpha = 0.68f)
     val waveStyle = seekbarStyle.toPlayerWaveStyle()
     val scrubberHeight = when (seekbarStyle) {
-        ProgressBarStyle.ONE_UI, ProgressBarStyle.SAMY_WAVE, ProgressBarStyle.AURORA_SILK -> 34.dp
-        ProgressBarStyle.COLOR_OS -> 28.dp
+        ProgressBarStyle.ONE_UI -> 36.dp
+        ProgressBarStyle.SAMY_WAVE, ProgressBarStyle.AURORA_SILK -> 34.dp
+        ProgressBarStyle.COLOR_OS -> 30.dp
         ProgressBarStyle.IOS -> 28.dp
     }
     Row(

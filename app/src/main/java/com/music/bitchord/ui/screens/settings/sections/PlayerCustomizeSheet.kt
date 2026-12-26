@@ -639,102 +639,94 @@ private fun DrawScope.drawProgressStylePreview(
         }
 
         ProgressBarStyle.COLOR_OS -> {
-            val barH = 3.2.dp.toPx()
-            val warmGold = Color(0xFFFFC15E)
+            val barH = 3.8.dp.toPx()
+            val baseY = midY + 4.dp.toPx()
+            val iceBlue = Color(0xFFCCE8FF)
             val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
-            val split = (w * 0.54f + travel).coerceIn(barH, w - barH)
+            val split = (w * 0.56f + travel).coerceIn(barH, w - barH)
             drawRoundRect(
                 color = track,
-                topLeft = Offset(0f, midY - barH / 2f),
+                topLeft = Offset(0f, baseY - barH / 2f),
                 size = Size(w, barH),
                 cornerRadius = CornerRadius(barH / 2f),
             )
+            // Shooting comet star light cone flaring upward toward head
+            val plumeLayers = listOf(12f to 0.16f, 7.5f to 0.28f, 3.8f to 0.48f)
+            plumeLayers.forEach { (heightDp, alpha) ->
+                val p = Path()
+                p.moveTo(0f, baseY)
+                p.quadraticTo(split * 0.65f, baseY - (heightDp * 0.25f).dp.toPx(), split, baseY - heightDp.dp.toPx())
+                p.lineTo(split, baseY + (heightDp * 0.22f).dp.toPx())
+                p.close()
+                drawPath(
+                    path = p,
+                    brush = Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        0.45f to iceBlue.copy(alpha = alpha * 0.55f),
+                        1f to Color.White.copy(alpha = alpha),
+                        startX = 0f,
+                        endX = split.coerceAtLeast(1f),
+                    ),
+                )
+            }
             drawRoundRect(
                 brush = Brush.horizontalGradient(
-                    0f to warmGold.copy(alpha = 0.55f),
-                    0.7f to warmGold,
+                    0f to iceBlue.copy(alpha = 0.35f),
+                    0.75f to Color.White.copy(alpha = 0.96f),
                     1f to Color.White,
                     startX = 0f,
                     endX = split.coerceAtLeast(1f),
                 ),
-                topLeft = Offset(0f, midY - barH / 2f),
+                topLeft = Offset(0f, baseY - barH / 2f),
                 size = Size(split, barH),
                 cornerRadius = CornerRadius(barH / 2f),
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.72f), warmGold.copy(alpha = 0.35f), Color.Transparent),
-                    center = Offset(split - 2.dp.toPx(), midY),
-                    radius = 9.dp.toPx(),
-                ),
-                radius = 9.dp.toPx(),
-                center = Offset(split - 2.dp.toPx(), midY),
-            )
-            drawCircle(
-                color = Color.White,
-                radius = 2.1.dp.toPx(),
-                center = Offset(split, midY),
             )
         }
 
         ProgressBarStyle.ONE_UI -> {
-            val barH = 3.0.dp.toPx()
-            val baseY = midY + 4.dp.toPx()
-            val split = w * 0.58f
-            val tail = (split - w * 0.44f).coerceAtLeast(0f)
-            val drift = sin(phase) * 0.08f
+            val barH = 3.4.dp.toPx()
+            val baseY = midY + 5.dp.toPx()
+            val split = w * 0.56f
+            val richColor = Color(0xFFD84A38)
+            val peachColor = Color(0xFFF6A57F)
+            val creamColor = Color(0xFFFFE4D0)
             drawRoundRect(
                 color = track,
-                topLeft = Offset(0f, baseY - barH / 2f),
-                size = Size(w, barH),
+                topLeft = Offset(split + 5.dp.toPx(), baseY - barH / 2f),
+                size = Size((w - split - 5.dp.toPx()).coerceAtLeast(0f), barH),
                 cornerRadius = CornerRadius(barH / 2f),
             )
-            val steps = 28
-            fun miniWave(center: Float, sigma: Float, ampDp: Float, color: Color) {
+            val steps = 36
+            fun miniChord(freq: Float, offset: Float, ampDp: Float, color: Color) {
                 val p = Path()
-                p.moveTo(tail, baseY)
+                p.moveTo(0f, baseY)
                 for (i in 0..steps) {
-                    val u = i.toFloat() / steps
-                    val x = tail + u * (split - tail)
-                    val env = sin(u * Math.PI.toFloat()).coerceAtLeast(0f)
-                    val d = (u - center) / sigma
-                    val y = baseY - (ampDp.dp.toPx() * kotlin.math.exp(-d * d) * env)
+                    val t = i.toFloat() / steps
+                    val x = t * split
+                    val env = (t / 0.18f).coerceAtMost(1f) * ((1f - t) / 0.18f).coerceAtMost(1f)
+                    val s = (0.5f + 0.5f * sin(t * 2f * Math.PI.toFloat() * freq + phase + offset))
+                    val y = baseY - (ampDp.dp.toPx() * (0.2f + 0.8f * s) * env)
                     p.lineTo(x, y)
                 }
                 p.lineTo(split, baseY)
                 p.close()
-                drawPath(
-                    path = p,
-                    brush = Brush.verticalGradient(
-                        listOf(color, Color.White.copy(alpha = 0.35f), Color.Transparent),
-                        startY = baseY - ampDp.dp.toPx(),
-                        endY = baseY,
-                    ),
-                )
+                drawPath(path = p, color = color)
             }
-            miniWave(0.42f - drift, 0.22f, 9f, Color(0xFFFFD54F))
-            miniWave(0.64f + drift, 0.22f, 11.5f, glowAccent)
+            miniChord(1.6f, 0.2f, 11.5f, richColor.copy(alpha = 0.88f))
+            miniChord(2.1f, 2.0f, 9.2f, peachColor.copy(alpha = 0.78f))
+            miniChord(2.6f, 3.8f, 7.0f, creamColor.copy(alpha = 0.76f))
             drawRoundRect(
-                color = active,
+                color = richColor,
                 topLeft = Offset(0f, baseY - barH / 2f),
                 size = Size(split, barH),
                 cornerRadius = CornerRadius(barH / 2f),
             )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(glowAccent.copy(alpha = 0.65f), Color.Transparent),
-                    center = Offset(split, baseY),
-                    radius = 9.dp.toPx(),
-                ),
-                radius = 9.dp.toPx(),
-                center = Offset(split, baseY),
-            )
-            drawCircle(color = glowAccent, radius = 4.2.dp.toPx(), center = Offset(split, baseY))
+            drawCircle(color = richColor, radius = 4.6.dp.toPx(), center = Offset(split, baseY))
             drawCircle(
                 color = Color.White,
-                radius = 4.2.dp.toPx(),
+                radius = 4.6.dp.toPx(),
                 center = Offset(split, baseY),
-                style = Stroke(width = 1.6.dp.toPx()),
+                style = Stroke(width = 1.8.dp.toPx()),
             )
         }
     }
