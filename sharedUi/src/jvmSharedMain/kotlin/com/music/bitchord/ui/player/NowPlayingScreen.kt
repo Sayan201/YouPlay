@@ -115,6 +115,7 @@ import com.music.bitchord.data.settings.AppDesignStyle
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.PlayerInterfaceStyle
 import com.music.bitchord.data.settings.PlayerLayoutMode
+import com.music.bitchord.playback.AutoMixArtworkGate
 import com.music.bitchord.playback.BACK_RESTARTS_AFTER_MS
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.sharedui.resources.Res
@@ -584,9 +585,23 @@ fun NowPlayingScreen(
     )
 
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val smartFadeEnabled by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val tapArtworkToToggleFullScreen by PlayerSettings.tapArtworkToToggleFullScreen.collectAsStateWithLifecycle()
     val spotifyCanvasOnPhone = canvas?.source == CanvasSource.SPOTIFY && playerFillsWindow(windowWidth)
     val art = rememberPlayerArtwork(remoteArt, artPx)
+    val autoMixGate = remember(smartFadeEnabled) { AutoMixArtworkGate(enabled = smartFadeEnabled) }
+    val autoMixOccurrence = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
+        coverOccurrence(song, queue, queueIndex)
+    }
+    val autoMixCover = rememberAutoMixCover(
+        occurrence = autoMixOccurrence,
+        art = art,
+        gate = autoMixGate,
+        queue = queue,
+        artPx = artPx,
+    )
+    val holdCanvasForAutoMix = rememberAutoMixCanvasHold(autoMixOccurrence, autoMixGate)
+    val autoMixFrames = autoMixCover.framesFor(autoMixOccurrence, autoMixGate)
     val coverPresentation = rememberCoverPresentation(
         song = song,
         currentArt = art,
@@ -611,7 +626,7 @@ fun NowPlayingScreen(
         lastHeroSettled = true
     }
 
-    val heroClip = canvas?.takeIf { heroMode && !collapse.pastHalf && coverPresentation == null }
+    val heroClip = canvas?.takeIf { heroMode && !collapse.pastHalf && coverPresentation == null && !holdCanvasForAutoMix }
     val spotifyCanvasFullscreen = spotifyCanvasOnPhone && heroClip?.source == CanvasSource.SPOTIFY
     val spotifyCanvasPresentation = spotifyCanvasFullscreen && clipState.rendered.value
     val canvasActiveOnPlayer = spotifyCanvasPresentation || (heroClip != null && clipState.rendered.value) || (!heroMode && coverPresentation == null && canvas != null && clipState.rendered.value)
@@ -1647,6 +1662,8 @@ fun NowPlayingScreen(
                             onMeshFrameCaptured = { clipState.frames.offer(it) },
                             onDismissBandTop = { measures.dismissBandTop = it },
                             heroFadeFraction = HERO_FADE_FRACTION,
+                            autoMixFrames = autoMixFrames,
+                            holdCanvasForAutoMix = holdCanvasForAutoMix,
                             canSeekBy = isSeekable && !effectiveIsLive && !controlsLocked,
                             onSeekBy = { deltaMs ->
                                 val maxDur = durationMs.coerceAtLeast(0L)

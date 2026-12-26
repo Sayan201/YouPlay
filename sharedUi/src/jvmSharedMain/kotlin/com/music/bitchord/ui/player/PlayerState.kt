@@ -29,6 +29,7 @@ import coil3.size.Precision
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.playback.AutoMixVisualFeed
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +132,12 @@ internal class PlayerArtwork(
     internal var failed by mutableStateOf(false)
     internal var loadedPainter by mutableStateOf<Painter?>(null)
         private set
+    private var loadedCover: DecodedAutoMixCover? = null
+    private var loadedDuringGeneration: Long? = null
+
+    /** The decoded cover already on screen before [generation] began mixing, or null. */
+    internal fun decodedCoverBefore(generation: Long): DecodedAutoMixCover? =
+        loadedCover?.takeIf { loadedDuringGeneration != generation }
 
     /**
      * The one request for this cover, built once.
@@ -172,6 +179,8 @@ internal class PlayerArtwork(
         if (state is AsyncImagePainter.State.Success) {
             failed = false
             loadedPainter = state.painter
+            loadedCover = state.result.decodedAutoMixCover(state.painter)
+            loadedDuringGeneration = AutoMixVisualFeed.state.value?.takeIf { it.mixActive }?.generation
         }
         if (state is AsyncImagePainter.State.Error) failed = true
     }

@@ -2062,8 +2062,6 @@
     <string name="premium_glass_subtitle">การหักเหแสงปริซึมสีรุ้งและสวิตช์หยดกระจก ใช้ GPU มากขึ้น</string>
     <string name="premium_glass_unavailable">ต้องใช้ Android 13 หรือใหม่กว่า</string>
     <string name="onboarding_premium_glass_desc">ขอบปริซึมสีรุ้งและสวิตช์หยดกระจก ปิดไว้โดยค่าเริ่มต้น</string>
-    <string name="apple_music_automix_title">Apple Music AutoMix (High-End)</string>
-    <string name="apple_music_automix_subtitle">Full-speed beat &amp; vocal neural analysis, tempo matching, bass swaps &amp; echo rides — best on flagship devices</string>
     <string name="sponsor_block_skip_mode_title">Skip mode</string>
     <string name="sponsor_block_skip_mode_auto">Auto-skip — jump over segments automatically with an Unskip option</string>
     <string name="sponsor_block_skip_mode_manual">Manual skip — show a Skip button instead of jumping automatically</string>

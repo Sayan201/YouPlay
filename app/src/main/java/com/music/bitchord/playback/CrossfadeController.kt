@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.isSpokenWord
+import com.music.bitchord.data.model.queueEntryIdentityAt
 import com.music.bitchord.data.podcasts.KnownEpisodes
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.MixBlend
@@ -297,6 +298,31 @@ class CrossfadeController(
     /** Which player this class's own listener is currently attached to. */
     private var listeningTo: ExoPlayer? = null
     private var tickerJob: Job? = null
+
+    // ---- AutoMix visual artwork reveal --------------------------------------
+    private var visualGeneration: Long? = null
+    private var visualSeconds = 0.0
+    private var visualEndSeconds = 0.0
+
+    private fun armAutoMixVisual(outIndex: Int, nextIndex: Int, items: List<MediaItem>) {
+        if (audition) return
+        fun trackAt(index: Int): AutoMixVisualTrack? {
+            val identity = queueEntryIdentityAt(items, index, MediaItem::mediaId) { it.queueEntryId } ?: return null
+            return AutoMixVisualTrack(identity, index, items[index].mediaMetadata.artworkUri?.toString())
+        }
+        val from = trackAt(outIndex) ?: return
+        val to = trackAt(nextIndex) ?: return
+        visualSeconds = 0.0
+        visualEndSeconds = 0.0
+        visualGeneration = AutoMixVisualFeed.arm(from, to)
+    }
+
+    private fun clearAutoMixVisual() {
+        if (!audition) AutoMixVisualFeed.cancel(visualGeneration)
+        visualGeneration = null
+        visualSeconds = 0.0
+        visualEndSeconds = 0.0
+    }
 
     /** Length of the transition in flight, in ms. Fixed when it begins. */
     private var fadeMs = 0L
@@ -1279,6 +1305,7 @@ class CrossfadeController(
 
         val items = (0 until out.mediaItemCount).map { out.getMediaItemAt(it) }
         queuedItemCount = items.size
+        if (smart && !audition) armAutoMixVisual(out.currentMediaItemIndex, nextIndex, items)
 
         Log.d(
             TAG,
@@ -1469,6 +1496,7 @@ class CrossfadeController(
         // would run straight over the marker for the transition now under way.
         if (!audition) AppSettings.smartTransitionWindow.value = null
         phase = Phase.FADING
+        if (!audition && smartFadeActive) AutoMixVisualFeed.start(visualGeneration, audioSeconds = 0.0)
     }
 
     /**
@@ -1494,6 +1522,9 @@ class CrossfadeController(
         listenTo(into)
         handedOff = true
         onHandoff(out, into)
+        if (!audition && smartFadeActive && visualEndSeconds > 0.0) {
+            AutoMixVisualFeed.swap(visualGeneration, visualSeconds, visualEndSeconds)
+        }
 
         // The outgoing player holds the whole queue too, and a standard
         // crossfade runs right up to its track's natural end — at which point
@@ -1615,8 +1646,14 @@ class CrossfadeController(
         // from under it: until the handoff its queue still runs on past the
         // track, and reaching the end would start the next item — the very
         // song fading in — a second time on the player that is leaving.
+        visualEndSeconds = wallSpan / 1000.0
+        visualSeconds = progress * visualEndSeconds
         if (!handedOff && (progress >= render.handoffAt || (outRemaining != null && outRemaining <= HANDOFF_GUARD_MS))) {
             handOff(out, player)
+        }
+        if (!audition && smartFadeActive) {
+            AutoMixVisualFeed.advance(visualGeneration, visualSeconds, visualEndSeconds)
+            if (progress >= 1f) AutoMixVisualFeed.complete(visualGeneration)
         }
         publishBlend(out, player)
         rideFilters(incomingAt, outgoingAt)
@@ -1807,6 +1844,7 @@ class CrossfadeController(
             AppSettings.smartMixInProgress.value = false
             AppSettings.smartMixBlend.value = null
         }
+        clearAutoMixVisual()
         if (!handedOff && phase != Phase.FADING) {
             // Nothing was ever audible; no ramp to run.
             finish()
@@ -1841,6 +1879,7 @@ class CrossfadeController(
             AppSettings.smartMixInProgress.value = false
             AppSettings.smartMixBlend.value = null
         }
+        clearAutoMixVisual()
         // Before anything else: a transition that never handed off leaves the
         // outgoing player as the session, and it must not pause at the end of
         // its track for a blend that is not coming.

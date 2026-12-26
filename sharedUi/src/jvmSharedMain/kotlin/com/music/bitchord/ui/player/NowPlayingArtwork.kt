@@ -193,6 +193,8 @@ internal fun BoxScope.PortraitSleeve(
     onSeekBy: ((Long) -> Unit)? = null,
     onToggleFullBleedArtwork: (() -> Unit)? = null,
     onToggleCanvasControls: (() -> Unit)? = null,
+    autoMixFrames: AutoMixCoverFrames? = null,
+    holdCanvasForAutoMix: Boolean = false,
 ) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val p = collapse.p
@@ -440,21 +442,26 @@ internal fun BoxScope.PortraitSleeve(
                 )
             }
         }
-        AsyncImage(
-            model = art.request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            onState = art::onState,
-            modifier = Modifier
-                .fillMaxSize()
-                .drawWithContent {
-                    if (coverPresentation == null && (art.loaded || !clipState.rendered.value) && (!videoMode || docking() || collapse.pastHalf)) {
-                        drawContent()
-                    }
-                },
-        )
+        val artworkModifier = Modifier
+            .fillMaxSize()
+            .drawWithContent {
+                if (coverPresentation == null && (art.loaded || !clipState.rendered.value) && (!videoMode || docking() || collapse.pastHalf)) {
+                    drawContent()
+                }
+            }
+        if (autoMixFrames != null && coverPresentation == null) {
+            AutoMixPlayerCover(frames = autoMixFrames, modifier = artworkModifier)
+        } else {
+            AsyncImage(
+                model = art.request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = art::onState,
+                modifier = artworkModifier,
+            )
+        }
         if (coverPresentation != null) CoverMotion(coverPresentation)
-        if (!heroMode && canvas != null && coverPresentation == null) {
+        if (!heroMode && canvas != null && coverPresentation == null && !holdCanvasForAutoMix) {
             WhileShown({ !collapse.pastHalf }) {
                 CanvasArtworkPlayer(
                     canvas = canvas,

@@ -2123,8 +2123,6 @@
     <string name="premium_glass_subtitle">इंद्रधनुषी प्रिज्म रिफ्रैक्शन और ग्लास-ड्रॉपलेट टॉगल। ज़्यादा GPU उपयोग करता है।</string>
     <string name="premium_glass_unavailable">Android 13 या उससे नया संस्करण आवश्यक है</string>
     <string name="onboarding_premium_glass_desc">इंद्रधनुषी प्रिज्म किनारे और ग्लास-ड्रॉपलेट टॉगल। डिफ़ॉल्ट रूप से बंद।</string>
-    <string name="apple_music_automix_title">Apple Music AutoMix (High-End)</string>
-    <string name="apple_music_automix_subtitle">Full-speed beat &amp; vocal neural analysis, tempo matching, bass swaps &amp; echo rides — best on flagship devices</string>
     <string name="sponsor_block_skip_mode_title">Skip mode</string>
     <string name="sponsor_block_skip_mode_auto">Auto-skip — jump over segments automatically with an Unskip option</string>
     <string name="sponsor_block_skip_mode_manual">Manual skip — show a Skip button instead of jumping automatically</string>

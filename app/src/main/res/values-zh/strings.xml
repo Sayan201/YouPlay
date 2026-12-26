@@ -2058,8 +2058,6 @@
     <string name="premium_glass_subtitle">彩虹棱镜折射与玻璃水滴开关，GPU 占用更高。</string>
     <string name="premium_glass_unavailable">需要 Android 13 或更高版本</string>
     <string name="onboarding_premium_glass_desc">彩虹棱镜边缘与玻璃水滴开关，默认关闭。</string>
-    <string name="apple_music_automix_title">Apple Music AutoMix (High-End)</string>
-    <string name="apple_music_automix_subtitle">Full-speed beat &amp; vocal neural analysis, tempo matching, bass swaps &amp; echo rides — best on flagship devices</string>
     <string name="sponsor_block_skip_mode_title">Skip mode</string>
     <string name="sponsor_block_skip_mode_auto">Auto-skip — jump over segments automatically with an Unskip option</string>
     <string name="sponsor_block_skip_mode_manual">Manual skip — show a Skip button instead of jumping automatically</string>

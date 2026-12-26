@@ -463,12 +463,6 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
-
-    /**
-     * Opt-in high-end DJ mode (Apple Music–style AutoMix): locks Automix +
-     * tempo matching ON with full-speed neural beat/vocal analysis. Off by default.
-     */
-    val appleMusicAutomix = MutableStateFlow(false)
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1315,7 +1309,6 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
-        appleMusicAutomix.value = prefs.getBoolean(KEY_APPLE_MUSIC_AUTOMIX, false)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1986,10 +1979,6 @@ object AppSettings {
             crossfadeSeconds.value = 0
             prefs.edit().putInt(KEY_CROSSFADE, 0).apply()
         }
-        if (!value && appleMusicAutomix.value) {
-            appleMusicAutomix.value = false
-            prefs.edit().putBoolean(KEY_APPLE_MUSIC_AUTOMIX, false).apply()
-        }
         refreshActiveAutomix()
     }
 
@@ -2029,33 +2018,10 @@ object AppSettings {
         }.apply()
     }
 
-    fun setAppleMusicAutomix(enabled: Boolean) {
-        appleMusicAutomix.value = enabled
-        if (!::prefs.isInitialized) return
-        val editor = prefs.edit().putBoolean(KEY_APPLE_MUSIC_AUTOMIX, enabled)
-        if (enabled) {
-            if (!prefs.contains(KEY_PRE_APPLE_AUTOMIX_MODE)) {
-                editor.putString(KEY_PRE_APPLE_AUTOMIX_MODE, automixPerformanceMode.value.name)
-            }
-            editor.putString(KEY_AUTOMIX_PERFORMANCE_MODE, AutomixPerformanceMode.PERFORMANCE.name)
-            automixPerformanceMode.value = AutomixPerformanceMode.PERFORMANCE
-            editor.apply()
-            setSmartFadeEnabled(true)
-            if (!automixTempoMatching.value) {
-                automixTempoMatching.value = true
-                prefs.edit().putBoolean(KEY_AUTOMIX_TEMPO_MATCHING, true).apply()
-                refreshActiveAutomix()
-            }
-        } else {
-            val restore = prefs.getString(KEY_PRE_APPLE_AUTOMIX_MODE, null)
-                ?.let { runCatching { AutomixPerformanceMode.valueOf(it) }.getOrNull() }
-            if (restore != null) {
-                automixPerformanceMode.value = restore
-                editor.putString(KEY_AUTOMIX_PERFORMANCE_MODE, restore.name)
-            }
-            editor.remove(KEY_PRE_APPLE_AUTOMIX_MODE)
-            editor.apply()
-        }
+    fun setAutomixTempoMatching(value: Boolean) {
+        automixTempoMatching.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_TEMPO_MATCHING, value).apply()
+        refreshActiveAutomix()
     }
 
     fun setSkipSilence(value: Boolean) {
@@ -4087,8 +4053,6 @@ object AppSettings {
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_TEMPO_MATCHING = "automix_tempo_matching"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
-    private const val KEY_APPLE_MUSIC_AUTOMIX = "apple_music_automix"
-    private const val KEY_PRE_APPLE_AUTOMIX_MODE = "pre_apple_automix_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"

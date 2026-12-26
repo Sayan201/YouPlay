@@ -107,7 +107,7 @@ fun AudioSection(
     val context = LocalContext.current
     LaunchedEffect(Unit) { AutomixModelManager.refreshState(context) }
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
-    val appleMusicAutomix by AppSettings.appleMusicAutomix.collectAsStateWithLifecycle()
+    val automixTempoMatching by AppSettings.automixTempoMatching.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val smoothPause by AppSettings.smoothPause.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
@@ -196,9 +196,9 @@ fun AudioSection(
             stringResource(R.string.automix),
             stringResource(R.string.automix_enabled_subtitle),
             stringResource(R.string.automix_disabled_subtitle),
-            stringResource(R.string.apple_music_automix_title),
-            stringResource(R.string.apple_music_automix_subtitle),
-            "smart fade", "automix", "seamless", "apple music", "dj", "flagship", "high-end",
+            stringResource(R.string.advanced_automix),
+            stringResource(R.string.advanced_automix_subtitle),
+            "smart fade", "automix", "seamless", "advanced", "dj", "tempo",
         )
         val showAutomixPerf = matchesSearch(
             searchQuery,
@@ -436,26 +436,23 @@ fun AudioSection(
                             },
                         )
 
-                        RowDivider()
-
-                        val toggleAppleAutomix: (Boolean) -> Unit = { enabled ->
-                            AppSettings.setAppleMusicAutomix(enabled)
-                            if (enabled) {
-                                AutomixModelManager.ensureModelsDownloaded(context)
+                        AnimatedVisibility(visible = smartFade) {
+                            Column {
+                                RowDivider()
+                                SettingsRow(
+                                    icon = Icons.Rounded.GraphicEq,
+                                    title = stringResource(R.string.advanced_automix),
+                                    subtitle = stringResource(R.string.advanced_automix_subtitle),
+                                    trailing = {
+                                        IosSwitch(
+                                            checked = automixTempoMatching,
+                                            onCheckedChange = { AppSettings.setAutomixTempoMatching(it) },
+                                        )
+                                    },
+                                    onClick = { AppSettings.setAutomixTempoMatching(!automixTempoMatching) },
+                                )
                             }
                         }
-                        SettingsRow(
-                            icon = Icons.Rounded.AutoAwesome,
-                            title = stringResource(R.string.apple_music_automix_title),
-                            subtitle = stringResource(R.string.apple_music_automix_subtitle),
-                            trailing = {
-                                IosSwitch(
-                                    checked = appleMusicAutomix,
-                                    onCheckedChange = toggleAppleAutomix,
-                                )
-                            },
-                            onClick = { toggleAppleAutomix(!appleMusicAutomix) },
-                        )
                     }
 
                     if (showAutomixPerf) {
