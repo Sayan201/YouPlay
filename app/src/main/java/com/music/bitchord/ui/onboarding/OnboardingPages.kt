@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MotionPhotosOff
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Pause
@@ -79,6 +80,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.lockscreen.LockScreenAccess
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -487,6 +494,35 @@ internal fun DesignStyleStep(
             description = stringResource(R.string.reduce_animation_subtitle),
             checked = reduceAnimation,
             onCheckedChange = onReduceAnimation,
+        )
+        Spacer(Modifier.height(9.dp))
+        val onbContext = LocalContext.current
+        val lockScreenPlayer by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
+        var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(onbContext)) }
+        var enableLockOnReturn by rememberSaveable { mutableStateOf(false) }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            lockAccess = LockScreenAccess.granted(onbContext)
+            if (enableLockOnReturn) {
+                enableLockOnReturn = false
+                if (lockAccess) AppSettings.setLockScreenPlayer(true)
+            }
+        }
+        val setLockScreenPlayer: (Boolean) -> Unit = { on ->
+            when {
+                !on -> AppSettings.setLockScreenPlayer(false)
+                lockAccess -> AppSettings.setLockScreenPlayer(true)
+                else -> {
+                    enableLockOnReturn = true
+                    LockScreenAccess.openNextMissing(onbContext)
+                }
+            }
+        }
+        OnbToggle(
+            icon = Icons.Rounded.Lock,
+            title = stringResource(R.string.lock_screen_player),
+            description = stringResource(R.string.lock_screen_player_subtitle),
+            checked = lockScreenPlayer && lockAccess,
+            onCheckedChange = setLockScreenPlayer,
         )
         if (pace != null && pace > 0.18f && liquidGlass && !reduceBlur) {
             Spacer(Modifier.height(10.dp))

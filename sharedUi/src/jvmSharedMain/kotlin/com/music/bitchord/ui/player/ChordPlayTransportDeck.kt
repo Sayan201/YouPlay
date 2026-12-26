@@ -1862,7 +1862,6 @@ fun ChordPlayTransportDeck(
                     scaleX = playPulseScaleX * liveBreathScale
                     scaleY = playPulseScaleY * liveBreathScale
                     rotationZ = playRotZ
-                    alpha = buttonDullAlpha
                     clip = false
                 }
                 .clickable(
@@ -1983,7 +1982,9 @@ fun ChordPlayTransportDeck(
                     }
                 }
 
-                // Core Orb synced with artwork palette + dynamic directional highlight drift
+                // Core Orb synced with artwork palette + dynamic directional highlight drift.
+                // Apply buttonDullAlpha directly to the orb draws (not the outer 86.dp Box layer)
+                // so HWUI never allocates a clipped 86x86 saveLayer that squares off the ripple wave.
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -1996,6 +1997,7 @@ fun ChordPlayTransportDeck(
                     ),
                     center = Offset(cx, cy),
                     radius = coreR,
+                    alpha = buttonDullAlpha,
                 )
                 drawCircle(
                     brush = Brush.verticalGradient(
@@ -2005,6 +2007,7 @@ fun ChordPlayTransportDeck(
                     ),
                     center = Offset(cx, cy),
                     radius = coreR * 0.96f,
+                    alpha = buttonDullAlpha,
                 )
 
                 // Soft luminous rim
@@ -2021,6 +2024,7 @@ fun ChordPlayTransportDeck(
                     center = Offset(cx, cy),
                     radius = coreR,
                     style = Stroke(width = 1.6.dp.toPx()),
+                    alpha = buttonDullAlpha,
                 )
             }
 
@@ -2028,7 +2032,9 @@ fun ChordPlayTransportDeck(
                 CircularProgressIndicator(
                     color = Color.White,
                     strokeWidth = 2.8.dp,
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier
+                        .size(30.dp)
+                        .graphicsLayer { alpha = buttonDullAlpha },
                 )
             } else {
                 Box(contentAlignment = Alignment.Center) {
@@ -2043,7 +2049,7 @@ fun ChordPlayTransportDeck(
                                 scaleX = s
                                 scaleY = s
                                 rotationZ = (1f - playMorphProgress) * -70f
-                                alpha = playMorphProgress
+                                alpha = playMorphProgress * buttonDullAlpha
                             },
                     )
                     Icon(
@@ -2058,7 +2064,7 @@ fun ChordPlayTransportDeck(
                                 scaleX = s
                                 scaleY = s
                                 rotationZ = playMorphProgress * 70f
-                                alpha = inv
+                                alpha = inv * buttonDullAlpha
                             },
                     )
                 }

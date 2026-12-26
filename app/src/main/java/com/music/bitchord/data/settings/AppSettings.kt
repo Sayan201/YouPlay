@@ -620,8 +620,8 @@ object AppSettings {
     /** Keep the screen awake for as long as the lock screen player is showing. */
     val lockScreenKeepAwake = MutableStateFlow(false)
 
-    /** Lock screen seekbar style override; `null` follows the active inside-player seekbar style. */
-    val lockScreenSeekbarStyle = MutableStateFlow<ProgressBarStyle?>(null)
+    /** Lock screen seekbar style override; defaults to Comet ([ProgressBarStyle.COLOR_OS]), `null` follows the active inside-player seekbar style. */
+    val lockScreenSeekbarStyle = MutableStateFlow<ProgressBarStyle?>(ProgressBarStyle.COLOR_OS)
 
     /** Whether known AI music acts are hidden from Home, Search, mixes, and radio. */
     val hideAiMusic = MutableStateFlow(false)
@@ -1618,9 +1618,12 @@ object AppSettings {
         lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
-        lockScreenSeekbarStyle.value = prefs.getString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, null)
-            ?.takeIf { it.isNotBlank() && it != "follow" }
-            ?.let { ProgressBarStyle.fromStorage(it) }
+        val savedLockSeekbar = prefs.getString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, null)
+        lockScreenSeekbarStyle.value = when {
+            savedLockSeekbar == null -> ProgressBarStyle.COLOR_OS
+            savedLockSeekbar.isBlank() || savedLockSeekbar == "follow" -> null
+            else -> ProgressBarStyle.fromStorage(savedLockSeekbar)
+        }
         val hideAi = prefs.getBoolean(KEY_HIDE_AI_MUSIC, false)
         if (hideAi != hideAiMusic.value) {
             hideAiMusic.value = hideAi
@@ -2259,10 +2262,7 @@ object AppSettings {
     fun setLockScreenSeekbarStyle(value: ProgressBarStyle?) {
         lockScreenSeekbarStyle.value = value
         if (this::prefs.isInitialized) {
-            prefs.edit().apply {
-                if (value == null) remove(KEY_LOCK_SCREEN_SEEKBAR_STYLE)
-                else putString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, value.storageKey)
-            }.apply()
+            prefs.edit().putString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, value?.storageKey ?: "follow").apply()
         }
     }
 

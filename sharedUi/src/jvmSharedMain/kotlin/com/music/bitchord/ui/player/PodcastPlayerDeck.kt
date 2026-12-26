@@ -393,31 +393,24 @@ internal fun PodcastScrubber(
     )
     val haptics = rememberHaptics()
 
-    val trackHeight by animateDpAsState(
-        targetValue = if (dragging) 9.dp else 5.5.dp,
-        animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.74f, stiffness = 460f),
-        label = "podcastTrackHeight",
-    )
-    val orbScale by animateFloatAsState(
-        targetValue = if (dragging) 1.36f else 1f,
-        animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.62f, stiffness = 520f),
-        label = "podcastOrbScrubScale",
-    )
     val latestOnScrub by rememberUpdatedState(onScrub)
     val latestOnFinished by rememberUpdatedState(onScrubFinished)
 
-    val fillStart = lerp(secondaryAccent, Color.White, 0.08f)
-    val fillMid = accentColor
-    val fillEnd = lerp(highlightAccent, Color.White, 0.42f)
-    val trackBg = Color.White.copy(alpha = 0.13f)
-    val trackTopEdge = Color.White.copy(alpha = 0.14f)
-    val tailPath = remember { Path() }
+    val extendedPaths = remember { ExtendedScrubberPaths() }
+    val cometAccents = remember(accentColor, secondaryAccent, highlightAccent) {
+        ChordPlayLiftedAccents(
+            primary = accentColor,
+            secondary = secondaryAccent,
+            highlight = highlightAccent,
+            filament = Color.White,
+        )
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(38.dp)
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -447,36 +440,27 @@ internal fun PodcastScrubber(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(30.dp),
+                    .height(36.dp),
             ) {
                 val frac = shown().coerceIn(0f, 1f)
-                val barH = trackHeight.toPx()
-                val topY = (size.height - barH) / 2f
-                val midY = size.height / 2f
-                val corner = CornerRadius(barH / 2f, barH / 2f)
-
                 val livePlayMix = if (effectiveMotion) meteorClock.playMix else if (isPlaying) 0.35f else 0f
-                val liveScrubMix = if (effectiveMotion) meteorClock.scrubMix else if (dragging) 0.8f else 0f
-                val phase = meteorClock.phase
 
-                // 1. Frosted glass groove track
-                drawRoundRect(
-                    color = trackBg,
-                    topLeft = Offset(0f, topY),
-                    size = Size(size.width, barH),
-                    cornerRadius = corner,
-                )
-                drawRoundRect(
-                    color = trackTopEdge,
-                    topLeft = Offset(barH * 0.4f, topY + 0.5.dp.toPx()),
-                    size = Size((size.width - barH * 0.8f).coerceAtLeast(0f), 1.dp.toPx()),
-                    cornerRadius = CornerRadius(1f, 1f),
+                drawColorOsScrubber(
+                    progress = frac,
+                    isDragging = dragging,
+                    accents = cometAccents,
+                    paths = extendedPaths,
+                    clockPhase = meteorClock.phase * 3.8f,
+                    particleVisibility = if (!effectiveMotion) 0.25f else (0.35f + 0.65f * livePlayMix),
+                    idleTrackHeightPx = 5.2.dp.toPx(),
+                    activeTrackHeightPx = 6.8.dp.toPx(),
                 )
 
-                // Soft quartile chapter dots in the unfilled track
+                // Soft quartile chapter markers on the unfilled portion of the track
+                val midY = size.height / 2f
                 for (q in 1..3) {
                     val qf = q * 0.25f
-                    if (qf > frac + 0.02f) {
+                    if (qf > frac + 0.03f) {
                         drawCircle(
                             color = Color.White.copy(alpha = 0.22f),
                             radius = 1.2.dp.toPx(),
@@ -484,146 +468,6 @@ internal fun PodcastScrubber(
                         )
                     }
                 }
-
-                val knobRadius = 5.2.dp.toPx() * orbScale
-                val usableW = (size.width - 2f * knobRadius).coerceAtLeast(1f)
-                val knobX = (knobRadius + frac * usableW).coerceIn(knobRadius, size.width - knobRadius)
-                val tailLen = (knobX - barH * 0.3f).coerceAtLeast(0f)
-
-                if (tailLen > 1f) {
-                    // 2. Ambient soft nebula wake along played span
-                    val wakeAlpha = (0.14f + 0.14f * livePlayMix + 0.16f * liveScrubMix).coerceAtMost(0.45f)
-                    drawRoundRect(
-                        brush = Brush.horizontalGradient(
-                            0f to Color.Transparent,
-                            0.45f to secondaryAccent.copy(alpha = wakeAlpha * 0.45f),
-                            0.85f to accentColor.copy(alpha = wakeAlpha * 0.85f),
-                            1f to highlightAccent.copy(alpha = wakeAlpha),
-                            startX = 0f,
-                            endX = knobX.coerceAtLeast(1f),
-                        ),
-                        topLeft = Offset(0f, topY - 3.dp.toPx()),
-                        size = Size(knobX, barH + 6.dp.toPx()),
-                        cornerRadius = CornerRadius((barH + 6.dp.toPx()) / 2f, (barH + 6.dp.toPx()) / 2f),
-                    )
-
-                    // 3. Tapered luminous comet tail behind meteor head
-                    val halfHead = barH * 0.58f
-                    val halfOrigin = barH * 0.18f
-                    tailPath.reset()
-                    val steps = 16
-                    for (i in 0..steps) {
-                        val u = i / steps.toFloat()
-                        val x = u * knobX
-                        val taper = halfOrigin + (halfHead - halfOrigin) * u.pow(1.45f)
-                        if (i == 0) tailPath.moveTo(x, midY - taper) else tailPath.lineTo(x, midY - taper)
-                    }
-                    for (i in steps downTo 0) {
-                        val u = i / steps.toFloat()
-                        val x = u * knobX
-                        val taper = halfOrigin + (halfHead - halfOrigin) * u.pow(1.45f)
-                        tailPath.lineTo(x, midY + taper)
-                    }
-                    tailPath.close()
-
-                    drawPath(
-                        path = tailPath,
-                        brush = Brush.horizontalGradient(
-                            0f to fillStart.copy(alpha = 0.18f),
-                            0.45f to fillMid.copy(alpha = 0.72f),
-                            0.88f to fillEnd.copy(alpha = 0.95f),
-                            1f to Color.White.copy(alpha = 0.96f),
-                            startX = 0f,
-                            endX = knobX.coerceAtLeast(1f),
-                        ),
-                    )
-
-                    // Inner pearlescent filament near the meteor head
-                    val filamentStart = (knobX - (knobX * 0.42f).coerceAtMost(72.dp.toPx())).coerceAtLeast(0f)
-                    if (knobX - filamentStart > 2f) {
-                        drawLine(
-                            brush = Brush.horizontalGradient(
-                                0f to Color.Transparent,
-                                0.55f to highlightAccent.copy(alpha = 0.55f),
-                                1f to Color.White.copy(alpha = 0.92f),
-                                startX = filamentStart,
-                                endX = knobX,
-                            ),
-                            start = Offset(filamentStart, midY),
-                            end = Offset(knobX, midY),
-                            strokeWidth = (barH * 0.34f).coerceAtLeast(1.4.dp.toPx()),
-                            cap = StrokeCap.Round,
-                        )
-                    }
-
-                    // 4. Calm drifting stardust motes in meteor wake
-                    val maxTrailSpan = knobX.coerceAtMost(112.dp.toPx())
-                    if (maxTrailSpan > 12.dp.toPx()) {
-                        val moteCount = 9
-                        val moteVisibility = (0.30f + 0.55f * livePlayMix + 0.30f * liveScrubMix).coerceAtMost(1f)
-                        for (m in 0 until moteCount) {
-                            val seedOffset = m / moteCount.toFloat()
-                            val driftU = if (effectiveMotion) {
-                                (seedOffset + phase * (0.28f + (m % 3) * 0.08f)) % 1f
-                            } else {
-                                seedOffset
-                            }
-                            val mx = knobX - (0.06f + driftU * 0.92f) * maxTrailSpan
-                            if (mx > barH) {
-                                val fadeTail = (1f - driftU).pow(1.25f)
-                                val spreadY = ((m % 5) - 2) * 1.9.dp.toPx() * (0.35f + 0.65f * driftU)
-                                val swayY = if (effectiveMotion) {
-                                    sin((phase * 2.2f + m * 1.7f).toDouble()).toFloat() * 1.1.dp.toPx() * livePlayMix
-                                } else {
-                                    0f
-                                }
-                                val moteAlpha = (fadeTail * moteVisibility * (0.65f + 0.35f * sin((phase * 3.1f + m * 2.3f).toDouble()).toFloat())).coerceIn(0f, 0.92f)
-                                val moteRadius = (0.95f + (m % 2) * 0.45f).dp.toPx() * (0.6f + 0.4f * fadeTail)
-                                val moteColor = if (m % 3 == 0) Color.White else lerp(highlightAccent, Color.White, 0.5f)
-                                drawCircle(
-                                    color = moteColor.copy(alpha = moteAlpha),
-                                    radius = moteRadius,
-                                    center = Offset(mx, midY + spreadY + swayY),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 5. Glowing pearlescent meteor head + artwork corona
-                val crest = Offset(knobX, midY)
-                val coronaRadius = knobRadius * (2.65f + 0.35f * livePlayMix + 0.55f * liveScrubMix)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = (0.45f + 0.25f * livePlayMix + 0.22f * liveScrubMix).coerceAtMost(0.92f)),
-                            highlightAccent.copy(alpha = (0.38f + 0.22f * livePlayMix + 0.18f * liveScrubMix).coerceAtMost(0.75f)),
-                            accentColor.copy(alpha = 0.14f + 0.08f * livePlayMix),
-                            Color.Transparent,
-                        ),
-                        center = crest,
-                        radius = coronaRadius,
-                    ),
-                    center = crest,
-                    radius = coronaRadius,
-                )
-                drawCircle(
-                    color = lerp(accentColor, Color.White, 0.58f + 0.22f * livePlayMix),
-                    center = crest,
-                    radius = knobRadius,
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = (0.84f + 0.14f * livePlayMix + 0.10f * liveScrubMix).coerceAtMost(0.98f)),
-                    center = crest,
-                    radius = knobRadius,
-                    style = Stroke(width = 1.4.dp.toPx()),
-                )
-                // Inner bright meteor nucleus glint
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.92f),
-                    center = Offset(knobX - knobRadius * 0.22f, midY - knobRadius * 0.22f),
-                    radius = knobRadius * 0.28f,
-                )
             }
         }
 
@@ -953,7 +797,6 @@ internal fun PodcastTransportDeck(
                     scaleX = playScaleX * orbScalePress
                     scaleY = playScaleY * orbScalePress
                     rotationZ = playRot
-                    alpha = orbAlpha
                     clip = false
                 }
                 .semantics { contentDescription = playLabel }
@@ -1088,6 +931,8 @@ internal fun PodcastTransportDeck(
                 val coreMid = lerp(mutedTone, primaryPaletteBase, 0.35f + 0.65f * liveMix)
                 val coreEdge = lerp(mutedTone.copy(alpha = 0.9f), secondaryAccent, 0.35f + 0.65f * liveMix)
 
+                // Apply orbAlpha directly to orb draws instead of the outer 86.dp Box layer
+                // so HWUI never clips the expanding tap ripple into an 86x86 square.
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -1100,6 +945,7 @@ internal fun PodcastTransportDeck(
                     ),
                     center = Offset(cx, cy),
                     radius = coreR,
+                    alpha = orbAlpha,
                 )
                 drawCircle(
                     brush = Brush.verticalGradient(
@@ -1109,6 +955,7 @@ internal fun PodcastTransportDeck(
                     ),
                     center = Offset(cx, cy),
                     radius = coreR * 0.96f,
+                    alpha = orbAlpha,
                 )
                 drawCircle(
                     brush = Brush.linearGradient(
@@ -1123,6 +970,7 @@ internal fun PodcastTransportDeck(
                     center = Offset(cx, cy),
                     radius = coreR,
                     style = Stroke(width = 1.5.dp.toPx()),
+                    alpha = orbAlpha,
                 )
             }
 
@@ -1130,7 +978,9 @@ internal fun PodcastTransportDeck(
                 CircularProgressIndicator(
                     color = Color.White,
                     strokeWidth = 2.6.dp,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier
+                        .size(28.dp)
+                        .graphicsLayer { alpha = orbAlpha },
                 )
             } else {
                 Box(contentAlignment = Alignment.Center) {
@@ -1145,7 +995,7 @@ internal fun PodcastTransportDeck(
                                 scaleX = s
                                 scaleY = s
                                 rotationZ = (1f - playMorphProgress) * -70f
-                                alpha = playMorphProgress
+                                alpha = playMorphProgress * orbAlpha
                             },
                     )
                     Icon(
@@ -1160,7 +1010,7 @@ internal fun PodcastTransportDeck(
                                 scaleX = s
                                 scaleY = s
                                 rotationZ = playMorphProgress * 70f
-                                alpha = inv
+                                alpha = inv * orbAlpha
                             },
                     )
                 }

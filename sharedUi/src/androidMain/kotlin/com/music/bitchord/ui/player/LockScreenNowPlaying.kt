@@ -12,17 +12,24 @@ package com.music.bitchord.ui.player
 
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,19 +52,24 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
@@ -407,7 +419,25 @@ private fun LockTransport(
             haptic = Haptic.SkipPrevious,
         )
 
-        // 3. Center circular glass Play/Pause button matching ColorOS dock
+        // 3. Center circular glass Play/Pause button matching ColorOS dock + main-player pop wave
+        val playInteraction = remember { MutableInteractionSource() }
+        val isPlayPressed by playInteraction.collectIsPressedAsState()
+        val playScope = rememberCoroutineScope()
+        val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+        val popRipples = remember { mutableStateListOf<Animatable<Float, *>>() }
+        val popRebound = remember { Animatable(0f) }
+        val playMorphProgress by animateFloatAsState(
+            targetValue = if (isPlaying) 1f else 0f,
+            animationSpec = if (reduceAnimation) tween(0) else spring(dampingRatio = 0.65f, stiffness = 360f),
+            label = "lockPlayMorph",
+        )
+        val playPressScale by animateFloatAsState(
+            targetValue = if (isPlayPressed && !reduceAnimation) 0.86f else 1f,
+            animationSpec = spring(dampingRatio = 0.56f, stiffness = 520f),
+            label = "lockPlayPress",
+        )
+        val highlightAccent = lerp(accentColor, Color.White, 0.42f)
+
         val playFill = Brush.verticalGradient(
             listOf(
                 Color.White.copy(alpha = 0.16f),
@@ -422,36 +452,121 @@ private fun LockTransport(
                 lerp(Color.White, accentColor, 0.30f).copy(alpha = 0.24f),
             ),
         )
+        // Outer unclipped host so the expanding pop wave never squares off against button bounds.
         Box(
             modifier = Modifier
                 .size(LOCK_PLAY_CIRCLE_SIZE)
-                .clip(CircleShape)
-                .background(playFill, CircleShape)
-                .border(0.9.dp, playRim, CircleShape)
-                .clickable(
-                    enabled = !isLoading || isPlaying,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(bounded = true, color = Color.White),
-                    onClick = {
-                        haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
-                        onPlayPause()
-                    },
-                ),
+                .graphicsLayer { clip = false },
             contentAlignment = Alignment.Center,
         ) {
-            if (isLoading && !isPlaying) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 2.2.dp,
-                    modifier = Modifier.size(22.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = vectorResource(if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play),
-                    contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                    tint = Color.White.copy(alpha = 0.96f),
-                    modifier = Modifier.size(LOCK_PLAY_GLYPH_SIZE),
-                )
+            if (popRipples.isNotEmpty()) {
+                Canvas(
+                    modifier = Modifier
+                        .size(LOCK_PLAY_CIRCLE_SIZE)
+                        .graphicsLayer { clip = false },
+                ) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val coreR = LOCK_PLAY_CIRCLE_SIZE.toPx() / 2f
+                    for (anim in popRipples) {
+                        val p = anim.value
+                        val r = coreR * (1f + p * 1.45f)
+                        val a = (1f - p) * (1f - p) * 0.62f
+                        drawCircle(
+                            color = accentColor.copy(alpha = a * 0.30f),
+                            radius = r * 0.92f,
+                            center = center,
+                        )
+                        drawCircle(
+                            color = highlightAccent.copy(alpha = a),
+                            radius = r,
+                            center = center,
+                            style = Stroke(width = 2.0.dp.toPx() * (1f - p * 0.45f)),
+                        )
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(LOCK_PLAY_CIRCLE_SIZE)
+                    .graphicsLayer {
+                        val s = playPressScale + 0.11f * popRebound.value
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .clip(CircleShape)
+                    .background(playFill, CircleShape)
+                    .border(0.9.dp, playRim, CircleShape)
+                    .clickable(
+                        enabled = !isLoading || isPlaying,
+                        interactionSource = playInteraction,
+                        indication = null,
+                        onClick = {
+                            if (!reduceAnimation) {
+                                if (popRipples.size >= 4) popRipples.removeAt(0)
+                                val wave = Animatable(0f)
+                                popRipples.add(wave)
+                                playScope.launch {
+                                    try {
+                                        wave.animateTo(
+                                            targetValue = 1f,
+                                            animationSpec = tween(durationMillis = 560, easing = CubicBezierEasing(0.18f, 0.86f, 0.32f, 1f)),
+                                        )
+                                    } finally {
+                                        popRipples.remove(wave)
+                                    }
+                                }
+                                playScope.launch {
+                                    popRebound.stop()
+                                    popRebound.snapTo(0f)
+                                    popRebound.animateTo(1f, tween(90, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+                                    popRebound.animateTo(0f, spring(dampingRatio = 0.46f, stiffness = 420f))
+                                }
+                            }
+                            haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                            onPlayPause()
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isLoading && !isPlaying) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.2.dp,
+                        modifier = Modifier.size(22.dp),
+                    )
+                } else {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.ic_player_pause),
+                            contentDescription = stringResource(Res.string.pause),
+                            tint = Color.White.copy(alpha = 0.96f),
+                            modifier = Modifier
+                                .size(LOCK_PLAY_GLYPH_SIZE)
+                                .graphicsLayer {
+                                    val s = 0.55f + 0.45f * playMorphProgress
+                                    scaleX = s
+                                    scaleY = s
+                                    rotationZ = (1f - playMorphProgress) * -70f
+                                    alpha = playMorphProgress
+                                },
+                        )
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.ic_player_play),
+                            contentDescription = stringResource(Res.string.play),
+                            tint = Color.White.copy(alpha = 0.96f),
+                            modifier = Modifier
+                                .size(LOCK_PLAY_GLYPH_SIZE)
+                                .graphicsLayer {
+                                    val inv = 1f - playMorphProgress
+                                    val s = 0.55f + 0.45f * inv
+                                    scaleX = s
+                                    scaleY = s
+                                    rotationZ = playMorphProgress * 70f
+                                    alpha = inv
+                                },
+                        )
+                    }
+                }
             }
         }
 

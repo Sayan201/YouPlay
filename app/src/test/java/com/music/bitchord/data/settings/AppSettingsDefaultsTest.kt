@@ -23,7 +23,7 @@ class AppSettingsDefaultsTest {
         assertEquals(MiniPlayerTimelineStyle.AURORA_SILK, AppSettings.miniPlayerTimelineStyle.value)
         assertEquals(PlayerWaveStyle.SAMY_WAVE, AppSettings.playerWaveStyle.value)
         assertEquals(ProgressBarStyle.SAMY_WAVE, AppSettings.progressBarStyle.value)
-        assertNull("Expected lock screen seekbar style to follow player by default", AppSettings.lockScreenSeekbarStyle.value)
+        assertEquals(ProgressBarStyle.COLOR_OS, AppSettings.lockScreenSeekbarStyle.value)
         assertFalse("Expected AMOLED dark mode disabled by default", AppSettings.amoledDarkMode.value)
         assertTrue("Expected Liquid Glass enabled by default", AppSettings.liquidGlass.value)
         assertEquals(0.20f, AppSettings.liquidGlassIntensity.value, 0.0001f)
