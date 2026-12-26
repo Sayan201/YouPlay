@@ -1,3 +1,36 @@
+# YouPlay v1.3.0
+
+Feature and polish release following **v1.2.0**, introducing the opt-in **Lock Screen Player**, expanded animated seekbar customization, a refreshed **Comments** experience, organic **AutoMix** visuals, **SponsorBlock** auto/manual skip modes, and play/pause pop-wave fixes.
+
+---
+
+### What's New
+
+- **Lock Screen Player (Opt-In)**
+  - Full-screen player over the keyguard featuring an album-art-matched liquid glass dock, centered track credits, top-right lyrics toggle, stacked large or compact clock modes, tall/square artwork framing, animated Canvas artwork support, optional flashlight & app quick actions, keep-awake toggle, and in-window **Audio Output / Cast** overlays.
+  - Added a dedicated **Lock Screen** settings sub-page with independent seekbar customization (plus a **Same as player** option) and added the **Lock Screen Player** toggle with permission flow to first-run onboarding.
+  - Added a tactile **Play/Pause pop wave**, spring press rebound, and smooth icon morph animation on the Lock Screen control orb.
+
+- **Expanded Seekbar & Podcast Player Polish**
+  - Added two new animated artwork-reactive seekbar styles across the player, compact sliders, Settings live previews, and Lock Screen (bringing the picker to **5** styles total, with refreshed display labels).
+  - Updated the default seekbar on both the **Lock Screen** and **Podcast / Audiobook** player (keeping subtle quartile chapter markers on spoken-word tracks).
+
+- **Modernized Comments Sheet**
+  - Redesigned the read-only YouTube comments sheet with frosted-glass comment cards, an artwork-tinted header, shimmer loading placeholders, and nested reply thread rails.
+
+- **AutoMix & SponsorBlock Enhancements**
+  - Added an organic **AutoMix** cover reveal transition during transitions and unified **Advanced Automix** into the main Automix settings (removing the duplicate Apple Music AutoMix toggle).
+  - Added selectable **Auto Skip / Manual Skip** behavior for opt-in **SponsorBlock** segments.
+
+### Fixes & Cleanup
+
+- **Smooth Circular Play/Pause Pop Wave**
+  - Fixed the square clipping artifact around the main player and podcast Play/Pause ripple waves by keeping the outer `86.dp` container at `alpha = 1f` and applying paused dimming directly to the core orb draws and icons (preventing HWUI from clipping expanding ripples inside an offscreen `saveLayer`).
+- **Logging Cleanup**
+  - Standardized internal playback/resolver log tags under `YouPlay`.
+
+---
+
 # YouPlay v1.2.0
 
 Feature release following **v1.0.2**, adding read-only YouTube comments right inside the Now Playing screen and smarter cold-start source prioritization with manual **Switch to HQ** upgrades.

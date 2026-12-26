@@ -10,7 +10,7 @@
 
 **A modern, open-source YouTube Music client for Android — an actively maintained fork & alternative to BitChord and ChordPlay.**
 
-*Crystal Liquid Glass UI · YouTube Comments · Synced Lyrics · SponsorBlock · Multi-Source & Lossless Audio · Original YT Music Algorithm*
+*Crystal Liquid Glass UI · Lock Screen Player · YouTube Comments · Synced Lyrics · SponsorBlock · Multi-Source & Lossless Audio*
 
 <br/>
 
@@ -36,7 +36,7 @@
 > [!IMPORTANT]
 > YouPlay is an independent third-party client and is **not affiliated with, endorsed by, or connected to YouTube, Google, or Spotify**. Use it at your own discretion.
 
-**YouPlay** is a fast, privacy-conscious **YouTube Music client for Android** built with Jetpack Compose and Kotlin Multiplatform. If you are looking for an actively maintained **BitChord fork**, **BitChord alternative**, **ChordPlay fork**, or **ChordPlay alternative**, YouPlay builds directly on both open-source foundations and adds regular fixes, smoother upgrades, YouTube comments, opt-in SponsorBlock, Premium Glass visuals, and smarter multi-source audio switching.
+**YouPlay** is a fast, privacy-conscious **YouTube Music client for Android** built with Jetpack Compose and Kotlin Multiplatform. If you are looking for an actively maintained **BitChord fork**, **BitChord alternative**, **ChordPlay fork**, or **ChordPlay alternative**, YouPlay builds directly on both open-source foundations and adds regular fixes, an opt-in Lock Screen Player, modernized YouTube comments, opt-in SponsorBlock with auto/manual skipping, Premium Glass visuals, customizable animated seekbars, and smarter multi-source audio switching.
 
 > [!NOTE]
 > **Lineage:** YouPlay (`com.music.youplay`) is a downstream fork of **[ChordPlay](https://github.com/code4nigel/ChordPlay)** by **Shivanshu ([@code4nigel](https://github.com/code4nigel))**, which builds on the open-source audio & streaming core of **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **Kushagra Singh ([@kushagrasinghx](https://github.com/kushagrasinghx))**.
@@ -47,11 +47,12 @@
 
 | Area | What YouPlay Adds & Improves |
 | --- | --- |
-| **YouTube Comments** | Read-only in-player comments sheet (`Top` / `Newest`, replies, pagination, pinned/verified badges & *"Comments are turned off"* state) right beside ❤️ |
+| **Lock Screen Player** | Opt-in full-screen player over the keyguard with an album-art liquid glass dock, clock styles, lyrics, quick actions, tactile play/pause feedback, and in-window Audio Output/Cast overlays |
+| **YouTube Comments** | Modernized read-only in-player comments sheet with frosted-glass cards, shimmer loading, reply thread rails, `Top` / `Newest` sorting, pagination & *"Comments are turned off"* state |
 | **Smarter Quality Upgrades** | Waits up to **2.5 s** on cold start for higher-ranked sources (JioSaavn / addon FLAC), then shelves late finds behind a manual **`Switch to HQ`** pill with a **320 ms** equal-power crossfade |
 | **Crystal & Premium Glass** | Default frosted **Liquid Glass** with `Haze` + opt-in **Premium Glass** (Android 13+) featuring prism refraction, glass-droplet switches, interactive touch sheen, and predictive back gestures |
 | **Live Audio Pipeline Stats** | Accurate real-time **Stats for Nerds** telemetry tracking active source, decoder, sample rate, bitrate, and DSP output across upgrades and downgrades |
-| **Opt-In SponsorBlock** | Skip `intro`, `outro`, `sponsor`, `selfpromo`, `interaction`, `preview`, `filler`, and `music_offtopic` segments via hash-prefix lookups |
+| **Opt-In SponsorBlock** | Choose **Auto Skip** or **Manual Skip** for `intro`, `outro`, `sponsor`, `selfpromo`, `interaction`, `preview`, `filler`, and `music_offtopic` segments via hash-prefix lookups |
 | **Algorithm & Backup** | Optional original **YouTube Music algorithm** toggle for Up Next queues + private **Google Drive (`drive.appdata`)** settings & playlist backup |
 | **Playback Reliability** | Latest **Kotlin `2.4.21`**, **InnerTubeX `v0.14.0`**, IPv4 fallback, connection-pool resilience, and regular stable releases with in-app ABI-matched updates |
 
@@ -63,9 +64,10 @@
 <tr>
 <td width="50%" valign="top">
 
-### 🎨 Design & Liquid Glass
+### 🎨 Design, Lock Screen & Liquid Glass
 - **Crystal Liquid Glass UI** powered by `Haze` with specular rims & touch glow
 - **Opt-in Premium Glass** (Android 13+): rainbow prism refraction & refracting glass switches (off by default)
+- **Opt-in Lock Screen Player** with album-art liquid glass dock, clock modes, lyrics, quick actions & Audio Output/Cast overlays (available in Settings & onboarding)
 - Dynamic artwork palette tinting, optional **Pure Black (AMOLED)** mode (off by default), and *Preserve Style* saved palettes
 - **App-wide predictive back** card-lift gestures & modular live-preview Settings
 
@@ -73,10 +75,10 @@
 <td width="50%" valign="top">
 
 ### 🎛️ Player, Lyrics & Comments
-- **Samy Wave**, **Aurora Silk**, and **iOS** seekbars + Aurora Silk MiniPlayer timeline
-- **In-player YouTube Comments** sheet (read-only) with sorting, pagination & reply threads
+- **Customizable animated seekbars** across the player, podcasts, Lock Screen (independent override), and MiniPlayer timeline
+- **Modernized YouTube Comments** sheet (read-only) with glass cards, artwork header, shimmer loading, reply thread rails, sorting & pagination
 - **29 lyrics providers** (`TTML` / `LRC`), word-by-word sync, `[bg:]` vocals, translation, custom fonts & offline caching
-- 3-line scrolling lyrics mode, portrait & landscape layouts, and adjustable motion speed
+- Tactile Play/Pause pop wave & morph animations, 3-line scrolling lyrics mode, portrait & landscape layouts, and adjustable motion speed
 
 </td>
 </tr>
@@ -86,7 +88,7 @@
 ### 🔊 Multi-Source & Audio Engine
 - Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional **JioSaavn**, local files, **SMB** & **WebDAV**
 - **2.5 s wait-and-start** source prioritization + tappable **`Switch to HQ`** crossfade pill (`320 ms`)
-- Gapless playback, configurable crossfade curves, **Smart Automix**, skip silence, multiband EQ, loudness normalization, `PrecisionAudioSink` & USB DAC preference
+- Gapless playback, configurable crossfade curves, **Smart & Advanced Automix** with organic cover reveal, skip silence, multiband EQ, loudness normalization, `PrecisionAudioSink` & USB DAC preference
 - Accurate live **Audio Pipeline / Stats for Nerds** sheet & offline downloads
 
 </td>
@@ -94,7 +96,7 @@
 
 ### 🌍 Discovery, Ecosystem & Privacy
 - Personalized Home & Explore, **Your Space**, **Live Stations**, **Lucky Radio**, **Replay** recap, **Melody / Tuner**, and AI-music filtering
-- Opt-in **SponsorBlock** skipping (hash-prefix API, 8 categories)
+- Opt-in **SponsorBlock** skipping with **Auto Skip / Manual Skip** modes (hash-prefix API, 8 categories)
 - **Spotify** connect, playlist import & Canvas loops
 - **Discord** Rich Presence, **Listen Together** rooms, **Last.fm** & **ListenBrainz**, Chromecast, **Google Drive** hidden app-data backup & **18 languages**
 
