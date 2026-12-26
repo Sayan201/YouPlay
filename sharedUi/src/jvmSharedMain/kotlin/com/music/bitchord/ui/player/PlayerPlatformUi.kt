@@ -68,15 +68,14 @@ internal expect fun createFontFamilyFromFile(path: String): androidx.compose.ui.
 @Composable
 internal expect fun rememberCustomFontPicker(onFontPicked: (name: String, path: String) -> Unit): () -> Unit
 
-/** Reusable native-paint cache for [drawCometVolumetricGlow] so Comet frames allocate minimally. */
+/** Reusable path cache for [drawCometVolumetricGlow] so Comet frames allocate nothing. */
 class CometGlowState {
-    internal var cache: Any? = null
+    internal val path = androidx.compose.ui.graphics.Path()
 }
 
 /**
- * Draws a soft volumetric comet cone flaring backward from [tipX] toward [tailStartX], plus a
- * radial bloom around the leading tip. Uses `BlurMaskFilter` on Android API 28+ and a soft
- * layered fallback on older Android and Desktop JVM.
+ * Draws a smooth conical album-art-colored comet beam flaring backward from a flat leading edge
+ * at [tipX] toward [tailStartX], strictly clipped to `<= tipX` so zero glow spills past the tip.
  */
 expect fun DrawScope.drawCometVolumetricGlow(
     tipX: Float,

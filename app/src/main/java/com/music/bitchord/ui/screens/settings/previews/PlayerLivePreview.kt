@@ -48,11 +48,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -495,8 +496,6 @@ fun PlayerLivePreview(
                     }
                     PlayerWaveStyle.COLOR_OS -> {
                         val cometGlowState = remember { CometGlowState() }
-                        val barStart = lerp(animatedPrimary, Color.White, 0.48f)
-                        val glowColor = lerp(animatedPrimary, Color.White, 0.36f)
                         Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -506,8 +505,7 @@ fun PlayerLivePreview(
                             val halfBar = barH / 2f
                             val midY = size.height / 2f
                             val filled = size.width * 0.48f
-                            val apexX = (filled - halfBar * 0.5f).coerceAtLeast(1f)
-                            val tailStartX = (apexX - size.width * 0.45f).coerceAtLeast(0f)
+                            val tailStartX = (filled - size.width * 0.36f).coerceAtLeast(0f)
                             drawRoundRect(
                                 color = Color.White.copy(alpha = 0.24f),
                                 topLeft = Offset(0f, midY - halfBar),
@@ -515,25 +513,39 @@ fun PlayerLivePreview(
                                 cornerRadius = CornerRadius(halfBar, halfBar),
                             )
                             drawCometVolumetricGlow(
-                                tipX = apexX,
+                                tipX = filled,
                                 tailStartX = tailStartX,
                                 centerY = midY,
                                 halfTrackPx = halfBar,
-                                outerSpreadPx = 8.5.dp.toPx(),
-                                glowColor = glowColor,
+                                outerSpreadPx = 9.dp.toPx(),
+                                glowColor = animatedPrimary,
                                 tipColor = Color.White,
                                 intensity = 1f,
                                 state = cometGlowState,
                             )
-                            drawRoundRect(
+                            val barPath = Path().apply {
+                                addRoundRect(
+                                    RoundRect(
+                                        left = 0f,
+                                        top = midY - halfBar,
+                                        right = filled,
+                                        bottom = midY + halfBar,
+                                        topLeftCornerRadius = CornerRadius(halfBar, halfBar),
+                                        bottomLeftCornerRadius = CornerRadius(halfBar, halfBar),
+                                        topRightCornerRadius = CornerRadius.Zero,
+                                        bottomRightCornerRadius = CornerRadius.Zero,
+                                    ),
+                                )
+                            }
+                            drawPath(
+                                path = barPath,
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(barStart, Color.White),
+                                    0.00f to animatedPrimary,
+                                    0.64f to animatedPrimary,
+                                    1.00f to Color.White,
                                     startX = 0f,
                                     endX = filled.coerceAtLeast(1f),
                                 ),
-                                topLeft = Offset(0f, midY - halfBar),
-                                size = Size(filled, barH),
-                                cornerRadius = CornerRadius(halfBar, halfBar),
                             )
                         }
                     }

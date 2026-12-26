@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -646,12 +647,10 @@ private fun DrawScope.drawProgressStylePreview(
         ProgressBarStyle.COLOR_OS -> {
             val barH = 4.6.dp.toPx()
             val halfBar = barH / 2f
-            val barStart = Color(0xFF9BC6FF)
-            val glowColor = Color(0xFF8CC2FF)
+            val barColor = Color(0xFF7CB8FF)
             val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
             val split = (w * 0.56f + travel).coerceIn(barH, w - barH)
-            val apexX = (split - halfBar * 0.5f).coerceAtLeast(1f)
-            val tailStartX = (apexX - w * 0.45f).coerceAtLeast(0f)
+            val tailStartX = (split - w * 0.45f).coerceAtLeast(0f)
             drawRoundRect(
                 color = track,
                 topLeft = Offset(0f, midY - halfBar),
@@ -659,25 +658,39 @@ private fun DrawScope.drawProgressStylePreview(
                 cornerRadius = CornerRadius(halfBar, halfBar),
             )
             drawCometVolumetricGlow(
-                tipX = apexX,
+                tipX = split,
                 tailStartX = tailStartX,
                 centerY = midY,
                 halfTrackPx = halfBar,
-                outerSpreadPx = 11.5.dp.toPx(),
-                glowColor = glowColor,
+                outerSpreadPx = 12.dp.toPx(),
+                glowColor = barColor,
                 tipColor = Color.White,
                 intensity = 1f,
                 state = cometGlowState,
             )
-            drawRoundRect(
+            val barPath = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        left = 0f,
+                        top = midY - halfBar,
+                        right = split,
+                        bottom = midY + halfBar,
+                        topLeftCornerRadius = CornerRadius(halfBar, halfBar),
+                        bottomLeftCornerRadius = CornerRadius(halfBar, halfBar),
+                        topRightCornerRadius = CornerRadius.Zero,
+                        bottomRightCornerRadius = CornerRadius.Zero,
+                    ),
+                )
+            }
+            drawPath(
+                path = barPath,
                 brush = Brush.horizontalGradient(
-                    colors = listOf(barStart, Color.White),
+                    0.00f to barColor,
+                    0.62f to barColor,
+                    1.00f to Color.White,
                     startX = 0f,
                     endX = split.coerceAtLeast(1f),
                 ),
-                topLeft = Offset(0f, midY - halfBar),
-                size = Size(split, barH),
-                cornerRadius = CornerRadius(halfBar, halfBar),
             )
         }
 

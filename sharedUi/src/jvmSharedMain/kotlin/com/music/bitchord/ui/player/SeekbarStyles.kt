@@ -12,6 +12,7 @@ package com.music.bitchord.ui.player
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
@@ -45,12 +47,11 @@ internal val DefaultSeekbarAccents = ChordPlayLiftedAccents(
 )
 
 /**
- * Comet seekbar:
+ * Comet seekbar (ColorOS style):
  * - Thin frosted rounded inactive track spanning full width.
- * - Soft volumetric glow cone flaring backward from the leading tip toward the tail, paired with
- *   a radial tip bloom (hardware-blurred via `BlurMaskFilter` on Android API 28+).
- * - Solid pastel album-art-tinted active bar fading smoothly into a crisp rounded white tip,
- *   with no idle thumb dot.
+ * - Flat crisp leading edge at progressX (left end rounded) — zero round bubble or forward bleed.
+ * - Album-art-colored completed track ramping into a pure white tip right at the flat edge.
+ * - Soft conical album-art-colored beam flaring strictly backward from the flat white tip.
  */
 internal fun DrawScope.drawColorOsScrubber(
     progress: Float,
@@ -59,7 +60,7 @@ internal fun DrawScope.drawColorOsScrubber(
     paths: ExtendedScrubberPaths,
     idleTrackHeightPx: Float = 5.2.dp.toPx(),
     activeTrackHeightPx: Float = 6.4.dp.toPx(),
-    maxTailFraction: Float = 0.45f,
+    maxTailFraction: Float = 0.34f,
 ) {
     val w = size.width
     val h = size.height
@@ -81,48 +82,73 @@ internal fun DrawScope.drawColorOsScrubber(
     val progressX = w * clamped
     if (progressX <= 2f) return
 
-    // Tuck cone apex slightly inside the rounded tip so the plume wraps cleanly behind it.
-    val apexX = (progressX - halfTrack * 0.5f).coerceAtLeast(1f)
-    val tailStartX = (apexX - w * maxTailFraction).coerceAtLeast(0f)
-    val tailSpan = (apexX - tailStartX).coerceAtLeast(0f)
-    val baseSpread = (h * 0.44f).coerceIn(10.dp.toPx(), 20.dp.toPx()) * (if (isDragging) 1.12f else 1f)
-    val spanScale = (tailSpan / (baseSpread * 2.1f)).coerceIn(0.24f, 1f)
+    // Punchy conical tail length so the flare angle stays unmistakably triangular across long tracks.
+    val maxTailPx = (w * maxTailFraction).coerceIn(72.dp.toPx(), 132.dp.toPx())
+    val tailStartX = (progressX - maxTailPx).coerceAtLeast(0f)
+    val tailSpan = (progressX - tailStartX).coerceAtLeast(0f)
+    val baseSpread = (h * 0.46f).coerceIn(10.dp.toPx(), 21.dp.toPx()) * (if (isDragging) 1.12f else 1f)
+    val spanScale = (tailSpan / (baseSpread * 1.9f)).coerceIn(0.28f, 1f)
     val outerSpreadPx = baseSpread * spanScale
 
-    val barStartColor = lerp(accents.primary, Color.White, 0.48f)
-    val glowColor = lerp(accents.primary, Color.White, 0.36f)
+    // Keep the album art's vivid color (already lifted in OKLCH by computeLiftedArtworkAccents)
+    // and reserve pure white exclusively for the leading tip.
+    val barColor = accents.primary
+    val glowColor = accents.primary
     val tipColor = Color.White
 
-    // 2. Volumetric blurred comet cone + tip radial bloom
+    // 2. Conical volumetric glow clipped strictly <= progressX (starts flat at the white tip)
     drawCometVolumetricGlow(
-        tipX = apexX,
+        tipX = progressX,
         tailStartX = tailStartX,
         centerY = centerY,
         halfTrackPx = halfTrack,
         outerSpreadPx = outerSpreadPx,
         glowColor = glowColor,
         tipColor = tipColor,
-        intensity = if (isDragging) 1.2f else 1f,
+        intensity = if (isDragging) 1.22f else 1f,
         state = paths.cometGlow,
     )
 
-    // 3. Crisp active rounded progress bar (soft album-art tint fading to pure white tip)
-    val filledWidth = progressX.coerceIn(halfTrack, w)
-    drawRoundRect(
-        brush = Brush.horizontalGradient(
-            colors = listOf(barStartColor, tipColor),
-            startX = 0f,
-            endX = filledWidth,
+    // 3. Completed bar: rounded on the left, FLAT vertical cut at the white tip
+    val filledWidth = progressX.coerceIn(2f, w)
+    val rightRadius = if (clamped >= 0.992f) halfTrack else 0f
+    val leftRadius = minOf(halfTrack, filledWidth)
+    val barPath = paths.cometGlow.path
+    barPath.rewind()
+    barPath.addRoundRect(
+        RoundRect(
+            left = 0f,
+            top = centerY - halfTrack,
+            right = filledWidth,
+            bottom = centerY + halfTrack,
+            topLeftCornerRadius = CornerRadius(leftRadius, leftRadius),
+            bottomLeftCornerRadius = CornerRadius(leftRadius, leftRadius),
+            topRightCornerRadius = CornerRadius(rightRadius, rightRadius),
+            bottomRightCornerRadius = CornerRadius(rightRadius, rightRadius),
         ),
-        topLeft = Offset(0f, centerY - halfTrack),
-        size = Size(filledWidth, trackH),
-        cornerRadius = corner,
+    )
+
+    // Keep white concentrated at the leading edge so long tracks stay visibly album-art colored.
+    val whiteTipLen = minOf(filledWidth * 0.48f, 40.dp.toPx())
+    val whiteStartStop = ((filledWidth - whiteTipLen) / filledWidth).coerceIn(0f, 0.92f)
+    val midStop = whiteStartStop + (1f - whiteStartStop) * 0.56f
+    drawPath(
+        path = barPath,
+        brush = Brush.horizontalGradient(
+            0.00f to barColor,
+            whiteStartStop to barColor,
+            midStop to lerp(barColor, tipColor, 0.50f),
+            1.00f to tipColor,
+            startX = 0f,
+            endX = filledWidth.coerceAtLeast(1f),
+        ),
     )
 }
 
 /**
- * Software-layered volumetric comet glow fallback used on Desktop JVM and Android API 26–27
- * (where `BlurMaskFilter` is not hardware-accelerated on `Canvas`).
+ * Pure-Compose smooth conical comet glow (C1 cubic bell-curve cross-section across concentric
+ * feathered cones, strictly clipped to `<= tipX`). Works identically across all Android API levels
+ * and Desktop JVM with zero blur render-target variance, zero banding, and zero forward bleed.
  */
 internal fun DrawScope.drawLayeredCometGlow(
     tipX: Float,
@@ -133,47 +159,72 @@ internal fun DrawScope.drawLayeredCometGlow(
     glowColor: Color,
     tipColor: Color,
     intensity: Float,
+    path: Path = Path(),
 ) {
     if (tipX <= tailStartX + 0.5f || outerSpreadPx <= 0.5f) return
     val boost = intensity.coerceIn(0f, 1.5f)
-    val path = Path()
-    val layers = 8
-    for (i in layers downTo 1) {
-        val frac = i.toFloat() / layers
-        val spread = halfTrackPx + (outerSpreadPx * 1.15f - halfTrackPx) * frac
-        val edgeAlpha = ((1f - frac).pow(1.6f) * 0.14f + 0.025f) * boost
-        val tipTint = if (i <= 3) lerp(glowColor, tipColor, 0.55f) else glowColor
-        path.rewind()
-        path.moveTo(tipX, centerY - halfTrackPx * 0.85f)
-        path.lineTo(tipX, centerY + halfTrackPx * 0.85f)
-        path.lineTo(tailStartX, centerY + spread)
-        path.lineTo(tailStartX, centerY - spread)
-        path.close()
-        drawPath(
-            path = path,
-            brush = Brush.horizontalGradient(
-                0.00f to glowColor.copy(alpha = 0f),
-                0.55f to glowColor.copy(alpha = (edgeAlpha * 0.55f).coerceAtMost(0.45f)),
-                1.00f to tipTint.copy(alpha = edgeAlpha.coerceAtMost(0.65f)),
-                startX = tailStartX,
-                endX = tipX,
-            ),
+
+    clipRect(left = 0f, top = 0f, right = tipX, bottom = size.height) {
+        fun drawBellCone(
+            startX: Float,
+            endSpreadPx: Float,
+            layers: Int,
+            peakDensity: Float,
+            tint: Color,
+        ) {
+            if (tipX <= startX + 0.5f) return
+            var weightSum = 0f
+            for (i in 1..layers) {
+                val f = i.toFloat() / layers
+                weightSum += f * (1f - f).pow(1.5f)
+            }
+            if (weightSum <= 0f) return
+            for (i in layers downTo 1) {
+                val f = i.toFloat() / layers
+                val w = f * (1f - f).pow(1.5f)
+                // Skip exact outer zero-weight ring so nothing creates a hard boundary.
+                if (w <= 0f) continue
+                val layerAlpha = ((w / weightSum) * peakDensity * boost).coerceIn(0f, 0.42f)
+                val spread = halfTrackPx + (endSpreadPx - halfTrackPx) * f
+                path.rewind()
+                path.moveTo(tipX, centerY - halfTrackPx)
+                path.lineTo(tipX, centerY + halfTrackPx)
+                path.lineTo(startX, centerY + spread)
+                path.lineTo(startX, centerY - spread)
+                path.close()
+                drawPath(
+                    path = path,
+                    brush = Brush.horizontalGradient(
+                        0.00f to tint.copy(alpha = 0f),
+                        0.42f to tint.copy(alpha = layerAlpha * 0.28f),
+                        0.78f to tint.copy(alpha = layerAlpha * 0.76f),
+                        1.00f to tint.copy(alpha = layerAlpha),
+                        startX = startX,
+                        endX = tipX,
+                    ),
+                )
+            }
+        }
+
+        // Wide album-art-colored conical plume flaring straight back from the flat leading edge
+        drawBellCone(
+            startX = tailStartX,
+            endSpreadPx = outerSpreadPx * 1.05f,
+            layers = 28,
+            peakDensity = 1.05f,
+            tint = glowColor,
+        )
+
+        // Tighter bright white-tinted inner cone emerging directly behind the hot white tip
+        val coreTailX = tailStartX + (tipX - tailStartX) * 0.42f
+        drawBellCone(
+            startX = coreTailX,
+            endSpreadPx = outerSpreadPx * 0.48f,
+            layers = 16,
+            peakDensity = 0.76f,
+            tint = lerp(glowColor, tipColor, 0.65f),
         )
     }
-    val tipRadius = (halfTrackPx * 4.8f).coerceAtLeast(1f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                tipColor.copy(alpha = (0.65f * boost).coerceAtMost(0.9f)),
-                glowColor.copy(alpha = (0.24f * boost).coerceAtMost(0.45f)),
-                glowColor.copy(alpha = 0f),
-            ),
-            center = Offset(tipX, centerY),
-            radius = tipRadius,
-        ),
-        radius = tipRadius,
-        center = Offset(tipX, centerY),
-    )
 }
 
 /**

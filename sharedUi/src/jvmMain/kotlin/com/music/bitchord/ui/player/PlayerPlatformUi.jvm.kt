@@ -203,6 +203,7 @@ actual fun DrawScope.drawCometVolumetricGlow(
         glowColor = glowColor,
         tipColor = tipColor,
         intensity = intensity,
+        path = state.path,
     )
 }
 
