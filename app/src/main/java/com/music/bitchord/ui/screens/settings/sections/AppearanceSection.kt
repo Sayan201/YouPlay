@@ -267,7 +267,7 @@ fun AppearanceSection(
             stringResource(R.string.player_wave_one_ui),
             stringResource(R.string.player_elastic_physics),
             stringResource(R.string.player_elastic_cross_title),
-            "player style", "wave", "scrubber", "samy", "aurora", "silk", "ios", "coloros", "color os", "oneui", "one ui",
+            "player style", "wave", "scrubber", "you wave", "aurora", "silk", "ios", "comet", "samu wave",
             "elastic", "physics", "play", "quality pill", "shuffle", "repeat", "lyrics", "queue",
         )
         val anyBelowCover = showPlayerStyle || showColorPalette ||

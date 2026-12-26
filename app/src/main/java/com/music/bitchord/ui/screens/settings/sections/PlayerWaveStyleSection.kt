@@ -217,7 +217,7 @@ internal fun PlayerWaveStyleSection(
         stringResource(R.string.player_wave_color_os),
         stringResource(R.string.player_wave_one_ui),
         stringResource(R.string.player_wave_subtitle),
-        "player", "wave", "scrubber", "progress", "samy", "aurora", "silk", "ios", "coloros", "color os", "oneui", "one ui",
+        "player", "wave", "scrubber", "progress", "you wave", "aurora", "silk", "ios", "comet", "samu wave",
     )
     val showElasticPhysics = matchesSearch(
         query,

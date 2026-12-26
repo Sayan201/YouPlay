@@ -107,11 +107,11 @@ enum class LandscapeFontScale(val label: String, val detail: String, val scaleFa
 
 /** Unified visual style of the player progress bar configured from Customize Player UI & Player Style. */
 enum class ProgressBarStyle(val storageKey: String, val label: String) {
-    SAMY_WAVE("samy_wave", "Samy Wave"),
+    SAMY_WAVE("samy_wave", "You Wave"),
     AURORA_SILK("aurora_silk", "Aurora Silk"),
     IOS("ios", "iOS"),
-    COLOR_OS("color_os", "ColorOS"),
-    ONE_UI("one_ui", "OneUI"),
+    COLOR_OS("color_os", "Comet"),
+    ONE_UI("one_ui", "Samu Wave"),
     ;
 
     fun toPlayerWaveStyle(): PlayerWaveStyle = when (this) {
