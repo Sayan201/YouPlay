@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /** Milliseconds on the clock `SystemClock.uptimeMillis` reads on the phone. */
@@ -66,4 +67,26 @@ internal expect fun createFontFamilyFromFile(path: String): androidx.compose.ui.
 /** Returns a launcher callback that opens the system file picker to select a custom TTF/OTF font file. */
 @Composable
 internal expect fun rememberCustomFontPicker(onFontPicked: (name: String, path: String) -> Unit): () -> Unit
+
+/** Reusable native-paint cache for [drawCometVolumetricGlow] so Comet frames allocate minimally. */
+class CometGlowState {
+    internal var cache: Any? = null
+}
+
+/**
+ * Draws a soft volumetric comet cone flaring backward from [tipX] toward [tailStartX], plus a
+ * radial bloom around the leading tip. Uses `BlurMaskFilter` on Android API 28+ and a soft
+ * layered fallback on older Android and Desktop JVM.
+ */
+expect fun DrawScope.drawCometVolumetricGlow(
+    tipX: Float,
+    tailStartX: Float,
+    centerY: Float,
+    halfTrackPx: Float,
+    outerSpreadPx: Float,
+    glowColor: Color,
+    tipColor: Color,
+    intensity: Float,
+    state: CometGlowState,
+)
 

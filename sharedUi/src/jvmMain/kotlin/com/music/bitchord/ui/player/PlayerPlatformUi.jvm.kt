@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -180,5 +181,28 @@ internal actual fun rememberCustomFontPicker(onFontPicked: (name: String, path: 
             e.printStackTrace()
         }
     }
+}
+
+actual fun DrawScope.drawCometVolumetricGlow(
+    tipX: Float,
+    tailStartX: Float,
+    centerY: Float,
+    halfTrackPx: Float,
+    outerSpreadPx: Float,
+    glowColor: Color,
+    tipColor: Color,
+    intensity: Float,
+    state: CometGlowState,
+) {
+    drawLayeredCometGlow(
+        tipX = tipX,
+        tailStartX = tailStartX,
+        centerY = centerY,
+        halfTrackPx = halfTrackPx,
+        outerSpreadPx = outerSpreadPx,
+        glowColor = glowColor,
+        tipColor = tipColor,
+        intensity = intensity,
+    )
 }
 

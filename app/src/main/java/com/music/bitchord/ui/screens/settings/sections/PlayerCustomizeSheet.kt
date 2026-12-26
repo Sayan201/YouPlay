@@ -81,6 +81,8 @@ import com.music.bitchord.data.settings.CoverAnimationMode
 import com.music.bitchord.data.settings.OrderedToggle
 import com.music.bitchord.data.settings.PlayerLayoutMode
 import com.music.bitchord.data.settings.ProgressBarStyle
+import com.music.bitchord.ui.player.CometGlowState
+import com.music.bitchord.ui.player.drawCometVolumetricGlow
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.player.PlayerCardSlot
 import com.music.bitchord.ui.player.orderPlayerCardIds
@@ -448,6 +450,7 @@ private fun ProgressBarStyleCard(
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
+                val cometGlowState = remember { CometGlowState() }
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -458,6 +461,7 @@ private fun ProgressBarStyleCard(
                         phase = phase,
                         isDark = isDark,
                         accent = accentColor,
+                        cometGlowState = cometGlowState,
                     )
                 }
             }
@@ -480,6 +484,7 @@ private fun DrawScope.drawProgressStylePreview(
     phase: Float,
     isDark: Boolean,
     accent: Color,
+    cometGlowState: CometGlowState,
 ) {
     val w = size.width
     val h = size.height
@@ -639,47 +644,40 @@ private fun DrawScope.drawProgressStylePreview(
         }
 
         ProgressBarStyle.COLOR_OS -> {
-            val barH = 3.8.dp.toPx()
-            val baseY = midY + 4.dp.toPx()
-            val iceBlue = Color(0xFFCCE8FF)
+            val barH = 4.6.dp.toPx()
+            val halfBar = barH / 2f
+            val barStart = Color(0xFF9BC6FF)
+            val glowColor = Color(0xFF8CC2FF)
             val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
             val split = (w * 0.56f + travel).coerceIn(barH, w - barH)
+            val apexX = (split - halfBar * 0.5f).coerceAtLeast(1f)
+            val tailStartX = (apexX - w * 0.45f).coerceAtLeast(0f)
             drawRoundRect(
                 color = track,
-                topLeft = Offset(0f, baseY - barH / 2f),
+                topLeft = Offset(0f, midY - halfBar),
                 size = Size(w, barH),
-                cornerRadius = CornerRadius(barH / 2f),
+                cornerRadius = CornerRadius(halfBar, halfBar),
             )
-            // Shooting comet star light cone flaring upward toward head
-            val plumeLayers = listOf(12f to 0.16f, 7.5f to 0.28f, 3.8f to 0.48f)
-            plumeLayers.forEach { (heightDp, alpha) ->
-                val p = Path()
-                p.moveTo(0f, baseY)
-                p.quadraticTo(split * 0.65f, baseY - (heightDp * 0.25f).dp.toPx(), split, baseY - heightDp.dp.toPx())
-                p.lineTo(split, baseY + (heightDp * 0.22f).dp.toPx())
-                p.close()
-                drawPath(
-                    path = p,
-                    brush = Brush.horizontalGradient(
-                        0f to Color.Transparent,
-                        0.45f to iceBlue.copy(alpha = alpha * 0.55f),
-                        1f to Color.White.copy(alpha = alpha),
-                        startX = 0f,
-                        endX = split.coerceAtLeast(1f),
-                    ),
-                )
-            }
+            drawCometVolumetricGlow(
+                tipX = apexX,
+                tailStartX = tailStartX,
+                centerY = midY,
+                halfTrackPx = halfBar,
+                outerSpreadPx = 11.5.dp.toPx(),
+                glowColor = glowColor,
+                tipColor = Color.White,
+                intensity = 1f,
+                state = cometGlowState,
+            )
             drawRoundRect(
                 brush = Brush.horizontalGradient(
-                    0f to iceBlue.copy(alpha = 0.35f),
-                    0.75f to Color.White.copy(alpha = 0.96f),
-                    1f to Color.White,
+                    colors = listOf(barStart, Color.White),
                     startX = 0f,
                     endX = split.coerceAtLeast(1f),
                 ),
-                topLeft = Offset(0f, baseY - barH / 2f),
+                topLeft = Offset(0f, midY - halfBar),
                 size = Size(split, barH),
-                cornerRadius = CornerRadius(barH / 2f),
+                cornerRadius = CornerRadius(halfBar, halfBar),
             )
         }
 

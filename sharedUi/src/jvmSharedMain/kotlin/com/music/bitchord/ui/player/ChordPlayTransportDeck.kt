@@ -341,9 +341,9 @@ fun SynesthesiaWaveformScrubber(
         }
     }
 
-    // Zero-seam integrated phase physics for Samy Wave & Aurora Silk
+    // Zero-seam integrated phase physics for Samy Wave, Aurora Silk & One UI wave
     val auroraClock = rememberAuroraScrubberClock(
-        enabled = !liveWaveMotion && effectiveStyle != PlayerWaveStyle.IOS,
+        enabled = !liveWaveMotion && effectiveStyle != PlayerWaveStyle.IOS && effectiveStyle != PlayerWaveStyle.COLOR_OS,
         isPlaying = isPlaying,
         isDragging = isDragging,
         reduceAnimation = stopInfinite,

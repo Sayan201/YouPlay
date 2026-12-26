@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.player
 
+import android.graphics.BlurMaskFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.os.Build
 import android.os.SystemClock
 import android.view.View
@@ -8,13 +14,18 @@ import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.platform.LocalContext
+import kotlin.math.abs
 
 internal actual fun uptimeMillis(): Long = SystemClock.uptimeMillis()
 
@@ -152,6 +163,117 @@ internal actual fun rememberCustomFontPicker(onFontPicked: (name: String, path: 
     }
     return {
         launcher.launch(arrayOf("font/*", "application/octet-stream", "*/*"))
+    }
+}
+
+private class AndroidCometGlowCache {
+    val outerGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    val innerGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    val tipGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    val conePath = Path()
+    var lastOuterBlur = -1f
+    var lastInnerBlur = -1f
+}
+
+actual fun DrawScope.drawCometVolumetricGlow(
+    tipX: Float,
+    tailStartX: Float,
+    centerY: Float,
+    halfTrackPx: Float,
+    outerSpreadPx: Float,
+    glowColor: Color,
+    tipColor: Color,
+    intensity: Float,
+    state: CometGlowState,
+) {
+    if (tipX <= tailStartX + 0.5f || outerSpreadPx <= 0.5f) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+        drawLayeredCometGlow(
+            tipX = tipX,
+            tailStartX = tailStartX,
+            centerY = centerY,
+            halfTrackPx = halfTrackPx,
+            outerSpreadPx = outerSpreadPx,
+            glowColor = glowColor,
+            tipColor = tipColor,
+            intensity = intensity,
+        )
+        return
+    }
+    val cache = (state.cache as? AndroidCometGlowCache) ?: AndroidCometGlowCache().also { state.cache = it }
+    val innerSpreadPx = outerSpreadPx * 0.42f
+    val outerBlur = (outerSpreadPx * 0.75f).coerceAtLeast(1f)
+    val innerBlur = (innerSpreadPx * 0.85f).coerceAtLeast(1f)
+    val boost = intensity.coerceIn(0f, 1.5f)
+
+    if (abs(outerBlur - cache.lastOuterBlur) > 0.25f) {
+        cache.outerGlowPaint.maskFilter = BlurMaskFilter(outerBlur, BlurMaskFilter.Blur.NORMAL)
+        cache.lastOuterBlur = outerBlur
+    }
+    if (abs(innerBlur - cache.lastInnerBlur) > 0.25f) {
+        cache.innerGlowPaint.maskFilter = BlurMaskFilter(innerBlur, BlurMaskFilter.Blur.NORMAL)
+        cache.lastInnerBlur = innerBlur
+    }
+
+    drawIntoCanvas { canvas ->
+        val nativeCanvas = canvas.nativeCanvas
+
+        // Outer soft cone: narrow at the leading tip, fanning softly backward to tailStartX
+        cache.conePath.reset()
+        cache.conePath.moveTo(tipX, centerY - halfTrackPx)
+        cache.conePath.lineTo(tipX, centerY + halfTrackPx)
+        cache.conePath.lineTo(tailStartX, centerY + outerSpreadPx)
+        cache.conePath.lineTo(tailStartX, centerY - outerSpreadPx)
+        cache.conePath.close()
+
+        cache.outerGlowPaint.shader = LinearGradient(
+            tipX, centerY,
+            tailStartX, centerY,
+            intArrayOf(
+                glowColor.copy(alpha = (0.55f * boost).coerceAtMost(0.85f)).toArgb(),
+                glowColor.copy(alpha = (0.25f * boost).coerceAtMost(0.50f)).toArgb(),
+                glowColor.copy(alpha = 0f).toArgb(),
+            ),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        nativeCanvas.drawPath(cache.conePath, cache.outerGlowPaint)
+
+        // Inner tight core cone
+        cache.conePath.reset()
+        cache.conePath.moveTo(tipX, centerY - halfTrackPx * 0.8f)
+        cache.conePath.lineTo(tipX, centerY + halfTrackPx * 0.8f)
+        cache.conePath.lineTo(tailStartX, centerY + innerSpreadPx)
+        cache.conePath.lineTo(tailStartX, centerY - innerSpreadPx)
+        cache.conePath.close()
+
+        cache.innerGlowPaint.shader = LinearGradient(
+            tipX, centerY,
+            tailStartX, centerY,
+            intArrayOf(
+                tipColor.copy(alpha = (0.75f * boost).coerceAtMost(0.95f)).toArgb(),
+                glowColor.copy(alpha = (0.35f * boost).coerceAtMost(0.60f)).toArgb(),
+                glowColor.copy(alpha = 0f).toArgb(),
+            ),
+            floatArrayOf(0f, 0.35f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        nativeCanvas.drawPath(cache.conePath, cache.innerGlowPaint)
+
+        // Bright radial bloom centered on the leading tip
+        val tipRadius = (halfTrackPx * 4.8f).coerceAtLeast(1f)
+        cache.tipGlowPaint.shader = RadialGradient(
+            tipX, centerY,
+            tipRadius,
+            intArrayOf(
+                tipColor.copy(alpha = (0.70f * boost).coerceAtMost(0.92f)).toArgb(),
+                glowColor.copy(alpha = (0.25f * boost).coerceAtMost(0.48f)).toArgb(),
+                glowColor.copy(alpha = 0f).toArgb(),
+            ),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        nativeCanvas.drawCircle(tipX, centerY, tipRadius, cache.tipGlowPaint)
     }
 }
 

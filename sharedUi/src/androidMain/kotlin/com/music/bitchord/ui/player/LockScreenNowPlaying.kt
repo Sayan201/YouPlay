@@ -318,7 +318,7 @@ private fun LockScrubber(
     val scrubberHeight = when (seekbarStyle) {
         ProgressBarStyle.ONE_UI -> 36.dp
         ProgressBarStyle.SAMY_WAVE, ProgressBarStyle.AURORA_SILK -> 34.dp
-        ProgressBarStyle.COLOR_OS -> 30.dp
+        ProgressBarStyle.COLOR_OS -> 34.dp
         ProgressBarStyle.IOS -> 28.dp
     }
     Row(

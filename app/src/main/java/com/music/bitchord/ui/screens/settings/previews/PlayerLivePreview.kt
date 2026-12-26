@@ -40,15 +40,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +68,8 @@ import com.music.bitchord.data.settings.ChordPlayPalette
 import com.music.bitchord.data.settings.PlayerLayoutMode
 import com.music.bitchord.data.settings.PlayerWaveStyle
 import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.player.CometGlowState
+import com.music.bitchord.ui.player.drawCometVolumetricGlow
 import com.music.bitchord.ui.screens.settings.localizedLabel
 import com.music.bitchord.ui.theme.fontFamilyFor
 
@@ -488,19 +494,46 @@ fun PlayerLivePreview(
                         }
                     }
                     PlayerWaveStyle.COLOR_OS -> {
-                        Box(
+                        val cometGlowState = remember { CometGlowState() }
+                        val barStart = lerp(animatedPrimary, Color.White, 0.48f)
+                        val glowColor = lerp(animatedPrimary, Color.White, 0.36f)
+                        Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(2.5.dp))
-                                .background(Color.White.copy(alpha = 0.22f)),
+                                .height(18.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.48f)
-                                    .height(5.dp)
-                                    .clip(RoundedCornerShape(2.5.dp))
-                                    .background(Brush.horizontalGradient(listOf(activeSecondary.copy(alpha = 0.65f), animatedPrimary, Color.White))),
+                            val barH = 4.5.dp.toPx()
+                            val halfBar = barH / 2f
+                            val midY = size.height / 2f
+                            val filled = size.width * 0.48f
+                            val apexX = (filled - halfBar * 0.5f).coerceAtLeast(1f)
+                            val tailStartX = (apexX - size.width * 0.45f).coerceAtLeast(0f)
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.24f),
+                                topLeft = Offset(0f, midY - halfBar),
+                                size = Size(size.width, barH),
+                                cornerRadius = CornerRadius(halfBar, halfBar),
+                            )
+                            drawCometVolumetricGlow(
+                                tipX = apexX,
+                                tailStartX = tailStartX,
+                                centerY = midY,
+                                halfTrackPx = halfBar,
+                                outerSpreadPx = 8.5.dp.toPx(),
+                                glowColor = glowColor,
+                                tipColor = Color.White,
+                                intensity = 1f,
+                                state = cometGlowState,
+                            )
+                            drawRoundRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(barStart, Color.White),
+                                    startX = 0f,
+                                    endX = filled.coerceAtLeast(1f),
+                                ),
+                                topLeft = Offset(0f, midY - halfBar),
+                                size = Size(filled, barH),
+                                cornerRadius = CornerRadius(halfBar, halfBar),
                             )
                         }
                     }
