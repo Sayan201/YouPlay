@@ -47,7 +47,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import kotlin.math.roundToInt
 import com.music.bitchord.ui.player.lockScreenVibrantChrome
-import com.music.bitchord.ui.player.LockScreenLockScreenVibrantChromeInk
+import com.music.bitchord.ui.player.LockScreenVibrantChromeInk
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.text.style.LineHeightStyle
