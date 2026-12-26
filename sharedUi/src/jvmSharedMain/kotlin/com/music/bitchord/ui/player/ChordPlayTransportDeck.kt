@@ -341,9 +341,9 @@ fun SynesthesiaWaveformScrubber(
         }
     }
 
-    // Zero-seam integrated phase physics for Samy Wave, Aurora Silk & One UI wave
+    // Zero-seam integrated phase physics for Samy Wave, Aurora Silk, One UI wave & Comet sparks
     val auroraClock = rememberAuroraScrubberClock(
-        enabled = !liveWaveMotion && effectiveStyle != PlayerWaveStyle.IOS && effectiveStyle != PlayerWaveStyle.COLOR_OS,
+        enabled = !liveWaveMotion && effectiveStyle != PlayerWaveStyle.IOS,
         isPlaying = isPlaying,
         isDragging = isDragging,
         reduceAnimation = stopInfinite,
@@ -460,6 +460,8 @@ fun SynesthesiaWaveformScrubber(
                         isDragging = isDragging,
                         accents = accents,
                         paths = extendedPaths,
+                        clockPhase = auroraClock.flowPhase,
+                        particleVisibility = if (stopInfinite) 0.25f else (0.35f + 0.65f * auroraClock.settleMix),
                     )
 
                     effectiveStyle == PlayerWaveStyle.ONE_UI -> drawOneUiScrubber(

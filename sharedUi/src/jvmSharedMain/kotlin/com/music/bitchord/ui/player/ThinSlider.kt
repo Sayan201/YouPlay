@@ -150,15 +150,15 @@ fun ThinSlider(
     val disableInfiniteLoops by PlayerSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
     val useExtendedStyle = progressBarStyle == ProgressBarStyle.COLOR_OS || progressBarStyle == ProgressBarStyle.ONE_UI
     val liftedAccents = if (palette != null && useExtendedStyle) rememberLiftedArtworkAccents(palette) else DefaultSeekbarAccents
-    var oneUiPhase by remember { mutableFloatStateOf(0f) }
+    var extendedPhase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(progressBarStyle, reduceAnimation, disableInfiniteLoops) {
-        if (progressBarStyle != ProgressBarStyle.ONE_UI || reduceAnimation || disableInfiniteLoops) return@LaunchedEffect
+        if (!useExtendedStyle || reduceAnimation || disableInfiniteLoops) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
             val dt = ((now - last).coerceIn(0L, 80_000_000L)) / 1_000_000_000f
             last = now
-            oneUiPhase += dt * 1.1f
+            extendedPhase += dt * 1.1f
         }
     }
     val sheenVisible = shownLoading || (mixing && mixPulse?.active != true)
@@ -224,6 +224,8 @@ fun ThinSlider(
                         isDragging = dragging || active,
                         accents = liftedAccents,
                         paths = extendedPaths,
+                        clockPhase = extendedPhase,
+                        particleVisibility = if (reduceAnimation || disableInfiniteLoops) 0.25f else 1f,
                     )
                 } else {
                     drawOneUiScrubber(
@@ -231,7 +233,7 @@ fun ThinSlider(
                         isDragging = dragging || active,
                         dragScale = if (dragging || active) 1.18f else 1f,
                         accents = liftedAccents,
-                        clockPhase = oneUiPhase,
+                        clockPhase = extendedPhase,
                         settleMix = if (reduceAnimation || disableInfiniteLoops) 0f else 1f,
                         paths = extendedPaths,
                     )

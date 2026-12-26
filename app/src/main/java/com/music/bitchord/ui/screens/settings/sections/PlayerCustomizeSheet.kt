@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -83,6 +82,7 @@ import com.music.bitchord.data.settings.OrderedToggle
 import com.music.bitchord.data.settings.PlayerLayoutMode
 import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.ui.player.CometGlowState
+import com.music.bitchord.ui.player.drawCometParticles
 import com.music.bitchord.ui.player.drawCometVolumetricGlow
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.player.PlayerCardSlot
@@ -650,7 +650,8 @@ private fun DrawScope.drawProgressStylePreview(
             val barColor = Color(0xFF7CB8FF)
             val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
             val split = (w * 0.56f + travel).coerceIn(barH, w - barH)
-            val tailStartX = (split - w * 0.45f).coerceAtLeast(0f)
+            val coneTipX = (split - halfBar * 0.65f).coerceAtLeast(1f)
+            val tailStartX = (coneTipX - w * 0.45f).coerceAtLeast(0f)
             drawRoundRect(
                 color = track,
                 topLeft = Offset(0f, midY - halfBar),
@@ -658,7 +659,7 @@ private fun DrawScope.drawProgressStylePreview(
                 cornerRadius = CornerRadius(halfBar, halfBar),
             )
             drawCometVolumetricGlow(
-                tipX = split,
+                tipX = coneTipX,
                 tailStartX = tailStartX,
                 centerY = midY,
                 halfTrackPx = halfBar,
@@ -668,22 +669,19 @@ private fun DrawScope.drawProgressStylePreview(
                 intensity = 1f,
                 state = cometGlowState,
             )
-            val barPath = Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        left = 0f,
-                        top = midY - halfBar,
-                        right = split,
-                        bottom = midY + halfBar,
-                        topLeftCornerRadius = CornerRadius(halfBar, halfBar),
-                        bottomLeftCornerRadius = CornerRadius(halfBar, halfBar),
-                        topRightCornerRadius = CornerRadius.Zero,
-                        bottomRightCornerRadius = CornerRadius.Zero,
-                    ),
-                )
-            }
-            drawPath(
-                path = barPath,
+            drawCometParticles(
+                tipX = coneTipX,
+                tailStartX = tailStartX,
+                centerY = midY,
+                halfTrackPx = halfBar,
+                outerSpreadPx = 12.dp.toPx(),
+                glowColor = barColor,
+                tipColor = Color.White,
+                phase = phase,
+                visibility = 0.95f,
+                count = 10,
+            )
+            drawRoundRect(
                 brush = Brush.horizontalGradient(
                     0.00f to barColor,
                     0.62f to barColor,
@@ -691,6 +689,9 @@ private fun DrawScope.drawProgressStylePreview(
                     startX = 0f,
                     endX = split.coerceAtLeast(1f),
                 ),
+                topLeft = Offset(0f, midY - halfBar),
+                size = Size(split, barH),
+                cornerRadius = CornerRadius(halfBar, halfBar),
             )
         }
 

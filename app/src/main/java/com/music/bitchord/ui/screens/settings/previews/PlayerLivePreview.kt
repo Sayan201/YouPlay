@@ -48,11 +48,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -70,6 +68,7 @@ import com.music.bitchord.data.settings.PlayerLayoutMode
 import com.music.bitchord.data.settings.PlayerWaveStyle
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.player.CometGlowState
+import com.music.bitchord.ui.player.drawCometParticles
 import com.music.bitchord.ui.player.drawCometVolumetricGlow
 import com.music.bitchord.ui.screens.settings.localizedLabel
 import com.music.bitchord.ui.theme.fontFamilyFor
@@ -505,7 +504,8 @@ fun PlayerLivePreview(
                             val halfBar = barH / 2f
                             val midY = size.height / 2f
                             val filled = size.width * 0.48f
-                            val tailStartX = (filled - size.width * 0.36f).coerceAtLeast(0f)
+                            val coneTipX = (filled - halfBar * 0.65f).coerceAtLeast(1f)
+                            val tailStartX = (coneTipX - size.width * 0.36f).coerceAtLeast(0f)
                             drawRoundRect(
                                 color = Color.White.copy(alpha = 0.24f),
                                 topLeft = Offset(0f, midY - halfBar),
@@ -513,7 +513,7 @@ fun PlayerLivePreview(
                                 cornerRadius = CornerRadius(halfBar, halfBar),
                             )
                             drawCometVolumetricGlow(
-                                tipX = filled,
+                                tipX = coneTipX,
                                 tailStartX = tailStartX,
                                 centerY = midY,
                                 halfTrackPx = halfBar,
@@ -523,22 +523,19 @@ fun PlayerLivePreview(
                                 intensity = 1f,
                                 state = cometGlowState,
                             )
-                            val barPath = Path().apply {
-                                addRoundRect(
-                                    RoundRect(
-                                        left = 0f,
-                                        top = midY - halfBar,
-                                        right = filled,
-                                        bottom = midY + halfBar,
-                                        topLeftCornerRadius = CornerRadius(halfBar, halfBar),
-                                        bottomLeftCornerRadius = CornerRadius(halfBar, halfBar),
-                                        topRightCornerRadius = CornerRadius.Zero,
-                                        bottomRightCornerRadius = CornerRadius.Zero,
-                                    ),
-                                )
-                            }
-                            drawPath(
-                                path = barPath,
+                            drawCometParticles(
+                                tipX = coneTipX,
+                                tailStartX = tailStartX,
+                                centerY = midY,
+                                halfTrackPx = halfBar,
+                                outerSpreadPx = 9.dp.toPx(),
+                                glowColor = animatedPrimary,
+                                tipColor = Color.White,
+                                phase = 0.35f,
+                                visibility = 0.9f,
+                                count = 8,
+                            )
+                            drawRoundRect(
                                 brush = Brush.horizontalGradient(
                                     0.00f to animatedPrimary,
                                     0.64f to animatedPrimary,
@@ -546,6 +543,9 @@ fun PlayerLivePreview(
                                     startX = 0f,
                                     endX = filled.coerceAtLeast(1f),
                                 ),
+                                topLeft = Offset(0f, midY - halfBar),
+                                size = Size(filled, barH),
+                                cornerRadius = CornerRadius(halfBar, halfBar),
                             )
                         }
                     }

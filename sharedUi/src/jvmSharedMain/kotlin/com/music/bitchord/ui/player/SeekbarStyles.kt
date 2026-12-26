@@ -12,7 +12,6 @@ package com.music.bitchord.ui.player
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -49,15 +48,18 @@ internal val DefaultSeekbarAccents = ChordPlayLiftedAccents(
 /**
  * Comet seekbar (ColorOS style):
  * - Thin frosted rounded inactive track spanning full width.
- * - Flat crisp leading edge at progressX (left end rounded) — zero round bubble or forward bleed.
- * - Album-art-colored completed track ramping into a pure white tip right at the flat edge.
- * - Soft conical album-art-colored beam flaring strictly backward from the flat white tip.
+ * - Rounded front capsule tip strictly flush inside the seekbar height (no thumb knob or bulge).
+ * - Album-art-colored completed track ramping into a pure white leading tip.
+ * - Smooth conical album-art-colored glow flaring strictly backward behind the tip, with tiny
+ *   luminous comet dots shooting from the tip, drifting through the cone, and dissolving at the tail.
  */
 internal fun DrawScope.drawColorOsScrubber(
     progress: Float,
     isDragging: Boolean,
     accents: ChordPlayLiftedAccents,
     paths: ExtendedScrubberPaths,
+    clockPhase: Float = 0f,
+    particleVisibility: Float = 1f,
     idleTrackHeightPx: Float = 5.2.dp.toPx(),
     activeTrackHeightPx: Float = 6.4.dp.toPx(),
     maxTailFraction: Float = 0.34f,
@@ -82,10 +84,11 @@ internal fun DrawScope.drawColorOsScrubber(
     val progressX = w * clamped
     if (progressX <= 2f) return
 
-    // Punchy conical tail length so the flare angle stays unmistakably triangular across long tracks.
+    // Anchor glow & sparks slightly inside the rounded tip so zero cone edges peek past the cap.
+    val coneTipX = (progressX - halfTrack * 0.65f).coerceAtLeast(1f)
     val maxTailPx = (w * maxTailFraction).coerceIn(72.dp.toPx(), 132.dp.toPx())
-    val tailStartX = (progressX - maxTailPx).coerceAtLeast(0f)
-    val tailSpan = (progressX - tailStartX).coerceAtLeast(0f)
+    val tailStartX = (coneTipX - maxTailPx).coerceAtLeast(0f)
+    val tailSpan = (coneTipX - tailStartX).coerceAtLeast(0f)
     val baseSpread = (h * 0.46f).coerceIn(10.dp.toPx(), 21.dp.toPx()) * (if (isDragging) 1.12f else 1f)
     val spanScale = (tailSpan / (baseSpread * 1.9f)).coerceIn(0.28f, 1f)
     val outerSpreadPx = baseSpread * spanScale
@@ -96,9 +99,9 @@ internal fun DrawScope.drawColorOsScrubber(
     val glowColor = accents.primary
     val tipColor = Color.White
 
-    // 2. Conical volumetric glow clipped strictly <= progressX (starts flat at the white tip)
+    // 2. Conical volumetric glow clipped strictly <= coneTipX (behind the rounded white tip)
     drawCometVolumetricGlow(
-        tipX = progressX,
+        tipX = coneTipX,
         tailStartX = tailStartX,
         centerY = centerY,
         halfTrackPx = halfTrack,
@@ -109,31 +112,30 @@ internal fun DrawScope.drawColorOsScrubber(
         state = paths.cometGlow,
     )
 
-    // 3. Completed bar: rounded on the left, FLAT vertical cut at the white tip
-    val filledWidth = progressX.coerceIn(2f, w)
-    val rightRadius = if (clamped >= 0.992f) halfTrack else 0f
-    val leftRadius = minOf(halfTrack, filledWidth)
-    val barPath = paths.cometGlow.path
-    barPath.rewind()
-    barPath.addRoundRect(
-        RoundRect(
-            left = 0f,
-            top = centerY - halfTrack,
-            right = filledWidth,
-            bottom = centerY + halfTrack,
-            topLeftCornerRadius = CornerRadius(leftRadius, leftRadius),
-            bottomLeftCornerRadius = CornerRadius(leftRadius, leftRadius),
-            topRightCornerRadius = CornerRadius(rightRadius, rightRadius),
-            bottomRightCornerRadius = CornerRadius(rightRadius, rightRadius),
-        ),
-    )
+    // 3. Tiny luminous comet dots shooting from the tip, following the cone, dissolving at tail end
+    val startRamp = (tailSpan / 18.dp.toPx()).coerceIn(0f, 1f)
+    val sparkVis = (particleVisibility * startRamp).coerceIn(0f, 1f)
+    if (sparkVis > 0.02f) {
+        drawCometParticles(
+            tipX = coneTipX,
+            tailStartX = tailStartX,
+            centerY = centerY,
+            halfTrackPx = halfTrack,
+            outerSpreadPx = outerSpreadPx,
+            glowColor = glowColor,
+            tipColor = tipColor,
+            phase = clockPhase,
+            visibility = sparkVis * (if (isDragging) 1.15f else 1f),
+        )
+    }
 
-    // Keep white concentrated at the leading edge so long tracks stay visibly album-art colored.
+    // 4. Completed bar: capsule rounded cleanly inside the seekbar height on both ends
+    val filledWidth = progressX.coerceIn(2f, w)
+    val capRadius = minOf(halfTrack, filledWidth * 0.5f)
     val whiteTipLen = minOf(filledWidth * 0.48f, 40.dp.toPx())
     val whiteStartStop = ((filledWidth - whiteTipLen) / filledWidth).coerceIn(0f, 0.92f)
     val midStop = whiteStartStop + (1f - whiteStartStop) * 0.56f
-    drawPath(
-        path = barPath,
+    drawRoundRect(
         brush = Brush.horizontalGradient(
             0.00f to barColor,
             whiteStartStop to barColor,
@@ -142,7 +144,92 @@ internal fun DrawScope.drawColorOsScrubber(
             startX = 0f,
             endX = filledWidth.coerceAtLeast(1f),
         ),
+        topLeft = Offset(0f, centerY - halfTrack),
+        size = Size(filledWidth, trackH),
+        cornerRadius = CornerRadius(capRadius, capRadius),
     )
+}
+
+/**
+ * Draws deterministic tiny comet sparks shooting backward from [tipX] along the conical glow
+ * envelope and smoothly dissolving right into [tailStartX]. Allocates zero objects per frame.
+ */
+fun DrawScope.drawCometParticles(
+    tipX: Float,
+    tailStartX: Float,
+    centerY: Float,
+    halfTrackPx: Float,
+    outerSpreadPx: Float,
+    glowColor: Color,
+    tipColor: Color,
+    phase: Float,
+    visibility: Float = 1f,
+    count: Int = 20,
+) {
+    val tailSpan = tipX - tailStartX
+    if (tailSpan <= 4f || outerSpreadPx <= 1f || visibility <= 0.01f) return
+    val vis = visibility.coerceIn(0f, 1.3f)
+    val cycle = phase * 0.28f
+    val wobbleMax = 1.1.dp.toPx()
+
+    clipRect(left = tailStartX, top = 0f, right = tipX, bottom = size.height) {
+        for (i in 0 until count) {
+            val h1 = cometHash(i * 17 + 3)
+            val h2 = cometHash(i * 31 + 11)
+            val h3 = cometHash(i * 47 + 23)
+            val h4 = cometHash(i * 61 + 7)
+
+            // Stratified offset keeps sparks evenly flowing across the tail without clumping.
+            val offset = (i.toFloat() / count) + (h1 - 0.5f) * (0.45f / count)
+            val speedMult = 0.78f + h2 * 0.48f
+            val rawLife = cycle * speedMult + offset
+            val life = rawLife - kotlin.math.floor(rawLife)
+
+            // Eased drift backward from tip -> tail end
+            val travel = life.pow(0.86f)
+            val x = tipX - travel * tailSpan
+            val coneHalfH = halfTrackPx + (outerSpreadPx * 0.88f - halfTrackPx) * travel
+            val side = (h3 * 2f - 1f) * 0.84f
+            val wobble = sin(life * 2f * PI.toFloat() * (1.2f + h4 * 1.4f) + h1 * 6.283f) * (wobbleMax * life)
+            val y = centerY + side * coneHalfH + wobble
+
+            // Emerge cleanly behind the white rounded tip and dissolve to 0 at glow end.
+            val birth = (life / 0.14f).coerceIn(0f, 1f)
+            val death = (1f - ((life - 0.42f) / 0.58f).coerceIn(0f, 1f)).pow(1.75f)
+            val alpha = (birth * death * (0.62f + 0.34f * h4) * vis).coerceIn(0f, 0.96f)
+            if (alpha <= 0.015f) continue
+
+            val baseRadius = (0.48f + h2 * 0.60f).dp.toPx()
+            val radius = baseRadius * (1f - 0.45f * life)
+            val haloRadius = radius * 2.8f
+            val isHot = h4 > 0.58f || life < 0.24f
+            val dotColor = if (isHot) lerp(glowColor, tipColor, 0.72f) else lerp(glowColor, tipColor, 0.36f)
+            val pos = Offset(x, y)
+
+            // Soft feathered radial halo (no hard outer ring) + crisp glowing pinpoint core
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(dotColor.copy(alpha = alpha * 0.52f), dotColor.copy(alpha = 0f)),
+                    center = pos,
+                    radius = haloRadius,
+                ),
+                radius = haloRadius,
+                center = pos,
+            )
+            drawCircle(
+                color = (if (isHot) tipColor else dotColor).copy(alpha = alpha),
+                radius = radius,
+                center = pos,
+            )
+        }
+    }
+}
+
+private fun cometHash(seed: Int): Float {
+    var x = seed * 374761393 + 668265263
+    x = (x xor (x ushr 13)) * 1274126177
+    x = x xor (x ushr 16)
+    return (x and 0x7FFFFF).toFloat() / 0x7FFFFF.toFloat()
 }
 
 /**
