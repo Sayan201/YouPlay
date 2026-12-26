@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Speed
@@ -44,6 +45,7 @@ enum class SettingsSection(
     PLAYER_STYLE(R.string.settings_player_style, Icons.Rounded.GraphicEq),
     SHELVES(R.string.your_preferences, Icons.Rounded.ViewAgenda),
     PLAYER(R.string.playback, Icons.Rounded.SmartDisplay),
+    LOCK_SCREEN(R.string.lock_screen, Icons.Rounded.Lock),
     LYRICS(R.string.synced_lyrics, Icons.AutoMirrored.Rounded.Notes),
     AUDIO(R.string.audio_quality, Icons.Rounded.GraphicEq),
     DOWNLOADS(R.string.downloads, Icons.Rounded.Download),

@@ -196,6 +196,7 @@ import com.music.bitchord.ui.screens.settings.sections.PlayerSection
 import com.music.bitchord.ui.screens.settings.sections.PlayerWaveStyleSection
 import com.music.bitchord.ui.screens.settings.sections.ShelvesSection
 import com.music.bitchord.ui.screens.settings.sections.LocalMusicSection
+import com.music.bitchord.ui.screens.settings.sections.LockScreenSection
 import com.music.bitchord.ui.screens.settings.sections.StorageSection
 import com.music.bitchord.ui.screens.settings.sections.SupportSection
 import com.music.bitchord.ui.screens.settings.sections.YourDataSection
@@ -365,6 +366,11 @@ fun SettingsScreen(
                 contentPadding = contentPadding,
                 initialSearchQuery = query,
             )
+            SettingsSection.LOCK_SCREEN -> LockScreenSection(
+                onBack = { updateSection(null) },
+                contentPadding = contentPadding,
+                initialSearchQuery = query,
+            )
             SettingsSection.LYRICS -> LyricsSection(
                 onLyricsSources = onLyricsSources,
                 onTranslationLanguage = onTranslationLanguage,
@@ -488,6 +494,7 @@ private fun SettingsHub(
                 SettingsSection.APPEARANCE,
                 SettingsSection.SHELVES,
                 SettingsSection.PLAYER,
+                SettingsSection.LOCK_SCREEN,
                 SettingsSection.LYRICS,
                 SettingsSection.AUDIO,
                 SettingsSection.DOWNLOADS,
@@ -510,6 +517,7 @@ private fun SettingsHub(
                     SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber samy wave aurora silk ios"
                     SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
                     SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats youtube music algorithm ytm radio suggestions sponsorblock sponsor skip non-music intro outro"
+                    SettingsSection.LOCK_SCREEN -> "lock screen lockscreen keyguard clock flashlight torch artwork canvas overlay swipe unlock paused awake"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
                     SettingsSection.AUDIO -> "audio quality streaming wifi cellular premium opus 256 774 crossfade smart fade automix dolby atmos spatial equalizer usb dac loudness normalization silence smooth pause play resume fade extra low volume quiet 85% hide ai music artificial slop filter"
                     SettingsSection.DOWNLOADS -> "downloads save custom location offline lyrics folder quality wifi"
@@ -2077,6 +2085,7 @@ private fun sectionBadgeGradient(section: SettingsSection): List<Color> = when (
     SettingsSection.PLAYER_STYLE -> listOf(Color(0xFFFF7A59), Color(0xFFE0482A))
     SettingsSection.SHELVES -> listOf(Color(0xFFFFB229), Color(0xFFE57C00))
     SettingsSection.PLAYER -> listOf(Color(0xFFFF7052), Color(0xFFE23E28))
+    SettingsSection.LOCK_SCREEN -> listOf(Color(0xFF5E5CE6), Color(0xFF3634A3))
     SettingsSection.LYRICS -> listOf(Color(0xFFC86BFA), Color(0xFF9638D6))
     SettingsSection.AUDIO -> listOf(Color(0xFF39D968), Color(0xFF1EA346))
     SettingsSection.DOWNLOADS -> listOf(Color(0xFF3CC2FF), Color(0xFF0A84FF))

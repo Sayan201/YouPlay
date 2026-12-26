@@ -599,6 +599,27 @@ object AppSettings {
     /** How long after the last interaction the screen stays awake when [keepScreenOn] is enabled. */
     val keepScreenOnDuration = MutableStateFlow(KeepScreenOnDuration.FIVE_MINUTES)
 
+    /** Show the full-screen music player over the keyguard while playing (requires overlay access). */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /** Bring the lock screen player up for a paused track too, not only while playing. */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+
+    /** Large stacked glass clock vs compact single-line clock on the lock screen player. */
+    val lockScreenLargeClock = MutableStateFlow(true)
+
+    /** Play a track's Canvas or motion cover on the lock screen when available. */
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+
+    /** Crop still covers to a tall 3:4 frame on the lock screen rather than square. */
+    val lockScreenTallArtwork = MutableStateFlow(true)
+
+    /** Show the flashlight and YouPlay buttons below the lock screen player card. */
+    val lockScreenQuickActions = MutableStateFlow(true)
+
+    /** Keep the screen awake for as long as the lock screen player is showing. */
+    val lockScreenKeepAwake = MutableStateFlow(false)
+
     /** Whether known AI music acts are hidden from Home, Search, mixes, and radio. */
     val hideAiMusic = MutableStateFlow(false)
 
@@ -1585,6 +1606,13 @@ object AppSettings {
         keepScreenOnDuration.value = prefs.getString(KEY_KEEP_SCREEN_ON_DURATION, null)
             ?.let { saved -> runCatching { KeepScreenOnDuration.valueOf(saved) }.getOrNull() }
             ?: KeepScreenOnDuration.FIVE_MINUTES
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         val hideAi = prefs.getBoolean(KEY_HIDE_AI_MUSIC, false)
         if (hideAi != hideAiMusic.value) {
             hideAiMusic.value = hideAi
@@ -2183,6 +2211,41 @@ object AppSettings {
         if (this::prefs.isInitialized) {
             prefs.edit().putString(KEY_KEEP_SCREEN_ON_DURATION, value.name).apply()
         }
+    }
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
     }
 
     fun setHideAiMusic(value: Boolean) {
@@ -4074,6 +4137,13 @@ object AppSettings {
     private const val KEY_SHOW_SETTINGS_LIVE_PREVIEWS = "show_settings_live_previews"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_KEEP_SCREEN_ON_DURATION = "keep_screen_on_duration"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_HIDE_AI_MUSIC = "hide_ai_music"
     private const val KEY_COLOR_PALETTE = "color_palette"
     private const val KEY_CUSTOM_PALETTES = "custom_palettes"

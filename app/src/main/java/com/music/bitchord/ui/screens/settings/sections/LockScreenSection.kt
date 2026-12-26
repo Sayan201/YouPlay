@@ -1,0 +1,247 @@
+/*
+ * Copyright (C) 2026 YouPlay contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package com.music.bitchord.ui.screens.settings.sections
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CropPortrait
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.ScreenLockPortrait
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.R
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.lockscreen.LockScreenAccess
+import com.music.bitchord.ui.screens.*
+
+/**
+ * Modular Lock Screen Player settings sub-page (ported from BitChord v1.12).
+ */
+@Composable
+fun LockScreenSection(
+    onBack: () -> Unit,
+    contentPadding: PaddingValues,
+    initialSearchQuery: String = "",
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val lockScreenPlayer by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
+    val lockScreenWhenPaused by AppSettings.lockScreenWhenPaused.collectAsStateWithLifecycle()
+    val lockScreenLargeClock by AppSettings.lockScreenLargeClock.collectAsStateWithLifecycle()
+    val lockScreenAnimatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
+    val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
+    val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
+    val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
+
+    var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
+    var enableOnReturn by rememberSaveable { mutableStateOf(false) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        lockAccess = LockScreenAccess.granted(context)
+        if (enableOnReturn) {
+            enableOnReturn = false
+            if (lockAccess) AppSettings.setLockScreenPlayer(true)
+        }
+    }
+
+    val setLockScreenPlayer: (Boolean) -> Unit = { on ->
+        when {
+            !on -> AppSettings.setLockScreenPlayer(false)
+            lockAccess -> AppSettings.setLockScreenPlayer(true)
+            else -> {
+                enableOnReturn = true
+                LockScreenAccess.openNextMissing(context)
+            }
+        }
+    }
+
+    var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(contentPadding),
+    ) {
+        SettingsSubPageHeader(
+            title = stringResource(R.string.lock_screen),
+            onBack = onBack,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            scrollState = scrollState,
+        )
+
+        SettingsGroup(
+            header = stringResource(R.string.lock_screen),
+            footer = stringResource(R.string.lock_screen_footer),
+        ) {
+            SettingsRow(
+                icon = Icons.Rounded.Lock,
+                title = stringResource(R.string.lock_screen_player),
+                subtitle = stringResource(R.string.lock_screen_player_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenPlayer,
+                        onCheckedChange = setLockScreenPlayer,
+                    )
+                },
+                onClick = { setLockScreenPlayer(!lockScreenPlayer) },
+            )
+            if (lockScreenPlayer && !lockAccess) {
+                RowDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { LockScreenAccess.openNextMissing(context) }
+                        .padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.lock_screen_player_permission),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.lock_screen_player_permission_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.PlayCircle,
+                title = stringResource(R.string.lock_screen_when_paused),
+                subtitle = stringResource(R.string.lock_screen_when_paused_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenWhenPaused,
+                        onCheckedChange = AppSettings::setLockScreenWhenPaused,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenWhenPaused(!lockScreenWhenPaused) },
+            )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.Schedule,
+                title = stringResource(R.string.lock_screen_clock),
+                subtitle = stringResource(R.string.lock_screen_clock_subtitle),
+            )
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.lock_screen_clock_large),
+                    stringResource(R.string.lock_screen_clock_compact),
+                ),
+                selectedIndex = if (lockScreenLargeClock) 0 else 1,
+                onSelect = { AppSettings.setLockScreenLargeClock(it == 0) },
+                enabled = lockScreenPlayer,
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+            )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.Animation,
+                title = stringResource(R.string.lock_screen_animated_artwork),
+                subtitle = stringResource(R.string.lock_screen_animated_artwork_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenAnimatedArtwork,
+                        onCheckedChange = AppSettings::setLockScreenAnimatedArtwork,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenAnimatedArtwork(!lockScreenAnimatedArtwork) },
+            )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.CropPortrait,
+                title = stringResource(R.string.lock_screen_tall_artwork),
+                subtitle = stringResource(R.string.lock_screen_tall_artwork_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenTallArtwork,
+                        onCheckedChange = AppSettings::setLockScreenTallArtwork,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenTallArtwork(!lockScreenTallArtwork) },
+            )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.FlashlightOn,
+                title = stringResource(R.string.lock_screen_quick_actions),
+                subtitle = stringResource(R.string.lock_screen_quick_actions_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenQuickActions,
+                        onCheckedChange = AppSettings::setLockScreenQuickActions,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenQuickActions(!lockScreenQuickActions) },
+            )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.ScreenLockPortrait,
+                title = stringResource(R.string.lock_screen_keep_awake),
+                subtitle = stringResource(R.string.lock_screen_keep_awake_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenKeepAwake,
+                        onCheckedChange = AppSettings::setLockScreenKeepAwake,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenKeepAwake(!lockScreenKeepAwake) },
+            )
+        }
+    }
+}

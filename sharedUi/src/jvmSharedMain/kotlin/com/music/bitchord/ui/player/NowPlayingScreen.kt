@@ -194,7 +194,7 @@ internal val FastInEaseOutEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 fun fullBleedArtworkAvailable(windowWidth: Dp): Boolean =
     playerFillsWindow(windowWidth) || tabletSizedPlayer(windowWidth)
 
-private fun playerFillsWindow(windowWidth: Dp): Boolean =
+internal fun playerFillsWindow(windowWidth: Dp): Boolean =
     windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2
 
 private fun tabletSizedPlayer(windowWidth: Dp): Boolean =
