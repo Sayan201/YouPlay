@@ -111,7 +111,7 @@ enum class ProgressBarStyle(val storageKey: String, val label: String) {
     AURORA_SILK("aurora_silk", "Aurora Silk"),
     IOS("ios", "iOS"),
     COLOR_OS("color_os", "Comet"),
-    ONE_UI("one_ui", "Samu Wave"),
+    ONE_UI("one_ui", "Samy Wave"),
     ;
 
     fun toPlayerWaveStyle(): PlayerWaveStyle = when (this) {

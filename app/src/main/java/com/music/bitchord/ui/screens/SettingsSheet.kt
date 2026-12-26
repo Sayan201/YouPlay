@@ -514,10 +514,10 @@ private fun SettingsHub(
                     SettingsSection.APPEARANCE -> "appearance theme dark light oled black liquid glass dock style dock bar customisation customization navigation bar tabs reorder miniplayer cover player style keep screen on awake timeout sleep display indefinitely artist signatures signature api url autograph handwritten"
                     SettingsSection.COVER -> "cover artwork animation fade 3d canvas spotify fullscreen"
                     SettingsSection.MINIPLAYER -> ""
-                    SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber you wave aurora silk ios comet samu wave"
+                    SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber you wave aurora silk ios comet samy wave"
                     SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
                     SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats youtube music algorithm ytm radio suggestions sponsorblock sponsor skip non-music intro outro"
-                    SettingsSection.LOCK_SCREEN -> "lock screen lockscreen keyguard clock flashlight torch artwork canvas overlay swipe unlock paused awake seekbar progress you wave comet samu wave"
+                    SettingsSection.LOCK_SCREEN -> "lock screen lockscreen keyguard clock flashlight torch artwork canvas overlay swipe unlock paused awake seekbar progress you wave comet samy wave"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
                     SettingsSection.AUDIO -> "audio quality streaming wifi cellular premium opus 256 774 crossfade smart fade automix dolby atmos spatial equalizer usb dac loudness normalization silence smooth pause play resume fade extra low volume quiet 85% hide ai music artificial slop filter"
                     SettingsSection.DOWNLOADS -> "downloads save custom location offline lyrics folder quality wifi"
@@ -1505,7 +1505,7 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             icon = Icons.Rounded.GraphicEq,
             queryTarget = stringResource(R.string.player_wave_style),
             keywords = listOf(
-                "player style", "wave", "scrubber", "you wave", "aurora silk", "ios", "comet", "samu wave",
+                "player style", "wave", "scrubber", "you wave", "aurora silk", "ios", "comet", "samy wave",
                 "progress", "elastic", "physics", "quality pill", "play", "shuffle", "repeat", "lyrics", "queue",
             ),
         ),
