@@ -3,6 +3,7 @@ package com.music.bitchord.ui.lockscreen
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -100,6 +101,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
@@ -132,18 +134,40 @@ import com.music.bitchord.data.model.PLAYER_ART_PX
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.playback.ACTION_TOGGLE_FAVORITE
 import com.music.bitchord.playback.rememberMediaController
 import com.music.bitchord.playback.rememberPlayerState
+import com.music.bitchord.ui.components.CastDialog
+import com.music.bitchord.ui.components.LocalAppBackdrop
+import com.music.bitchord.ui.components.LocalAppHazeState
+import com.music.bitchord.ui.components.LocalPlayerOverlayBackdrop
+import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.bitchord.ui.components.backdrop.drawBackdrop
+import com.music.bitchord.ui.components.backdrop.effects.blur
+import com.music.bitchord.ui.components.backdrop.effects.colorControls
+import com.music.bitchord.ui.components.backdrop.effects.lens
+import com.music.bitchord.ui.components.backdrop.highlight.Highlight
+import com.music.bitchord.ui.components.backdrop.highlight.HighlightStyle
+import com.music.bitchord.ui.components.glass.LocalGlassLight
+import com.music.bitchord.ui.components.glass.rememberGlassLight
+import com.music.bitchord.ui.components.glass.specularRim
+import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import com.music.bitchord.ui.graphics.FADE_CURVE_STOPS
 import com.music.bitchord.ui.graphics.smootherStep
 import com.music.bitchord.ui.player.CanvasArtworkPlayer
 import com.music.bitchord.ui.player.CanvasContentMode
 import com.music.bitchord.ui.player.FullArtworkBlurBackdrop
+import com.music.bitchord.ui.player.LockScreenAudioOutputSheet
+import com.music.bitchord.ui.player.MeshPalette
 import com.music.bitchord.ui.player.PlayerPlatform
+import com.music.bitchord.ui.player.rememberArtworkColors
 import com.music.bitchord.ui.player.rememberLockScreenCanvasArtwork
 import com.music.bitchord.ui.player.rememberFullArtworkBlurImage
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeEffectScope
 import dev.chrisbanes.haze.HazeState
@@ -193,7 +217,8 @@ private val UNLOCK_DISTANCE = 110.dp
 /** A flick upward this fast unlocks however short it was, in dp per second. */
 private const val UNLOCK_FLING_DP_S = 900f
 
-private val CardShape = RoundedCornerShape(30.dp)
+private val CardShape = RoundedCornerShape(32.dp)
+private const val DOCK_GLASS_SCALE = 0.35f
 
 /**
  * The lock screen player: a clock over the full-bleed sleeve, the media card
@@ -235,9 +260,22 @@ internal fun LockScreenPlayer(
     // Kept for the rest of the session, so lyrics opened on one lock are
     // still up on the next.
     var lyricsOpen by remember { mutableStateOf(LockScreenController.lyricsOpen) }
+    var audioOutputOpen by remember { mutableStateOf(false) }
+    var castOpen by remember { mutableStateOf(false) }
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val lockScreenSeekbarStyle by AppSettings.lockScreenSeekbarStyle.collectAsStateWithLifecycle()
+    val playerProgressBarStyle by AppSettings.progressBarStyle.collectAsStateWithLifecycle()
+    val effectiveSeekbarStyle = lockScreenSeekbarStyle ?: playerProgressBarStyle
+    val glassLight = rememberGlassLight(enabled = !reduceDynamicBlur)
     val toggleLyrics = {
         lyricsOpen = !lyricsOpen
         LockScreenController.lyricsOpen = lyricsOpen
+    }
+    LaunchedEffect(song?.videoId) {
+        if (song == null) {
+            audioOutputOpen = false
+            castOpen = false
+        }
     }
 
     // An unlock called off (Cancel on the PIN pad): settle back into place.
@@ -256,7 +294,7 @@ internal fun LockScreenPlayer(
                 // and nothing under it (the scrubber) has taken it first.
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    if (unlocking) return@awaitEachGesture
+                    if (unlocking || audioOutputOpen || castOpen) return@awaitEachGesture
                     val velocity = VelocityTracker()
                     velocity.addPosition(down.uptimeMillis, down.position)
                     var dx = 0f
@@ -323,28 +361,62 @@ internal fun LockScreenPlayer(
                         largeClock = largeClock,
                         lyricsOpen = lyricsOpen,
                         cardTop = cardTop,
-                    ) { haze, spotify ->
-                        LockScreenChrome(
-                            song = song,
-                            controller = controller,
-                            isPlaying = player.isPlaying,
-                            isLoading = player.isLoading,
-                            position = player.position,
-                            durationMs = player.durationMs,
-                            hasNext = player.hasNext,
-                            lyricsOpen = lyricsOpen,
-                            onToggleLyrics = toggleLyrics,
-                            haze = haze,
-                            spotify = spotify,
-                            largeClock = largeClock,
-                            quickActions = quickActions,
-                            torchAvailable = torchAvailable,
-                            torchOn = torchOn,
-                            onToggleTorch = onToggleTorch,
-                            onOpenApp = onOpenApp,
-                            onCardTop = { cardTop = it },
-                            swipe = swipe,
-                        )
+                        reduceDynamicBlur = reduceDynamicBlur,
+                        glassLight = glassLight,
+                    ) { haze, backdrop, spotify, palette ->
+                        CompositionLocalProvider(
+                            LocalAppBackdrop provides backdrop,
+                            LocalPlayerOverlayBackdrop provides backdrop,
+                            LocalAppHazeState provides haze,
+                            LocalGlassLight provides glassLight,
+                        ) {
+                            LockScreenChrome(
+                                song = song,
+                                controller = controller,
+                                isPlaying = player.isPlaying,
+                                isLoading = player.isLoading,
+                                position = player.position,
+                                durationMs = player.durationMs,
+                                hasNext = player.hasNext,
+                                lyricsOpen = lyricsOpen,
+                                onToggleLyrics = toggleLyrics,
+                                onOpenAudioOutput = { audioOutputOpen = true },
+                                haze = haze,
+                                backdrop = backdrop,
+                                palette = palette,
+                                seekbarStyle = effectiveSeekbarStyle,
+                                reduceDynamicBlur = reduceDynamicBlur,
+                                freezeGlassGeometry = { abs(lift.value) > 1f || audioOutputOpen || castOpen },
+                                spotify = spotify,
+                                largeClock = largeClock,
+                                quickActions = quickActions,
+                                torchAvailable = torchAvailable,
+                                torchOn = torchOn,
+                                onToggleTorch = onToggleTorch,
+                                onOpenApp = onOpenApp,
+                                onCardTop = { cardTop = it },
+                                swipe = swipe,
+                            )
+                            if (audioOutputOpen) {
+                                LockScreenAudioOutputSheet(
+                                    hazeState = haze,
+                                    accountName = null,
+                                    accentColor = palette.colors.firstOrNull(),
+                                    onDismiss = { audioOutputOpen = false },
+                                    onOpenCast = {
+                                        audioOutputOpen = false
+                                        castOpen = true
+                                    },
+                                )
+                            }
+                            if (castOpen) {
+                                CastDialog(
+                                    hazeState = haze,
+                                    onDismiss = { castOpen = false },
+                                    accentColor = palette.colors.firstOrNull(),
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -356,7 +428,10 @@ internal fun LockScreenPlayer(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 8.dp)
-                .graphicsLayer { translationY = lift.value * 0.4f },
+                .graphicsLayer {
+                    translationY = lift.value * 0.4f
+                    alpha = if (audioOutputOpen || castOpen) 0f else 1f
+                },
         )
     }
 }
@@ -379,11 +454,14 @@ private fun LockScreenSleeve(
     /** Lyrics are up: the whole sleeve goes behind a blur for them to sit on. */
     lyricsOpen: Boolean,
     cardTop: Dp,
-    chrome: @Composable (haze: HazeState, spotify: Boolean) -> Unit,
+    reduceDynamicBlur: Boolean,
+    glassLight: () -> Float,
+    chrome: @Composable (haze: HazeState, backdrop: Backdrop, spotify: Boolean, palette: MeshPalette) -> Unit,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val haze = remember { HazeState() }
+    val lockBackdrop = rememberLayerBackdrop()
     val remoteArt = PlayerPlatform.host.rememberRemoteArtworkUrl(song)
     val artworkUrl = remoteArt.artworkAt(PLAYER_ART_PX)
     val blur = rememberFullArtworkBlurImage(remoteArt, PLAYER_ART_PX)
@@ -413,12 +491,18 @@ private fun LockScreenSleeve(
     var liveFrame by remember(clip?.url) { mutableStateOf<ImageBitmap?>(null) }
     val followClip = clip != null && !spotify
     val backdropFrame = liveFrame.takeIf { followClip && clipShowing }
+    val palette = rememberArtworkColors(remoteArt, backdropFrame)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // Behind the status bar and the clock, and a little past it.
     val topBlurHeight = statusTop + if (largeClock) 168.dp else 96.dp
 
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().hazeSource(haze)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .hazeSource(haze)
+                .then(if (isGlassSupported() && !reduceDynamicBlur) Modifier.layerBackdrop(lockBackdrop) else Modifier),
+        ) {
             SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
             if (stillAlpha > 0f && artworkUrl != null) {
                 AsyncImage(
@@ -532,7 +616,7 @@ private fun LockScreenSleeve(
             )
         }
 
-        chrome(haze, spotify && clipShowing)
+        chrome(haze, lockBackdrop, spotify && clipShowing, palette)
     }
 }
 
@@ -613,21 +697,107 @@ private val edgeBlurStyle = HazeStyle(
     fallbackTint = HazeTint(Color.Black.copy(alpha = 0.25f)),
 )
 
-private val cardGlassStyle = HazeStyle(
-    backgroundColor = Color.Transparent,
-    tints = listOf(HazeTint(Color.White.copy(alpha = 0.10f))),
-    blurRadius = 30.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color(0xFF3A3A3C).copy(alpha = 0.72f)),
-)
-
-private val buttonGlassStyle = HazeStyle(
-    backgroundColor = Color.Transparent,
-    tints = listOf(HazeTint(Color.Black.copy(alpha = 0.16f))),
-    blurRadius = 24.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.38f)),
-)
+/**
+ * Album-art-matched liquid glass surface for the ColorOS-inspired lock screen dock and quick
+ * action pills. Uses Kyant0/backdrop refraction + chromatic dispersion on API 31+/33+ with
+ * an album-art-tinted translucent wash and lower-edge glow; falls back to Haze + album-art tint
+ * on older Android releases or when Reduce Dynamic Blur is enabled.
+ */
+@Composable
+private fun Modifier.lockScreenArtworkGlass(
+    shape: androidx.compose.foundation.shape.CornerBasedShape,
+    palette: MeshPalette,
+    haze: HazeState,
+    backdrop: Backdrop,
+    reduceDynamicBlur: Boolean,
+    freezeGeometry: () -> Boolean = { false },
+    blurRadiusDp: Float = 16f,
+    isQuickAction: Boolean = false,
+): Modifier {
+    val rawPrimary = palette.colors.getOrElse(0) { Color(0xFF5D4632) }
+    val rawSecondary = palette.colors.getOrElse(1) { rawPrimary }
+    val dominant by animateColorAsState(rawPrimary, tween(650), label = "lockDockPrimary")
+    val secondary by animateColorAsState(rawSecondary, tween(650), label = "lockDockSecondary")
+    val darkCore = remember(dominant, secondary) {
+        lerpColor(Color(0xFF101014), lerpColor(dominant, secondary, 0.35f), 0.36f)
+    }
+    val edgeGlow = remember(dominant, secondary) {
+        lerpColor(lerpColor(dominant, secondary, 0.5f), Color.White, 0.22f)
+    }
+    val washBrush = remember(darkCore, dominant, edgeGlow, isQuickAction) {
+        if (isQuickAction) {
+            Brush.verticalGradient(
+                0.00f to Color.White.copy(alpha = 0.14f),
+                0.48f to darkCore.copy(alpha = 0.30f),
+                1.00f to edgeGlow.copy(alpha = 0.22f),
+            )
+        } else {
+            Brush.verticalGradient(
+                0.00f to Color.White.copy(alpha = 0.12f),
+                0.24f to darkCore.copy(alpha = 0.30f),
+                0.72f to darkCore.copy(alpha = 0.44f),
+                1.00f to edgeGlow.copy(alpha = 0.26f),
+            )
+        }
+    }
+    val rimBrush = remember(edgeGlow, isQuickAction) {
+        Brush.verticalGradient(
+            0.00f to Color.White.copy(alpha = if (isQuickAction) 0.38f else 0.44f),
+            0.42f to Color.White.copy(alpha = 0.12f),
+            0.80f to edgeGlow.copy(alpha = 0.18f),
+            1.00f to edgeGlow.copy(alpha = if (isQuickAction) 0.32f else 0.40f),
+        )
+    }
+    val density = LocalDensity.current
+    val glassLight = LocalGlassLight.current
+    val glassBase = if (isGlassSupported() && !reduceDynamicBlur) {
+        val blurPx = with(density) { blurRadiusDp.dp.toPx() } * DOCK_GLASS_SCALE
+        val lensHeightPx = with(density) { (if (isQuickAction) 10f else 18f).dp.toPx() } * DOCK_GLASS_SCALE
+        val lensAmountPx = with(density) { (if (isQuickAction) 16f else 28f).dp.toPx() } * DOCK_GLASS_SCALE
+        this
+            .clip(shape)
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = {
+                    colorControls(saturation = 1.48f)
+                    blur(blurPx)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        lens(
+                            refractionHeight = lensHeightPx,
+                            refractionAmount = lensAmountPx,
+                            depthEffect = true,
+                            chromaticAberration = true,
+                            chromaticAberrationAmount = if (isQuickAction) 0.9f else 1.25f,
+                        )
+                    }
+                },
+                highlight = { Highlight(style = HighlightStyle.Default(angle = glassLight())) },
+                onDrawSurface = {
+                    drawRect(brush = washBrush, size = size)
+                },
+                backdropScale = DOCK_GLASS_SCALE,
+                freezeGeometry = freezeGeometry,
+            )
+    } else {
+        val fallbackStyle = remember(darkCore, isQuickAction) {
+            HazeStyle(
+                backgroundColor = Color.Transparent,
+                tints = listOf(HazeTint(darkCore.copy(alpha = if (isQuickAction) 0.42f else 0.46f))),
+                blurRadius = if (isQuickAction) 22.dp else 28.dp,
+                noiseFactor = 0f,
+                fallbackTint = HazeTint(darkCore.copy(alpha = if (isQuickAction) 0.68f else 0.72f)),
+            )
+        }
+        this
+            .clip(shape)
+            .lockGlass(haze, fallbackStyle)
+            .background(washBrush, shape)
+    }
+    return glassBase
+        .specularRim(shape = shape, strength = if (isQuickAction) 0.36f else 0.48f, width = 0.85.dp)
+        .border(0.85.dp, rimBrush, shape)
+}
 
 /**
  * The content's [top] and [bottom] shares dissolve on a smootherstep, into
@@ -661,7 +831,13 @@ private fun LockScreenChrome(
     hasNext: Boolean,
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
     haze: HazeState,
+    backdrop: Backdrop,
+    palette: MeshPalette,
+    seekbarStyle: ProgressBarStyle,
+    reduceDynamicBlur: Boolean,
+    freezeGlassGeometry: () -> Boolean,
     spotify: Boolean,
     largeClock: Boolean,
     quickActions: Boolean,
@@ -750,8 +926,14 @@ private fun LockScreenChrome(
                 hasNext = hasNext,
                 lyricsOpen = lyricsOpen,
                 onToggleLyrics = onToggleLyrics,
+                onOpenAudioOutput = onOpenAudioOutput,
+                palette = palette,
+                seekbarStyle = seekbarStyle,
                 swipe = swipe,
                 haze = haze,
+                backdrop = backdrop,
+                reduceDynamicBlur = reduceDynamicBlur,
+                freezeGlassGeometry = freezeGlassGeometry,
                 modifier = Modifier
                     .padding(horizontal = 13.dp)
                     .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
@@ -770,6 +952,10 @@ private fun LockScreenChrome(
                         contentDescription = stringResource(R.string.lock_screen_flashlight),
                         active = torchOn,
                         haze = haze,
+                        backdrop = backdrop,
+                        palette = palette,
+                        reduceDynamicBlur = reduceDynamicBlur,
+                        freezeGlassGeometry = freezeGlassGeometry,
                         onClick = onToggleTorch,
                     )
                 } else {
@@ -781,6 +967,10 @@ private fun LockScreenChrome(
                     contentDescription = stringResource(R.string.lock_screen_open_app),
                     active = false,
                     haze = haze,
+                    backdrop = backdrop,
+                    palette = palette,
+                    reduceDynamicBlur = reduceDynamicBlur,
+                    freezeGlassGeometry = freezeGlassGeometry,
                     onClick = onOpenApp,
                 )
             }
@@ -987,8 +1177,14 @@ private fun MediaCard(
     hasNext: Boolean,
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
+    palette: MeshPalette,
+    seekbarStyle: ProgressBarStyle,
     swipe: LockScreenTrackSwipe,
     haze: HazeState,
+    backdrop: Backdrop,
+    reduceDynamicBlur: Boolean,
+    freezeGlassGeometry: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val signedIn = BitChordApplication.authStore.isSignedIn
@@ -1024,18 +1220,28 @@ private fun MediaCard(
         onSeek = { controller?.seekTo(it) },
         lyricsOpen = lyricsOpen,
         onToggleLyrics = onToggleLyrics,
+        onOpenAudioOutput = onOpenAudioOutput,
+        palette = palette,
+        seekbarStyle = seekbarStyle,
         swipe = swipe,
         modifier = modifier
-            .clip(CardShape)
-            .lockGlass(haze, cardGlassStyle)
-            .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.12f))), CardShape)
-            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
+            .lockScreenArtworkGlass(
+                shape = CardShape,
+                palette = palette,
+                haze = haze,
+                backdrop = backdrop,
+                reduceDynamicBlur = reduceDynamicBlur,
+                freezeGeometry = freezeGlassGeometry,
+                blurRadiusDp = 16f,
+                isQuickAction = false,
+            )
+            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp),
     )
 }
 
 private val QUICK_ACTION_SIZE = 52.dp
 
-/** A round glass button in the bottom corners — the flashlight and the camera. */
+/** A round glass button in the bottom corners — the flashlight and the app shortcut. */
 @Composable
 private fun QuickAction(
     icon: Painter,
@@ -1043,17 +1249,31 @@ private fun QuickAction(
     contentDescription: String,
     active: Boolean,
     haze: HazeState,
+    backdrop: Backdrop,
+    palette: MeshPalette,
+    reduceDynamicBlur: Boolean,
+    freezeGlassGeometry: () -> Boolean,
     onClick: () -> Unit,
 ) {
     Box(
         Modifier
             .size(QUICK_ACTION_SIZE)
-            .clip(CircleShape)
             .then(
-                if (active) Modifier.background(Color.White)
-                else Modifier.lockGlass(haze, buttonGlassStyle),
+                if (active) {
+                    Modifier.clip(CircleShape).background(Color.White)
+                } else {
+                    Modifier.lockScreenArtworkGlass(
+                        shape = CircleShape,
+                        palette = palette,
+                        haze = haze,
+                        backdrop = backdrop,
+                        reduceDynamicBlur = reduceDynamicBlur,
+                        freezeGeometry = freezeGlassGeometry,
+                        blurRadiusDp = 14f,
+                        isQuickAction = true,
+                    )
+                },
             )
-            .border(0.8.dp, Color.White.copy(alpha = if (active) 0f else 0.18f), CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = if (active) Color.Black else Color.White),
@@ -1061,13 +1281,11 @@ private fun QuickAction(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // Dodged into the glass as the card's glyphs are, so the cover's
-        // colour comes through. Lit, the torch is solid black on white.
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            tint = if (active) Color.Black else LockScreenVibrantChromeInk,
-            modifier = Modifier.size(iconSize).lockScreenVibrantChrome(!active),
+            tint = if (active) Color.Black else Color.White.copy(alpha = 0.90f),
+            modifier = Modifier.size(iconSize),
         )
     }
 }

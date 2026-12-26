@@ -127,6 +127,8 @@ fun PlayerLivePreview(
             PlayerWaveStyle.SAMY_WAVE -> R.string.player_wave_samy
             PlayerWaveStyle.AURORA_SILK -> R.string.player_wave_aurora_silk
             PlayerWaveStyle.IOS -> R.string.player_wave_ios
+            PlayerWaveStyle.COLOR_OS -> R.string.player_wave_color_os
+            PlayerWaveStyle.ONE_UI -> R.string.player_wave_one_ui
         },
     )
 
@@ -482,6 +484,46 @@ fun PlayerLivePreview(
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(Color.White.copy(alpha = 0.94f)),
+                            )
+                        }
+                    }
+                    PlayerWaveStyle.COLOR_OS -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(2.5.dp))
+                                .background(Color.White.copy(alpha = 0.22f)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.48f)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(2.5.dp))
+                                    .background(Brush.horizontalGradient(listOf(activeSecondary.copy(alpha = 0.65f), animatedPrimary, Color.White))),
+                            )
+                        }
+                    }
+                    PlayerWaveStyle.ONE_UI -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp)
+                                    .clip(RoundedCornerShape(1.5.dp))
+                                    .background(Color.White.copy(alpha = 0.26f)),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.46f)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(2.5.dp))
+                                    .background(Brush.horizontalGradient(listOf(activeSecondary, animatedPrimary, Color.White))),
                             )
                         }
                     }

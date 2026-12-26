@@ -1794,8 +1794,10 @@
     <string name="player_wave_og">OG Wave</string>
     <string name="player_wave_aurora_silk">Aurora Silk</string>
     <string name="player_wave_ios" translatable="false">iOS</string>
+    <string name="player_wave_color_os" translatable="false">ColorOS</string>
+    <string name="player_wave_one_ui" translatable="false">OneUI</string>
     <string name="player_wave_audio_graph">Audio Graph</string>
-    <string name="player_wave_subtitle">Samy Wave weaves two theme-colored sine ribbons around the playhead orb; Aurora Silk blends multi-layered silk ribbons; iOS uses a clean minimal capsule bar.</string>
+    <string name="player_wave_subtitle">Samy Wave weaves two theme-colored sine ribbons around the playhead orb; Aurora Silk blends multi-layered silk ribbons; iOS uses a clean minimal capsule bar; ColorOS glows with a sleek comet beam; OneUI rises with multi-color aurora waves and a glowing ring thumb.</string>
     <string name="player_elastic_physics">Elastic button physics</string>
     <string name="player_elastic_master_title">Elastic neighbor animations</string>
     <string name="player_elastic_master_subtitle">Buttons push, pull, and ripple organically across surrounding controls.</string>
@@ -2004,4 +2006,7 @@
     <string name="lock_screen_quick_actions_subtitle">The two round buttons under the player: the flashlight, and one that unlocks into the app</string>
     <string name="lock_screen_keep_awake">Keep screen awake</string>
     <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
+    <string name="lock_screen_seekbar">Seekbar style</string>
+    <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
+    <string name="lock_screen_seekbar_follow_player">Same as player</string>
 </resources>

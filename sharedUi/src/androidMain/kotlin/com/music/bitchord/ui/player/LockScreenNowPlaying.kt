@@ -12,12 +12,14 @@ package com.music.bitchord.ui.player
 
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,9 +52,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -68,8 +76,10 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.PLAYER_ART_PX
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.sharedui.resources.Res
+import com.music.bitchord.sharedui.resources.audio_output
 import com.music.bitchord.sharedui.resources.close_lyrics
 import com.music.bitchord.sharedui.resources.ic_player_next
 import com.music.bitchord.sharedui.resources.ic_player_pause
@@ -85,6 +95,7 @@ import com.music.bitchord.sharedui.resources.widget_previous
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
+import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -101,10 +112,33 @@ fun Modifier.lockScreenVibrantChrome(enabled: Boolean): Modifier = vibrantChrome
 fun rememberLockScreenCanvasArtwork(song: Song, enabled: Boolean = true): CanvasArtwork? =
     rememberCanvasArtwork(song, enabled)
 
+/** Public wrapper around [AudioOutputSheet] so the lock screen player can switch outputs in-place. */
+@Composable
+fun LockScreenAudioOutputSheet(
+    hazeState: HazeState,
+    accountName: String?,
+    accentColor: Color?,
+    onDismiss: () -> Unit,
+    onOpenCast: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AudioOutputSheet(
+        hazeState = hazeState,
+        accountName = accountName,
+        onDismiss = onDismiss,
+        onOpenCast = onOpenCast,
+        accentColor = accentColor,
+        modifier = modifier,
+    )
+}
+
 /**
- * The lock screen card's contents, using YouPlay's own credits marquee, thin
- * scrubber, transport glyphs, heart toggle, lyrics toggle, and additive/dodge
- * chrome blending.
+ * The lock screen dock card's contents, styled to match the ColorOS floating liquid glass dock:
+ * - Centered song title & artist with a top-right lyrics page-note toggle.
+ * - Inline `elapsed  [seekbar]  duration` row using the user's chosen seekbar style (falling back
+ *   to the main player's seekbar style) tinted dynamically by [palette].
+ * - 5 evenly spaced transport controls: Heart, Previous, circular frosted Play/Pause button, Next,
+ *   and Audio Output / Broadcast switcher.
  */
 @Composable
 fun LockScreenNowPlaying(
@@ -123,42 +157,68 @@ fun LockScreenNowPlaying(
     onSeek: (Long) -> Unit,
     lyricsOpen: Boolean,
     onToggleLyrics: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
+    palette: MeshPalette,
+    seekbarStyle: ProgressBarStyle,
     swipe: LockScreenTrackSwipe,
     modifier: Modifier = Modifier,
 ) {
+    val accents = rememberLiftedArtworkAccents(palette)
     CompositionLocalProvider(LocalPlayerChrome provides true) {
         Column(modifier.fillMaxWidth()) {
-            AnimatedContent(
-                targetState = song,
-                contentKey = { it.videoId },
-                transitionSpec = {
-                    val dir = if (swipe.lastDirection >= 0) 1 else -1
-                    (slideInHorizontally(tween(240)) { it * dir / 3 } + fadeIn(tween(200)))
-                        .togetherWith(slideOutHorizontally(tween(200)) { -it * dir / 3 } + fadeOut(tween(150)))
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer { translationX = swipe.dragOffset }
-                    .additiveChrome(true),
-                label = "lockCredits",
-            ) { infoSong ->
-                LockCredits(infoSong)
+            // Row 1: centered title + artist with symmetric spacer and top-right lyrics page icon.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(Modifier.size(LOCK_HEADER_ACTION_SIZE))
+                AnimatedContent(
+                    targetState = song,
+                    contentKey = { it.videoId },
+                    transitionSpec = {
+                        val dir = if (swipe.lastDirection >= 0) 1 else -1
+                        (slideInHorizontally(tween(240)) { it * dir / 3 } + fadeIn(tween(200)))
+                            .togetherWith(slideOutHorizontally(tween(200)) { -it * dir / 3 } + fadeOut(tween(150)))
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
+                        .graphicsLayer { translationX = swipe.dragOffset },
+                    label = "lockCredits",
+                ) { infoSong ->
+                    LockCredits(infoSong)
+                }
+                LockLyricsButton(
+                    lyricsOpen = lyricsOpen,
+                    accent = accents.primary,
+                    onClick = onToggleLyrics,
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            LockScrubber(positionMs = positionMs, durationMs = durationMs, onSeek = onSeek)
+            Spacer(Modifier.height(6.dp))
+            // Row 2: elapsed timestamp + artwork-tinted seekbar + total duration.
+            LockScrubber(
+                trackKey = song.videoId,
+                isPlaying = isPlaying,
+                positionMs = positionMs,
+                durationMs = durationMs,
+                onSeek = onSeek,
+                palette = palette,
+                seekbarStyle = seekbarStyle,
+            )
             Spacer(Modifier.height(4.dp))
+            // Row 3: Heart, Previous, circular glass Play/Pause, Next, Audio Output.
             LockTransport(
                 isPlaying = isPlaying,
                 isLoading = isLoading,
                 liked = liked,
                 canLike = canLike,
                 hasNext = hasNext,
+                accentColor = accents.primary,
                 onToggleLike = onToggleLike,
                 onPrevious = onPrevious,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
-                lyricsOpen = lyricsOpen,
-                onToggleLyrics = onToggleLyrics,
+                onOpenAudioOutput = onOpenAudioOutput,
             )
         }
     }
@@ -167,15 +227,19 @@ fun LockScreenNowPlaying(
 @Composable
 private fun LockCredits(song: Song) {
     var titleOverflowing by remember(song.videoId) { mutableStateOf(false) }
-    val artistColor = chromeWhite(0.55f)
+    val artistColor = Color.White.copy(alpha = 0.68f)
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MarqueeText(
             text = song.title,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = LOCK_CREDIT_SIZE),
-            color = Color.White,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = LOCK_TITLE_SIZE,
+                fontWeight = FontWeight.W700,
+                letterSpacing = (-0.2).sp,
+            ),
+            color = Color.White.copy(alpha = 0.96f),
             leading = if (song.isExplicit == true) {
                 { ExplicitBadge(color = artistColor) }
             } else {
@@ -183,51 +247,112 @@ private fun LockCredits(song: Song) {
             },
             onOverflowChange = { titleOverflowing = it },
         )
+        Spacer(Modifier.height(1.dp))
         MarqueeText(
             text = song.artist,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W500, fontSize = LOCK_CREDIT_SIZE),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = LOCK_ARTIST_SIZE,
+                fontWeight = FontWeight.W500,
+            ),
             color = artistColor,
             startDelayMillis = if (titleOverflowing) 1200L else 0L,
         )
     }
 }
 
-private val LOCK_CREDIT_SIZE = 18.sp
+@Composable
+private fun LockLyricsButton(
+    lyricsOpen: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val pillBg = if (lyricsOpen) accent.copy(alpha = 0.28f) else Color.Transparent
+    val pillBorder = if (lyricsOpen) Color.White.copy(alpha = 0.36f) else Color.Transparent
+    Box(
+        modifier = Modifier
+            .size(LOCK_HEADER_ACTION_SIZE)
+            .clip(CircleShape)
+            .background(pillBg, CircleShape)
+            .border(0.75.dp, pillBorder, CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = Color.White),
+                onClick = {
+                    haptics.play(Haptic.Tap)
+                    onClick()
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = LyricsPageNoteIcon,
+            contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
+            tint = Color.White.copy(alpha = if (lyricsOpen) 1f else 0.88f),
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
 
 @Composable
-private fun LockScrubber(positionMs: () -> Long, durationMs: Long, onSeek: (Long) -> Unit) {
+private fun LockScrubber(
+    trackKey: String,
+    isPlaying: Boolean,
+    positionMs: () -> Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    palette: MeshPalette,
+    seekbarStyle: ProgressBarStyle,
+) {
     var scrub by remember { mutableStateOf<Float?>(null) }
     val duration = durationMs.coerceAtLeast(0L)
     val played = scrub?.let { (it * duration).toLong() } ?: positionMs().coerceIn(0L, duration)
     val fraction = scrub ?: if (duration > 0) played.toFloat() / duration else 0f
-    val timeStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp)
-    val timeColor = Color.White.copy(alpha = 0.72f)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val timeStyle = MaterialTheme.typography.labelMedium.copy(
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.W500,
+        fontFeatureSettings = "tnum",
+    )
+    val timeColor = Color.White.copy(alpha = 0.68f)
+    val waveStyle = seekbarStyle.toPlayerWaveStyle()
+    val scrubberHeight = when (seekbarStyle) {
+        ProgressBarStyle.ONE_UI, ProgressBarStyle.SAMY_WAVE, ProgressBarStyle.AURORA_SILK -> 34.dp
+        ProgressBarStyle.COLOR_OS -> 28.dp
+        ProgressBarStyle.IOS -> 28.dp
+    }
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = lockTime(played),
             style = timeStyle,
             color = timeColor,
-            modifier = Modifier.widthIn(min = 36.dp).additiveChrome(true),
+            modifier = Modifier.widthIn(min = 38.dp),
         )
-        ThinSlider(
-            value = fraction.coerceIn(0f, 1f),
-            onValueChange = { scrub = it },
-            onValueChangeFinished = {
+        SynesthesiaWaveformScrubber(
+            shown = { fraction.coerceIn(0f, 1f) },
+            durationMs = duration,
+            isPlaying = isPlaying && scrub == null,
+            onScrub = { scrub = it },
+            onScrubFinished = {
                 scrub?.takeIf { duration > 0 }?.let { onSeek((it * duration).toLong()) }
                 scrub = null
             },
-            idleHeight = 6.dp,
-            activeHeight = 11.dp,
-            activeColor = Color.White.copy(alpha = 0.92f),
-            inactiveColor = Color.White.copy(alpha = 0.26f),
-            markerColor = Color.White.copy(alpha = 0.5f),
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            trackKey = trackKey,
+            palette = palette,
+            showTimestamps = false,
+            styleOverride = waveStyle,
+            trackHeight = scrubberHeight,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp),
         )
         Text(
-            text = "-" + lockTime((duration - played).coerceAtLeast(0L)),
+            text = lockTime(duration),
             style = timeStyle.copy(textAlign = TextAlign.End),
             color = timeColor,
-            modifier = Modifier.widthIn(min = 40.dp).additiveChrome(true),
+            modifier = Modifier.widthIn(min = 38.dp),
         )
     }
 }
@@ -244,67 +369,109 @@ private fun LockTransport(
     liked: Boolean,
     canLike: Boolean,
     hasNext: Boolean,
+    accentColor: Color,
     onToggleLike: () -> Unit,
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
-    lyricsOpen: Boolean,
-    onToggleLyrics: () -> Unit,
+    onOpenAudioOutput: () -> Unit,
 ) {
+    val haptics = rememberHaptics()
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 1. Heart / Like
         if (canLike) {
             LockIconGlyph(
                 icon = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
                 contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
                 onClick = onToggleLike,
                 haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
-                iconSize = 24.dp,
-                highlighted = liked,
+                iconSize = 23.dp,
+                tint = if (liked) accentColor else Color.White.copy(alpha = 0.88f),
             )
         } else {
-            Spacer(Modifier.size(34.dp))
+            Spacer(Modifier.size(LOCK_SIDE_TOUCH_SIZE))
         }
+
+        // 2. Previous
         LockDrawableGlyph(
             icon = Res.drawable.ic_player_previous,
             contentDescription = stringResource(Res.string.widget_previous),
             size = LOCK_SKIP_SIZE,
-            touchSize = LOCK_TOUCH_SIZE,
+            touchSize = LOCK_SIDE_TOUCH_SIZE,
             onClick = onPrevious,
             haptic = Haptic.SkipPrevious,
         )
-        if (isLoading && !isPlaying) {
-            Box(Modifier.size(LOCK_TOUCH_SIZE), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(26.dp))
+
+        // 3. Center circular glass Play/Pause button matching ColorOS dock
+        val playFill = Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.16f),
+                lerp(Color.White, accentColor, 0.25f).copy(alpha = 0.08f),
+                Color.Black.copy(alpha = 0.14f),
+            ),
+        )
+        val playRim = Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.42f),
+                Color.White.copy(alpha = 0.14f),
+                lerp(Color.White, accentColor, 0.30f).copy(alpha = 0.24f),
+            ),
+        )
+        Box(
+            modifier = Modifier
+                .size(LOCK_PLAY_CIRCLE_SIZE)
+                .clip(CircleShape)
+                .background(playFill, CircleShape)
+                .border(0.9.dp, playRim, CircleShape)
+                .clickable(
+                    enabled = !isLoading || isPlaying,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(bounded = true, color = Color.White),
+                    onClick = {
+                        haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                        onPlayPause()
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isLoading && !isPlaying) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 2.2.dp,
+                    modifier = Modifier.size(22.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = vectorResource(if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play),
+                    contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                    tint = Color.White.copy(alpha = 0.96f),
+                    modifier = Modifier.size(LOCK_PLAY_GLYPH_SIZE),
+                )
             }
-        } else {
-            LockDrawableGlyph(
-                icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
-                contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                size = LOCK_PLAY_SIZE,
-                touchSize = LOCK_TOUCH_SIZE,
-                onClick = onPlayPause,
-                haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-            )
         }
+
+        // 4. Next
         LockDrawableGlyph(
             icon = Res.drawable.ic_player_next,
             contentDescription = stringResource(Res.string.widget_next),
             size = LOCK_SKIP_SIZE,
-            touchSize = LOCK_TOUCH_SIZE,
+            touchSize = LOCK_SIDE_TOUCH_SIZE,
             onClick = onNext,
             enabled = hasNext,
             haptic = Haptic.SkipNext,
         )
+
+        // 5. Audio Output / Broadcast switcher
         LockIconGlyph(
-            icon = BitChordIcons.LyricsQuote,
-            contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
-            onClick = onToggleLyrics,
-            highlighted = lyricsOpen,
-            iconSize = 22.dp,
+            icon = AudioBroadcastIcon,
+            contentDescription = stringResource(Res.string.audio_output),
+            onClick = onOpenAudioOutput,
+            iconSize = 23.dp,
+            tint = Color.White.copy(alpha = 0.88f),
         )
     }
 }
@@ -350,13 +517,13 @@ private fun LockIconGlyph(
     contentDescription: String,
     onClick: () -> Unit,
     haptic: Haptic = Haptic.Tap,
-    iconSize: Dp = 22.dp,
-    highlighted: Boolean = false,
+    iconSize: Dp = 23.dp,
+    tint: Color = Color.White.copy(alpha = 0.88f),
 ) {
     val haptics = rememberHaptics()
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(LOCK_SIDE_TOUCH_SIZE)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -371,12 +538,115 @@ private fun LockIconGlyph(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (highlighted) Color.White else VibrantChromeInk,
-            modifier = Modifier
-                .size(iconSize)
-                .vibrantChrome(!highlighted),
+            tint = tint,
+            modifier = Modifier.size(iconSize),
         )
     }
+}
+
+/**
+ * Page with lyric lines and a corner eighth-note matching the ColorOS lock screen dock glyph.
+ */
+private val LyricsPageNoteIcon: ImageVector by lazy {
+    val stroke = SolidColor(Color.White)
+    ImageVector.Builder(
+        name = "lock_lyrics_page_note",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        // Rounded document outline with open bottom-right corner for the music note
+        path(
+            stroke = stroke,
+            strokeLineWidth = 1.85f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(12.2f, 20f)
+            lineTo(6.6f, 20f)
+            arcToRelative(2.6f, 2.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.6f, -2.6f)
+            lineTo(4f, 6.6f)
+            arcToRelative(2.6f, 2.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.6f, -2.6f)
+            lineTo(15.4f, 4f)
+            arcToRelative(2.6f, 2.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.6f, 2.6f)
+            lineTo(18f, 9.6f)
+            // Lyric lines
+            moveTo(8f, 8.6f); lineTo(14f, 8.6f)
+            moveTo(8f, 12.2f); lineTo(13.2f, 12.2f)
+            moveTo(8f, 15.8f); lineTo(11f, 15.8f)
+        }
+        // Corner note stem + flag
+        path(
+            stroke = stroke,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(17.9f, 18.2f)
+            lineTo(17.9f, 11.8f)
+            lineTo(20.8f, 13.0f)
+        }
+        // Filled note head (two clean half-arcs)
+        path(fill = stroke) {
+            moveTo(14.2f, 18.2f)
+            arcToRelative(1.9f, 1.55f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.8f, 0f)
+            arcToRelative(1.9f, 1.55f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.8f, 0f)
+            close()
+        }
+    }.build()
+}
+
+/**
+ * Concentric broadcast waves + center dot + bottom wedge matching the ColorOS audio output glyph.
+ */
+private val AudioBroadcastIcon: ImageVector by lazy {
+    val stroke = SolidColor(Color.White)
+    ImageVector.Builder(
+        name = "lock_audio_broadcast",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        // Outer arc
+        path(
+            stroke = stroke,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+        ) {
+            moveTo(6.2f, 17.8f)
+            arcToRelative(8.2f, 8.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 11.6f, 0f)
+        }
+        // Inner arc
+        path(
+            stroke = stroke,
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round,
+        ) {
+            moveTo(8.75f, 15.25f)
+            arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = true, isPositiveArc = true, 6.5f, 0f)
+        }
+        // Center dot (two clean half-arcs)
+        path(fill = stroke) {
+            moveTo(10.55f, 12f)
+            arcToRelative(1.45f, 1.45f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.9f, 0f)
+            arcToRelative(1.45f, 1.45f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.9f, 0f)
+            close()
+        }
+        // Bottom audio wedge triangle
+        path(
+            stroke = stroke,
+            strokeLineWidth = 1.5f,
+            strokeLineJoin = StrokeJoin.Round,
+            fill = stroke,
+        ) {
+            moveTo(12f, 14.8f)
+            lineTo(15.0f, 19.8f)
+            lineTo(9.0f, 19.8f)
+            close()
+        }
+    }.build()
 }
 
 /** Sideways swipe state for skipping tracks directly from the lock screen player. */
@@ -473,6 +743,10 @@ fun LockScreenLyrics(
     )
 }
 
-private val LOCK_SKIP_SIZE = 37.dp
-private val LOCK_PLAY_SIZE = 52.dp
-private val LOCK_TOUCH_SIZE = 56.dp
+private val LOCK_TITLE_SIZE = 18.5.sp
+private val LOCK_ARTIST_SIZE = 13.5.sp
+private val LOCK_HEADER_ACTION_SIZE = 38.dp
+private val LOCK_SKIP_SIZE = 27.dp
+private val LOCK_PLAY_CIRCLE_SIZE = 54.dp
+private val LOCK_PLAY_GLYPH_SIZE = 26.dp
+private val LOCK_SIDE_TOUCH_SIZE = 44.dp

@@ -335,18 +335,24 @@ fun PlayerCustomizeSheet(
 }
 
 @Composable
-private fun ProgressBarStyleGrid(
+internal fun ProgressBarStyleGrid(
     selectedStyle: ProgressBarStyle,
     isDark: Boolean,
     reduceAnimation: Boolean,
     onSelect: (ProgressBarStyle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val styles = remember {
+    val firstRow = remember {
         listOf(
             ProgressBarStyle.SAMY_WAVE,
             ProgressBarStyle.AURORA_SILK,
             ProgressBarStyle.IOS,
+        )
+    }
+    val secondRow = remember {
+        listOf(
+            ProgressBarStyle.COLOR_OS,
+            ProgressBarStyle.ONE_UI,
         )
     }
     val phase = if (!reduceAnimation) {
@@ -364,19 +370,39 @@ private fun ProgressBarStyleGrid(
     } else {
         0f
     }
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        styles.forEach { style ->
-            ProgressBarStyleCard(
-                style = style,
-                selected = selectedStyle == style,
-                isDark = isDark,
-                phase = phase,
-                onClick = { onSelect(style) },
-                modifier = Modifier.weight(1f),
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            firstRow.forEach { style ->
+                ProgressBarStyleCard(
+                    style = style,
+                    selected = selectedStyle == style,
+                    isDark = isDark,
+                    phase = phase,
+                    onClick = { onSelect(style) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            secondRow.forEach { style ->
+                ProgressBarStyleCard(
+                    style = style,
+                    selected = selectedStyle == style,
+                    isDark = isDark,
+                    phase = phase,
+                    onClick = { onSelect(style) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -609,6 +635,106 @@ private fun DrawScope.drawProgressStylePreview(
                 color = Color.White,
                 radius = 4.2.dp.toPx(),
                 center = Offset(split, midY),
+            )
+        }
+
+        ProgressBarStyle.COLOR_OS -> {
+            val barH = 3.2.dp.toPx()
+            val warmGold = Color(0xFFFFC15E)
+            val travel = ((sin(phase) + 1f) * 0.5f) * (w * 0.08f)
+            val split = (w * 0.54f + travel).coerceIn(barH, w - barH)
+            drawRoundRect(
+                color = track,
+                topLeft = Offset(0f, midY - barH / 2f),
+                size = Size(w, barH),
+                cornerRadius = CornerRadius(barH / 2f),
+            )
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    0f to warmGold.copy(alpha = 0.55f),
+                    0.7f to warmGold,
+                    1f to Color.White,
+                    startX = 0f,
+                    endX = split.coerceAtLeast(1f),
+                ),
+                topLeft = Offset(0f, midY - barH / 2f),
+                size = Size(split, barH),
+                cornerRadius = CornerRadius(barH / 2f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.72f), warmGold.copy(alpha = 0.35f), Color.Transparent),
+                    center = Offset(split - 2.dp.toPx(), midY),
+                    radius = 9.dp.toPx(),
+                ),
+                radius = 9.dp.toPx(),
+                center = Offset(split - 2.dp.toPx(), midY),
+            )
+            drawCircle(
+                color = Color.White,
+                radius = 2.1.dp.toPx(),
+                center = Offset(split, midY),
+            )
+        }
+
+        ProgressBarStyle.ONE_UI -> {
+            val barH = 3.0.dp.toPx()
+            val baseY = midY + 4.dp.toPx()
+            val split = w * 0.58f
+            val tail = (split - w * 0.44f).coerceAtLeast(0f)
+            val drift = sin(phase) * 0.08f
+            drawRoundRect(
+                color = track,
+                topLeft = Offset(0f, baseY - barH / 2f),
+                size = Size(w, barH),
+                cornerRadius = CornerRadius(barH / 2f),
+            )
+            val steps = 28
+            fun miniWave(center: Float, sigma: Float, ampDp: Float, color: Color) {
+                val p = Path()
+                p.moveTo(tail, baseY)
+                for (i in 0..steps) {
+                    val u = i.toFloat() / steps
+                    val x = tail + u * (split - tail)
+                    val env = sin(u * Math.PI.toFloat()).coerceAtLeast(0f)
+                    val d = (u - center) / sigma
+                    val y = baseY - (ampDp.dp.toPx() * kotlin.math.exp(-d * d) * env)
+                    p.lineTo(x, y)
+                }
+                p.lineTo(split, baseY)
+                p.close()
+                drawPath(
+                    path = p,
+                    brush = Brush.verticalGradient(
+                        listOf(color, Color.White.copy(alpha = 0.35f), Color.Transparent),
+                        startY = baseY - ampDp.dp.toPx(),
+                        endY = baseY,
+                    ),
+                )
+            }
+            miniWave(0.42f - drift, 0.22f, 9f, Color(0xFFFFD54F))
+            miniWave(0.64f + drift, 0.22f, 11.5f, glowAccent)
+            drawRoundRect(
+                color = active,
+                topLeft = Offset(0f, baseY - barH / 2f),
+                size = Size(split, barH),
+                cornerRadius = CornerRadius(barH / 2f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowAccent.copy(alpha = 0.65f), Color.Transparent),
+                    center = Offset(split, baseY),
+                    radius = 9.dp.toPx(),
+                ),
+                radius = 9.dp.toPx(),
+                center = Offset(split, baseY),
+            )
+            drawCircle(color = glowAccent, radius = 4.2.dp.toPx(), center = Offset(split, baseY))
+            drawCircle(
+                color = Color.White,
+                radius = 4.2.dp.toPx(),
+                center = Offset(split, baseY),
+                style = Stroke(width = 1.6.dp.toPx()),
             )
         }
     }

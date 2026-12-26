@@ -266,6 +266,7 @@ internal fun LandscapeAndVideoNowPlaying(
                                 transitionWindow = null,
                                 onScrub = onScrub,
                                 onScrubFinished = onScrubFinished,
+                                palette = synesthesiaPalette,
                             )
                         }
                     },
@@ -628,6 +629,7 @@ internal fun LandscapeAndVideoNowPlaying(
                                         ?.let { it.start..it.end },
                                     onScrub = onScrub,
                                     onScrubFinished = onScrubFinished,
+                                    palette = synesthesiaPalette,
                                 ) {
                                     PlaybackQualityLabel(
                                         song = song,

@@ -620,6 +620,9 @@ object AppSettings {
     /** Keep the screen awake for as long as the lock screen player is showing. */
     val lockScreenKeepAwake = MutableStateFlow(false)
 
+    /** Lock screen seekbar style override; `null` follows the active inside-player seekbar style. */
+    val lockScreenSeekbarStyle = MutableStateFlow<ProgressBarStyle?>(null)
+
     /** Whether known AI music acts are hidden from Home, Search, mixes, and radio. */
     val hideAiMusic = MutableStateFlow(false)
 
@@ -1448,6 +1451,8 @@ object AppSettings {
             playerWaveStyle.value = when (rawPlayerWaveStyle) {
                 PlayerWaveStyle.AURORA_SILK.name -> PlayerWaveStyle.AURORA_SILK
                 PlayerWaveStyle.IOS.name -> PlayerWaveStyle.IOS
+                PlayerWaveStyle.COLOR_OS.name -> PlayerWaveStyle.COLOR_OS
+                PlayerWaveStyle.ONE_UI.name -> PlayerWaveStyle.ONE_UI
                 else -> PlayerWaveStyle.SAMY_WAVE
             }
             val rawProgressBarStyle = prefs.getString(KEY_PROGRESS_BAR_STYLE, null)
@@ -1613,6 +1618,9 @@ object AppSettings {
         lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
+        lockScreenSeekbarStyle.value = prefs.getString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, null)
+            ?.takeIf { it.isNotBlank() && it != "follow" }
+            ?.let { ProgressBarStyle.fromStorage(it) }
         val hideAi = prefs.getBoolean(KEY_HIDE_AI_MUSIC, false)
         if (hideAi != hideAiMusic.value) {
             hideAiMusic.value = hideAi
@@ -2246,6 +2254,16 @@ object AppSettings {
     fun setLockScreenKeepAwake(value: Boolean) {
         lockScreenKeepAwake.value = value
         if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
+    fun setLockScreenSeekbarStyle(value: ProgressBarStyle?) {
+        lockScreenSeekbarStyle.value = value
+        if (this::prefs.isInitialized) {
+            prefs.edit().apply {
+                if (value == null) remove(KEY_LOCK_SCREEN_SEEKBAR_STYLE)
+                else putString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, value.storageKey)
+            }.apply()
+        }
     }
 
     fun setHideAiMusic(value: Boolean) {
@@ -4144,6 +4162,7 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
     private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
+    private const val KEY_LOCK_SCREEN_SEEKBAR_STYLE = "lock_screen_seekbar_style"
     private const val KEY_HIDE_AI_MUSIC = "hide_ai_music"
     private const val KEY_COLOR_PALETTE = "color_palette"
     private const val KEY_CUSTOM_PALETTES = "custom_palettes"

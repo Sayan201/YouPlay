@@ -20,6 +20,12 @@ enum class PlayerWaveStyle {
 
     /** Clean iOS / Apple Music style capsule bar with white fill and crisp thumb dot. */
     IOS,
+
+    /** ColorOS style sleek glowing comet light-streak bar tinted by album artwork. */
+    COLOR_OS,
+
+    /** OneUI style multi-color aurora wave crest above the played line with a glowing white-ring thumb. */
+    ONE_UI,
 }
 
 /**

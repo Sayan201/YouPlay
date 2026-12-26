@@ -10,26 +10,33 @@
  */
 package com.music.bitchord.ui.screens.settings.sections
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,8 +46,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -48,6 +57,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.lockscreen.LockScreenAccess
 import com.music.bitchord.ui.screens.*
@@ -55,6 +65,7 @@ import com.music.bitchord.ui.screens.*
 /**
  * Modular Lock Screen Player settings sub-page (ported from BitChord v1.12).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LockScreenSection(
     onBack: () -> Unit,
@@ -70,6 +81,7 @@ fun LockScreenSection(
     val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
+    val lockScreenSeekbarStyle by AppSettings.lockScreenSeekbarStyle.collectAsStateWithLifecycle()
 
     var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
     var enableOnReturn by rememberSaveable { mutableStateOf(false) }
@@ -186,6 +198,66 @@ fun LockScreenSection(
                 enabled = lockScreenPlayer,
                 modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
             )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.LinearScale,
+                title = stringResource(R.string.lock_screen_seekbar),
+                subtitle = stringResource(R.string.lock_screen_seekbar_subtitle),
+            )
+            val seekbarChoices: List<Pair<ProgressBarStyle?, Int>> = listOf(
+                null to R.string.lock_screen_seekbar_follow_player,
+                ProgressBarStyle.SAMY_WAVE to R.string.player_wave_samy,
+                ProgressBarStyle.AURORA_SILK to R.string.player_wave_aurora_silk,
+                ProgressBarStyle.IOS to R.string.player_wave_ios,
+                ProgressBarStyle.COLOR_OS to R.string.player_wave_color_os,
+                ProgressBarStyle.ONE_UI to R.string.player_wave_one_ui,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)
+                    .alpha(if (lockScreenPlayer) 1f else 0.45f),
+            ) {
+                seekbarChoices.forEach { (choice, labelRes) ->
+                    val selected = lockScreenSeekbarStyle == choice
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                        },
+                        border = BorderStroke(
+                            width = if (selected) 1.2.dp else 0.8.dp,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+                            },
+                        ),
+                        modifier = Modifier.clickable(enabled = lockScreenPlayer) {
+                            AppSettings.setLockScreenSeekbarStyle(choice)
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            ),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onBackground
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
             RowDivider()
             SettingsRow(
                 icon = Icons.Rounded.Animation,

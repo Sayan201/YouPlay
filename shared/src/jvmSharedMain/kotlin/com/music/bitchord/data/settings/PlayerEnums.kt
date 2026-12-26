@@ -110,12 +110,16 @@ enum class ProgressBarStyle(val storageKey: String, val label: String) {
     SAMY_WAVE("samy_wave", "Samy Wave"),
     AURORA_SILK("aurora_silk", "Aurora Silk"),
     IOS("ios", "iOS"),
+    COLOR_OS("color_os", "ColorOS"),
+    ONE_UI("one_ui", "OneUI"),
     ;
 
     fun toPlayerWaveStyle(): PlayerWaveStyle = when (this) {
         SAMY_WAVE -> PlayerWaveStyle.SAMY_WAVE
         AURORA_SILK -> PlayerWaveStyle.AURORA_SILK
         IOS -> PlayerWaveStyle.IOS
+        COLOR_OS -> PlayerWaveStyle.COLOR_OS
+        ONE_UI -> PlayerWaveStyle.ONE_UI
     }
 
     companion object {
@@ -123,11 +127,15 @@ enum class ProgressBarStyle(val storageKey: String, val label: String) {
             PlayerWaveStyle.SAMY_WAVE -> SAMY_WAVE
             PlayerWaveStyle.AURORA_SILK -> AURORA_SILK
             PlayerWaveStyle.IOS -> IOS
+            PlayerWaveStyle.COLOR_OS -> COLOR_OS
+            PlayerWaveStyle.ONE_UI -> ONE_UI
         }
 
         fun fromStorage(raw: String?): ProgressBarStyle = when (raw) {
             "aurora_silk" -> AURORA_SILK
             "ios", "plain" -> IOS
+            "color_os" -> COLOR_OS
+            "one_ui" -> ONE_UI
             else -> SAMY_WAVE
         }
     }

@@ -109,6 +109,7 @@ fun ThinSlider(
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
     markerColor: Color = Color.White.copy(alpha = 0.5f),
     styleOverride: ProgressBarStyle? = null,
+    palette: MeshPalette? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     val changeValue by rememberUpdatedState(onValueChange)
@@ -144,18 +145,41 @@ fun ThinSlider(
     // An Automix blend has its own treatment — the beat pulse — and keeps the fill.
     val persistedProgressBarStyle by PlayerPlatform.host.settings.progressBarStyle.collectAsStateWithLifecycle()
     val progressBarStyle = styleOverride ?: persistedProgressBarStyle
+    val extendedPaths = remember { ExtendedScrubberPaths() }
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val disableInfiniteLoops by PlayerSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
+    val useExtendedStyle = progressBarStyle == ProgressBarStyle.COLOR_OS || progressBarStyle == ProgressBarStyle.ONE_UI
+    val liftedAccents = if (palette != null && useExtendedStyle) rememberLiftedArtworkAccents(palette) else DefaultSeekbarAccents
+    var oneUiPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(progressBarStyle, reduceAnimation, disableInfiniteLoops) {
+        if (progressBarStyle != ProgressBarStyle.ONE_UI || reduceAnimation || disableInfiniteLoops) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = ((now - last).coerceIn(0L, 80_000_000L)) / 1_000_000_000f
+            last = now
+            oneUiPhase += dt * 1.1f
+        }
+    }
     val sheenVisible = shownLoading || (mixing && mixPulse?.active != true)
     val fillFactor by animateFloatAsState(
         targetValue = if (sheenVisible) 0f else 1f,
         animationSpec = tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing),
         label = "fillFactor",
     )
+    val canvasHeight = when {
+        sheenVisible || mixPulse?.active == true -> height
+        progressBarStyle == ProgressBarStyle.ONE_UI -> 32.dp
+        progressBarStyle == ProgressBarStyle.COLOR_OS -> 22.dp
+        else -> height
+    }
+    val boxHeight = maxOf(activeHeight + 22.dp, canvasHeight + 4.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             // Generous invisible touch target — the visible bar is only ~7dp.
-            .height(activeHeight + 22.dp)
+            .height(boxHeight)
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
@@ -188,8 +212,32 @@ fun ThinSlider(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(height),
+                .height(canvasHeight),
         ) {
+            if (!sheenVisible && mixPulse?.active != true &&
+                (progressBarStyle == ProgressBarStyle.COLOR_OS || progressBarStyle == ProgressBarStyle.ONE_UI)
+            ) {
+                val base = value.coerceIn(0f, 1f) * fillFactor
+                if (progressBarStyle == ProgressBarStyle.COLOR_OS) {
+                    drawColorOsScrubber(
+                        progress = base,
+                        isDragging = dragging || active,
+                        accents = liftedAccents,
+                        paths = extendedPaths,
+                    )
+                } else {
+                    drawOneUiScrubber(
+                        progress = base,
+                        isDragging = dragging || active,
+                        dragScale = if (dragging || active) 1.18f else 1f,
+                        accents = liftedAccents,
+                        clockPhase = oneUiPhase,
+                        settleMix = if (reduceAnimation || disableInfiniteLoops) 0f else 1f,
+                        paths = extendedPaths,
+                    )
+                }
+                return@Canvas
+            }
             val radius = CornerRadius(size.height / 2f)
             drawRoundRect(color = inactiveColor, cornerRadius = radius)
             // Between the two track colours, and drawn *under* the played fill:

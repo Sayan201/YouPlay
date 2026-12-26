@@ -263,9 +263,11 @@ fun AppearanceSection(
             stringResource(R.string.player_wave_samy),
             stringResource(R.string.player_wave_aurora_silk),
             stringResource(R.string.player_wave_ios),
+            stringResource(R.string.player_wave_color_os),
+            stringResource(R.string.player_wave_one_ui),
             stringResource(R.string.player_elastic_physics),
             stringResource(R.string.player_elastic_cross_title),
-            "player style", "wave", "scrubber", "samy", "aurora", "silk", "ios",
+            "player style", "wave", "scrubber", "samy", "aurora", "silk", "ios", "coloros", "color os", "oneui", "one ui",
             "elastic", "physics", "play", "quality pill", "shuffle", "repeat", "lyrics", "queue",
         )
         val anyBelowCover = showPlayerStyle || showColorPalette ||
@@ -305,6 +307,8 @@ fun AppearanceSection(
                                 PlayerWaveStyle.SAMY_WAVE -> R.string.player_wave_samy
                                 PlayerWaveStyle.AURORA_SILK -> R.string.player_wave_aurora_silk
                                 PlayerWaveStyle.IOS -> R.string.player_wave_ios
+                                PlayerWaveStyle.COLOR_OS -> R.string.player_wave_color_os
+                                PlayerWaveStyle.ONE_UI -> R.string.player_wave_one_ui
                             },
                         ),
                         onClick = onOpenPlayerStyle,

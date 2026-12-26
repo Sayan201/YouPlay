@@ -287,6 +287,7 @@ fun SynesthesiaWaveformScrubber(
     styleOverride: PlayerWaveStyle? = null,
     audioWaveformOverride: TrackAudioWaveform? = null,
     liveAudioLevelOverride: Float? = null,
+    trackHeight: Dp = 42.dp,
 ) {
     val progress = shown().coerceIn(0f, 1f)
     val haptics = rememberHaptics()
@@ -351,6 +352,7 @@ fun SynesthesiaWaveformScrubber(
 
     val songWave = rememberSongWaveform(trackKey, if (liveWaveMotion) 0L else durationMs)
     val paths = remember { WaveformScrubberPaths() }
+    val extendedPaths = remember { ExtendedScrubberPaths() }
 
     Column(modifier = modifier.fillMaxWidth()) {
         val gestureModifier = if (scrubEnabled) {
@@ -408,7 +410,7 @@ fun SynesthesiaWaveformScrubber(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(42.dp)
+                .height(trackHeight)
                 .then(gestureModifier),
             contentAlignment = Alignment.Center,
         ) {
@@ -451,6 +453,23 @@ fun SynesthesiaWaveformScrubber(
                     effectiveStyle == PlayerWaveStyle.IOS -> drawIosProgressScrubber(
                         progress = progress,
                         isDragging = isDragging,
+                    )
+
+                    effectiveStyle == PlayerWaveStyle.COLOR_OS -> drawColorOsScrubber(
+                        progress = progress,
+                        isDragging = isDragging,
+                        accents = accents,
+                        paths = extendedPaths,
+                    )
+
+                    effectiveStyle == PlayerWaveStyle.ONE_UI -> drawOneUiScrubber(
+                        progress = progress,
+                        isDragging = isDragging,
+                        dragScale = dragScale,
+                        accents = accents,
+                        clockPhase = auroraClock.flowPhase,
+                        settleMix = auroraClock.settleMix,
+                        paths = extendedPaths,
                     )
                 }
             }

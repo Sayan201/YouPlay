@@ -291,6 +291,7 @@ internal fun PortraitControlDeck(
                         ?.let { it.start..it.end },
                     onScrub = onScrub,
                     onScrubFinished = onScrubFinished,
+                    palette = synesthesiaPalette,
                 ) {
                     PlaybackQualityLabel(
                         song = song,

@@ -85,6 +85,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.PlayerElasticConfig
 import com.music.bitchord.data.settings.PlayerWaveStyle
+import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.settings.TrackAudioWaveform
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.player.ChordPlayInteractiveDeckPreview
@@ -213,8 +214,10 @@ internal fun PlayerWaveStyleSection(
         stringResource(R.string.player_wave_samy),
         stringResource(R.string.player_wave_aurora_silk),
         stringResource(R.string.player_wave_ios),
+        stringResource(R.string.player_wave_color_os),
+        stringResource(R.string.player_wave_one_ui),
         stringResource(R.string.player_wave_subtitle),
-        "player", "wave", "scrubber", "progress", "samy", "aurora", "silk", "ios",
+        "player", "wave", "scrubber", "progress", "samy", "aurora", "silk", "ios", "coloros", "color os", "oneui", "one ui",
     )
     val showElasticPhysics = matchesSearch(
         query,
@@ -267,19 +270,12 @@ internal fun PlayerWaveStyleSection(
                             reducedMotion = reducedMotion,
                         )
                     }
-                    val styles = PlayerWaveStyle.entries
-                    SegmentedControl(
-                        options = styles.map { option ->
-                            stringResource(
-                                when (option) {
-                                    PlayerWaveStyle.SAMY_WAVE -> R.string.player_wave_samy
-                                    PlayerWaveStyle.AURORA_SILK -> R.string.player_wave_aurora_silk
-                                    PlayerWaveStyle.IOS -> R.string.player_wave_ios
-                                },
-                            )
-                        },
-                        selectedIndex = styles.indexOf(style).coerceAtLeast(0),
-                        onSelect = { index -> AppSettings.setPlayerWaveStyle(styles[index]) },
+                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    ProgressBarStyleGrid(
+                        selectedStyle = ProgressBarStyle.fromPlayerWaveStyle(style),
+                        isDark = isDark,
+                        reduceAnimation = reducedMotion,
+                        onSelect = { AppSettings.setProgressBarStyle(it) },
                         modifier = Modifier.padding(
                             start = 14.dp,
                             end = 14.dp,

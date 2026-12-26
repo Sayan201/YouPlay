@@ -2106,4 +2106,7 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="lock_screen_quick_actions_subtitle">The two round buttons under the player: the flashlight, and one that unlocks into the app</string>
     <string name="lock_screen_keep_awake">Keep screen awake</string>
     <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
+    <string name="lock_screen_seekbar">Seekbar style</string>
+    <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
+    <string name="lock_screen_seekbar_follow_player">Same as player</string>
 </resources>
