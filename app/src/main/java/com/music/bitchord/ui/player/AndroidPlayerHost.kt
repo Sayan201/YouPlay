@@ -133,8 +133,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val liquidGlass get() = liquidGlassFlow
         override val liquidGlassIntensity get() = AppSettings.liquidGlassIntensity
         override val showNerdStats get() = AppSettings.showNerdStats
-        override val nerdStatsToggleSupported: Boolean get() = true
-        override fun setShowNerdStats(value: Boolean) = AppSettings.setShowNerdStats(value)
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val smartFadeEnabled get() = AppSettings.activeSmartFadeEnabled
         override val automixPerformance get() = AppSettings.automixPerformanceMode

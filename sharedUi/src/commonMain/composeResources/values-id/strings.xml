@@ -391,6 +391,4 @@
     <string name="auto_switch_hq_off">Ketuk untuk beralih saat siap</string>
     <string name="audio_sources_row_label">Sumber audio</string>
     <string name="audio_sources_row_subtitle">Verifikasi Tidal, Qobuz &amp; addon</string>
-    <string name="nerd_stats_row_label">Statistik teknis</string>
-    <string name="nerd_stats_row_subtitle">Codec, bitrate &amp; sample rate di pemutar</string>
 </resources>

@@ -395,6 +395,4 @@
     <string name="auto_switch_hq_off">Toca para cambiar cuando esté listo</string>
     <string name="audio_sources_row_label">Fuentes de audio</string>
     <string name="audio_sources_row_subtitle">Verificar Tidal, Qobuz y complementos</string>
-    <string name="nerd_stats_row_label">Estadísticas para frikis</string>
-    <string name="nerd_stats_row_subtitle">Códec, bitrate y frecuencia en el reproductor</string>
 </resources>

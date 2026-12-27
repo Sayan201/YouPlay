@@ -448,6 +448,4 @@
     <string name="auto_switch_hq_off">Tap to switch when ready</string>
     <string name="audio_sources_row_label">Audio sources</string>
     <string name="audio_sources_row_subtitle">Verify Tidal, Qobuz &amp; addons</string>
-    <string name="nerd_stats_row_label">Stats for nerds</string>
-    <string name="nerd_stats_row_subtitle">Codec, bitrate &amp; sample rate on player</string>
 </resources>
