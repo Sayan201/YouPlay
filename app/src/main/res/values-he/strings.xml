@@ -2112,4 +2112,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">מאומת</string>
+    <string name="lossless_verify_on_enable">מאומת בעת הפעלה</string>
+    <string name="lossless_verify_title">אימות %1$s</string>
+    <string name="lossless_verify_browser_hint">השלם את בדיקת Cloudflare בדפדפן. YouPlay יסיים אוטומטית.</string>
+    <string name="lossless_verified_toast">%1$s אומת</string>
+    <string name="lossless_verify_failed">האימות נכשל</string>
+    <string name="lossless_verify_unreachable">שירות האימות אינו זמין</string>
+    <string name="lossless_verify_expired_notice">%1$s דורש אימות מחדש. הפעל אותו שוב במקורות כדי לשמור על שמע ללא אובדן.</string>
+    <string name="lossless_verify_expired">תוקף האימות פג · הפעל שוב</string>
+    <string name="lossless_verified_until">מאומת · עד %1$s</string>
+    <string name="lossless_expiring_title">הפעלת %1$s מסתיימת בקרוב</string>
+    <string name="lossless_expiring_body">מסתיים בעוד %1$d דק׳. הקש כדי לחדש.</string>
+    <string name="lossless_renew_failed_body">החידוש האוטומטי נכשל. מסתיים בעוד %1$d דק׳; הקש כדי לנסות שוב.</string>
+    <string name="lossless_renewed_until">%1$s חודש עד %2$s</string>
+    <string name="lossless_renew_failed">לא ניתן היה לחדש את %1$s. חדש אותו ידנית מתוך התוסף.</string>
+    <string name="lossless_channel">הפעלות Lossless</string>
 </resources>

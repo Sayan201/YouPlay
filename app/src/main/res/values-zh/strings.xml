@@ -2087,4 +2087,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">已验证</string>
+    <string name="lossless_verify_on_enable">开启时验证</string>
+    <string name="lossless_verify_title">验证 %1$s</string>
+    <string name="lossless_verify_browser_hint">请在浏览器中完成 Cloudflare 验证，YouPlay 会自动完成。</string>
+    <string name="lossless_verified_toast">%1$s 已验证</string>
+    <string name="lossless_verify_failed">验证失败</string>
+    <string name="lossless_verify_unreachable">无法连接验证服务</string>
+    <string name="lossless_verify_expired_notice">%1$s 需要重新验证。请在“来源”中重新开启以继续使用无损音频。</string>
+    <string name="lossless_verify_expired">验证已过期 · 请重新开启</string>
+    <string name="lossless_verified_until">已验证 · 有效期至 %1$s</string>
+    <string name="lossless_expiring_title">%1$s 会话即将过期</string>
+    <string name="lossless_expiring_body">将在 %1$d 分钟后过期，点击续期。</string>
+    <string name="lossless_renew_failed_body">无法自动续期，将在 %1$d 分钟后过期；点击重试。</string>
+    <string name="lossless_renewed_until">%1$s 已续期至 %2$s</string>
+    <string name="lossless_renew_failed">无法续期 %1$s，请在插件中手动续期。</string>
+    <string name="lossless_channel">无损会话</string>
 </resources>

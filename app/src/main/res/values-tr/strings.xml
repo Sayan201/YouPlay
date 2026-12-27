@@ -2065,4 +2065,21 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Doğrulandı</string>
+    <string name="lossless_verify_on_enable">Açıldığında doğrulanır</string>
+    <string name="lossless_verify_title">%1$s doğrula</string>
+    <string name="lossless_verify_browser_hint">Tarayıcınızda Cloudflare doğrulamasını tamamlayın. YouPlay kendiliğinden tamamlar.</string>
+    <string name="lossless_verified_toast">%1$s doğrulandı</string>
+    <string name="lossless_verify_failed">Doğrulama başarısız</string>
+    <string name="lossless_verify_unreachable">Doğrulama hizmetine ulaşılamıyor</string>
+    <string name="lossless_verify_expired_notice">%1$s yeniden doğrulanmalı. Kayıpsız sesi sürdürmek için Kaynaklar’da tekrar açın.</string>
+    <string name="lossless_verify_expired">Doğrulama süresi doldu · tekrar açın</string>
+    <string name="lossless_verified_until">Doğrulandı · %1$s tarihine kadar</string>
+    <string name="lossless_expiring_title">%1$s oturumu yakında sona eriyor</string>
+    <string name="lossless_expiring_body">%1$d dk içinde sona eriyor. Yenilemek için dokunun.</string>
+    <string name="lossless_renew_failed_body">Otomatik yenilenemedi. %1$d dk içinde sona eriyor; tekrar denemek için dokunun.</string>
+    <string name="lossless_renewed_until">%1$s, %2$s tarihine kadar yenilendi</string>
+    <string name="lossless_renew_failed">%1$s yenilenemedi. Eklentiden kendiniz yenileyin.</string>
+    <string name="lossless_channel">Kayıpsız oturumlar</string>
 </resources>

@@ -2140,4 +2140,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Подтверждено</string>
+    <string name="lossless_verify_on_enable">Проверяется при включении</string>
+    <string name="lossless_verify_title">Подтвердить %1$s</string>
+    <string name="lossless_verify_browser_hint">Пройдите проверку Cloudflare в браузере. YouPlay завершит её автоматически.</string>
+    <string name="lossless_verified_toast">%1$s подтверждён</string>
+    <string name="lossless_verify_failed">Ошибка проверки</string>
+    <string name="lossless_verify_unreachable">Служба проверки недоступна</string>
+    <string name="lossless_verify_expired_notice">%1$s требует повторной проверки. Включите источник снова, чтобы сохранить lossless.</string>
+    <string name="lossless_verify_expired">Срок проверки истёк · включите снова</string>
+    <string name="lossless_verified_until">Подтверждено · до %1$s</string>
+    <string name="lossless_expiring_title">Сеанс %1$s скоро истекает</string>
+    <string name="lossless_expiring_body">Истекает через %1$d мин. Нажмите, чтобы продлить.</string>
+    <string name="lossless_renew_failed_body">Не удалось продлить автоматически. Истекает через %1$d мин; нажмите для повтора.</string>
+    <string name="lossless_renewed_until">%1$s продлён до %2$s</string>
+    <string name="lossless_renew_failed">Не удалось продлить %1$s. Продлите его вручную в аддоне.</string>
+    <string name="lossless_channel">Сеансы Lossless</string>
 </resources>

@@ -2191,4 +2191,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Zweryfikowano</string>
+    <string name="lossless_verify_on_enable">Weryfikuje po włączeniu</string>
+    <string name="lossless_verify_title">Zweryfikuj %1$s</string>
+    <string name="lossless_verify_browser_hint">Ukończ test Cloudflare w przeglądarce. YouPlay dokończy automatycznie.</string>
+    <string name="lossless_verified_toast">%1$s zweryfikowano</string>
+    <string name="lossless_verify_failed">Weryfikacja nie powiodła się</string>
+    <string name="lossless_verify_unreachable">Usługa weryfikacji jest niedostępna</string>
+    <string name="lossless_verify_expired_notice">%1$s wymaga ponownej weryfikacji. Włącz ponownie w Źródłach, aby zachować lossless.</string>
+    <string name="lossless_verify_expired">Weryfikacja wygasła · włącz ponownie</string>
+    <string name="lossless_verified_until">Zweryfikowano · do %1$s</string>
+    <string name="lossless_expiring_title">Sesja %1$s wkrótce wygaśnie</string>
+    <string name="lossless_expiring_body">Kończy się za %1$d min. Dotknij, aby odnowić.</string>
+    <string name="lossless_renew_failed_body">Nie udało się automatycznie odnowić. Kończy się za %1$d min; dotknij, aby spróbować ponownie.</string>
+    <string name="lossless_renewed_until">%1$s odnowiono do %2$s</string>
+    <string name="lossless_renew_failed">Nie udało się odnowić %1$s. Odnów ręcznie w dodatku.</string>
+    <string name="lossless_channel">Sesje lossless</string>
 </resources>

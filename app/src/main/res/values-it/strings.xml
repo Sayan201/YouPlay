@@ -2047,4 +2047,21 @@ Abilitando questa opzione accetti questi termini.</string>
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Verificato</string>
+    <string name="lossless_verify_on_enable">Si verifica all’attivazione</string>
+    <string name="lossless_verify_title">Verifica %1$s</string>
+    <string name="lossless_verify_browser_hint">Completa il controllo Cloudflare nel browser. YouPlay concluderà automaticamente.</string>
+    <string name="lossless_verified_toast">%1$s verificato</string>
+    <string name="lossless_verify_failed">Verifica non riuscita</string>
+    <string name="lossless_verify_unreachable">Servizio di verifica non raggiungibile</string>
+    <string name="lossless_verify_expired_notice">%1$s deve essere verificato di nuovo. Riattivalo in Sorgenti per mantenere il lossless.</string>
+    <string name="lossless_verify_expired">Verifica scaduta · riattiva</string>
+    <string name="lossless_verified_until">Verificato · fino a %1$s</string>
+    <string name="lossless_expiring_title">La sessione di %1$s sta per scadere</string>
+    <string name="lossless_expiring_body">Scade tra %1$d min. Tocca per rinnovarla.</string>
+    <string name="lossless_renew_failed_body">Impossibile rinnovare automaticamente. Scade tra %1$d min; tocca per riprovare.</string>
+    <string name="lossless_renewed_until">%1$s rinnovato fino a %2$s</string>
+    <string name="lossless_renew_failed">Impossibile rinnovare %1$s. Rinnovalo manualmente dal componente aggiuntivo.</string>
+    <string name="lossless_channel">Sessioni lossless</string>
 </resources>

@@ -2085,4 +2085,21 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Terverifikasi</string>
+    <string name="lossless_verify_on_enable">Diverifikasi saat diaktifkan</string>
+    <string name="lossless_verify_title">Verifikasi %1$s</string>
+    <string name="lossless_verify_browser_hint">Selesaikan pemeriksaan Cloudflare di browser Anda. YouPlay akan menyelesaikannya secara otomatis.</string>
+    <string name="lossless_verified_toast">%1$s terverifikasi</string>
+    <string name="lossless_verify_failed">Verifikasi gagal</string>
+    <string name="lossless_verify_unreachable">Layanan verifikasi tidak dapat dijangkau</string>
+    <string name="lossless_verify_expired_notice">%1$s perlu diverifikasi ulang. Aktifkan kembali di Sumber untuk tetap menggunakan lossless.</string>
+    <string name="lossless_verify_expired">Verifikasi kedaluwarsa · aktifkan lagi</string>
+    <string name="lossless_verified_until">Terverifikasi · hingga %1$s</string>
+    <string name="lossless_expiring_title">Sesi %1$s segera berakhir</string>
+    <string name="lossless_expiring_body">Berakhir dalam %1$d mnt. Ketuk untuk memperpanjang.</string>
+    <string name="lossless_renew_failed_body">Tidak dapat memperpanjang otomatis. Berakhir dalam %1$d mnt; ketuk untuk mencoba lagi.</string>
+    <string name="lossless_renewed_until">%1$s diperpanjang hingga %2$s</string>
+    <string name="lossless_renew_failed">Tidak dapat memperpanjang %1$s. Perpanjang sendiri dari addon.</string>
+    <string name="lossless_channel">Sesi lossless</string>
 </resources>

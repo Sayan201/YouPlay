@@ -2086,4 +2086,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">確認済み</string>
+    <string name="lossless_verify_on_enable">有効化時に確認します</string>
+    <string name="lossless_verify_title">%1$s を確認</string>
+    <string name="lossless_verify_browser_hint">ブラウザで Cloudflare の確認を完了してください。YouPlay が自動で完了します。</string>
+    <string name="lossless_verified_toast">%1$s を確認しました</string>
+    <string name="lossless_verify_failed">確認に失敗しました</string>
+    <string name="lossless_verify_unreachable">確認サービスに接続できません</string>
+    <string name="lossless_verify_expired_notice">%1$s の再確認が必要です。ロスレスを維持するには「ソース」で再度オンにしてください。</string>
+    <string name="lossless_verify_expired">確認の有効期限切れ · 再度オンにしてください</string>
+    <string name="lossless_verified_until">確認済み · %1$s まで</string>
+    <string name="lossless_expiring_title">%1$s のセッションがまもなく終了します</string>
+    <string name="lossless_expiring_body">あと %1$d 分で終了します。タップして更新してください。</string>
+    <string name="lossless_renew_failed_body">自動更新できませんでした。あと %1$d 分で終了します。タップして再試行してください。</string>
+    <string name="lossless_renewed_until">%1$s を %2$s まで更新しました</string>
+    <string name="lossless_renew_failed">%1$s を更新できませんでした。アドオンから手動で更新してください。</string>
+    <string name="lossless_channel">ロスレスセッション</string>
 </resources>

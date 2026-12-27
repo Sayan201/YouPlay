@@ -774,6 +774,7 @@ internal object DesktopAddonSource {
         }
         // Size over length, as the phone measures it; FLAC states no bitrate of its own.
         val kbps = bytes?.takeIf { actual > 0 }?.let { (it * 8 / actual / 1000).toInt() }
+        com.music.bitchord.data.sources.StreamMirrors.remember(served, hosts - served)
         stream.copy(url = served, durationSec = actual, format = stream.format.copy(kbps = stream.format.kbps ?: kbps))
     }
 

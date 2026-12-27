@@ -2108,4 +2108,21 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Verifiziert</string>
+    <string name="lossless_verify_on_enable">Wird beim Einschalten verifiziert</string>
+    <string name="lossless_verify_title">%1$s verifizieren</string>
+    <string name="lossless_verify_browser_hint">Schließe die Cloudflare-Prüfung im Browser ab. YouPlay beendet den Vorgang automatisch.</string>
+    <string name="lossless_verified_toast">%1$s verifiziert</string>
+    <string name="lossless_verify_failed">Verifizierung fehlgeschlagen</string>
+    <string name="lossless_verify_unreachable">Verifizierungsdienst nicht erreichbar</string>
+    <string name="lossless_verify_expired_notice">%1$s muss erneut verifiziert werden. Aktiviere die Quelle erneut, um verlustfreies Audio zu behalten.</string>
+    <string name="lossless_verify_expired">Verifizierung abgelaufen · erneut aktivieren</string>
+    <string name="lossless_verified_until">Verifiziert · bis %1$s</string>
+    <string name="lossless_expiring_title">%1$s-Sitzung läuft bald ab</string>
+    <string name="lossless_expiring_body">Läuft in %1$d Min. ab. Tippen, um sie zu verlängern.</string>
+    <string name="lossless_renew_failed_body">Automatische Verlängerung fehlgeschlagen. Läuft in %1$d Min. ab; tippen zum erneuten Versuch.</string>
+    <string name="lossless_renewed_until">%1$s verlängert bis %2$s</string>
+    <string name="lossless_renew_failed">%1$s konnte nicht verlängert werden. Verlängere sie manuell im Addon.</string>
+    <string name="lossless_channel">Lossless-Sitzungen</string>
 </resources>

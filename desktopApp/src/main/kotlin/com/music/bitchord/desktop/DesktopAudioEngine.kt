@@ -256,8 +256,21 @@ class DesktopPlaybackEngine(
         }
     }
 
-    /** Opens a decoder on [stream], off the audio thread. */
-    private suspend fun openTrack(song: Song, stream: DesktopStream, startAtMs: Long): Result<Track> =
+    /** Opens a decoder on [stream], off the audio thread, retrying any recorded mirror URLs. */
+    private suspend fun openTrack(song: Song, stream: DesktopStream, startAtMs: Long): Result<Track> {
+        val mirrors = com.music.bitchord.data.sources.StreamMirrors.of(stream.url)
+        var outcome = openOn(song, stream, startAtMs)
+        for (mirror in mirrors) {
+            if (outcome.isSuccess) break
+            val fromHost = runCatching { java.net.URI(stream.url).host }.getOrNull() ?: stream.url.take(64)
+            val toHost = runCatching { java.net.URI(mirror).host }.getOrNull() ?: mirror.take(64)
+            DesktopTrackLog.log("$fromHost refused '${song.title}'; trying $toHost")
+            outcome = openOn(song, stream.copy(url = mirror), startAtMs)
+        }
+        return outcome
+    }
+
+    private suspend fun openOn(song: Song, stream: DesktopStream, startAtMs: Long): Result<Track> =
         withContext(Dispatchers.IO) {
             val decoder = DesktopAudioDecoder()
             decoder.open(

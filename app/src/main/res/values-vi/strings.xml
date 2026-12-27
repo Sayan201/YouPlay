@@ -2024,4 +2024,21 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Đã xác minh</string>
+    <string name="lossless_verify_on_enable">Xác minh khi bật</string>
+    <string name="lossless_verify_title">Xác minh %1$s</string>
+    <string name="lossless_verify_browser_hint">Hoàn tất bước kiểm tra Cloudflare trong trình duyệt. YouPlay sẽ tự hoàn thành.</string>
+    <string name="lossless_verified_toast">Đã xác minh %1$s</string>
+    <string name="lossless_verify_failed">Xác minh thất bại</string>
+    <string name="lossless_verify_unreachable">Không thể truy cập dịch vụ xác minh</string>
+    <string name="lossless_verify_expired_notice">%1$s cần xác minh lại. Bật lại trong Nguồn để tiếp tục dùng lossless.</string>
+    <string name="lossless_verify_expired">Xác minh đã hết hạn · bật lại</string>
+    <string name="lossless_verified_until">Đã xác minh · đến %1$s</string>
+    <string name="lossless_expiring_title">Phiên %1$s sắp hết hạn</string>
+    <string name="lossless_expiring_body">Hết hạn sau %1$d phút. Nhấn để gia hạn.</string>
+    <string name="lossless_renew_failed_body">Không thể tự gia hạn. Hết hạn sau %1$d phút; nhấn để thử lại.</string>
+    <string name="lossless_renewed_until">Đã gia hạn %1$s đến %2$s</string>
+    <string name="lossless_renew_failed">Không thể gia hạn %1$s. Hãy tự gia hạn từ addon.</string>
+    <string name="lossless_channel">Phiên lossless</string>
 </resources>

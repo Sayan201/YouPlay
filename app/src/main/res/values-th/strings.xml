@@ -2091,4 +2091,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">ยืนยันแล้ว</string>
+    <string name="lossless_verify_on_enable">จะยืนยันเมื่อเปิดใช้งาน</string>
+    <string name="lossless_verify_title">ยืนยัน %1$s</string>
+    <string name="lossless_verify_browser_hint">ทำการตรวจสอบ Cloudflare ในเบราว์เซอร์ของคุณให้เสร็จสิ้น YouPlay จะดำเนินการต่อให้เอง</string>
+    <string name="lossless_verified_toast">ยืนยัน %1$s แล้ว</string>
+    <string name="lossless_verify_failed">การยืนยันล้มเหลว</string>
+    <string name="lossless_verify_unreachable">ไม่สามารถเชื่อมต่อบริการยืนยันได้</string>
+    <string name="lossless_verify_expired_notice">%1$s ต้องยืนยันอีกครั้ง เปิดใช้งานอีกครั้งในแหล่งที่มาเพื่อใช้งาน lossless ต่อ</string>
+    <string name="lossless_verify_expired">การยืนยันหมดอายุ · เปิดใช้งานอีกครั้ง</string>
+    <string name="lossless_verified_until">ยืนยันแล้ว · ถึง %1$s</string>
+    <string name="lossless_expiring_title">เซสชัน %1$s กำลังจะหมดอายุ</string>
+    <string name="lossless_expiring_body">หมดอายุใน %1$d นาที แตะเพื่อต่ออายุ</string>
+    <string name="lossless_renew_failed_body">ต่ออายุอัตโนมัติไม่สำเร็จ หมดอายุใน %1$d นาที แตะเพื่อลองอีกครั้ง</string>
+    <string name="lossless_renewed_until">ต่ออายุ %1$s ถึง %2$s แล้ว</string>
+    <string name="lossless_renew_failed">ไม่สามารถต่ออายุ %1$s ได้ กรุณาต่ออายุเองจากส่วนเสริม</string>
+    <string name="lossless_channel">เซสชัน Lossless</string>
 </resources>

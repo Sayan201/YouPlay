@@ -2087,4 +2087,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">已驗證</string>
+    <string name="lossless_verify_on_enable">開啟時驗證</string>
+    <string name="lossless_verify_title">驗證 %1$s</string>
+    <string name="lossless_verify_browser_hint">請在瀏覽器中完成 Cloudflare 驗證，YouPlay 會自動完成。</string>
+    <string name="lossless_verified_toast">%1$s 已驗證</string>
+    <string name="lossless_verify_failed">驗證失敗</string>
+    <string name="lossless_verify_unreachable">無法連線驗證服務</string>
+    <string name="lossless_verify_expired_notice">%1$s 需要重新驗證。請在「來源」中重新開啟以繼續使用無損音訊。</string>
+    <string name="lossless_verify_expired">驗證已過期 · 請重新開啟</string>
+    <string name="lossless_verified_until">已驗證 · 有效期至 %1$s</string>
+    <string name="lossless_expiring_title">%1$s 工作階段即將過期</string>
+    <string name="lossless_expiring_body">將在 %1$d 分鐘後過期，點擊續期。</string>
+    <string name="lossless_renew_failed_body">無法自動續期，將在 %1$d 分鐘後過期；點擊重試。</string>
+    <string name="lossless_renewed_until">%1$s 已續期至 %2$s</string>
+    <string name="lossless_renew_failed">無法續期 %1$s，請在外掛中手動續期。</string>
+    <string name="lossless_channel">無損工作階段</string>
 </resources>
