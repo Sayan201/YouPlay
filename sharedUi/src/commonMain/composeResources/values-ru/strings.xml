@@ -389,4 +389,6 @@
     <string name="auto_switch_hq_label">Автопереключение на HQ-аудио</string>
     <string name="auto_switch_hq_on">При холодном старте переключается автоматически</string>
     <string name="auto_switch_hq_off">Нажмите для переключения, когда будет готово</string>
+    <string name="audio_sources_row_label">Источники аудио</string>
+    <string name="audio_sources_row_subtitle">Проверить Tidal, Qobuz и дополнения</string>
 </resources>

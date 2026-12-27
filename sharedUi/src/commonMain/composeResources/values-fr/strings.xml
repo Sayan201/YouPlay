@@ -389,4 +389,6 @@
     <string name="auto_switch_hq_label">Passer automatiquement en audio HQ</string>
     <string name="auto_switch_hq_on">Les démarrages à froid basculent automatiquement</string>
     <string name="auto_switch_hq_off">Appuyez pour changer lorsque prêt</string>
+    <string name="audio_sources_row_label">Sources audio</string>
+    <string name="audio_sources_row_subtitle">Vérifier Tidal, Qobuz et extensions</string>
 </resources>

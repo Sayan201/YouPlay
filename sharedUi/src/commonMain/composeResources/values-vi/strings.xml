@@ -389,4 +389,6 @@
     <string name="auto_switch_hq_label">Tự động chuyển sang âm thanh HQ</string>
     <string name="auto_switch_hq_on">Khởi chạy lạnh tự động chuyển</string>
     <string name="auto_switch_hq_off">Nhấn để chuyển khi sẵn sàng</string>
+    <string name="audio_sources_row_label">Nguồn âm thanh</string>
+    <string name="audio_sources_row_subtitle">Xác minh Tidal, Qobuz &amp; tiện ích</string>
 </resources>

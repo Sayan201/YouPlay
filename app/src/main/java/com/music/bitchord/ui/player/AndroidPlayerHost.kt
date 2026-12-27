@@ -74,6 +74,16 @@ import java.util.Locale
  * translation endpoint — each exactly what the player read directly before it
  * moved into the shared module.
  */
+/** Lightweight bridge letting Now Playing's Audio options sheet jump directly to Sources. */
+object AudioSourcesBridge {
+    @Volatile
+    var onOpenSources: (() -> Unit)? = null
+
+    fun request() {
+        onOpenSources?.invoke()
+    }
+}
+
 class AndroidPlayerHost(context: Context) : PlayerHost {
     override val coverTrackChange get() = AndroidCoverPlayback.change
     override val automixStudio: AutomixStudio get() = AndroidAutomixStudio
@@ -357,6 +367,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override fun requestUpgradeQuality() {
         QualityUpgradeBridge.request()
+    }
+
+    override val audioSourcesSupported: Boolean get() = true
+
+    override fun openAudioSources() {
+        AudioSourcesBridge.request()
     }
 
     // The phone is the platform that can turn picked lyrics into a picture: a

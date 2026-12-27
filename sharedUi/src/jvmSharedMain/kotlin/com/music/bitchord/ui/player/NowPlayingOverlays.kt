@@ -116,6 +116,14 @@ internal fun PlayerOverlays(
                 overlays.audioOutput = false
                 overlays.cast = true
             },
+            onOpenSources = if (PlayerPlatform.host.audioSourcesSupported) {
+                {
+                    overlays.audioOutput = false
+                    PlayerPlatform.host.openAudioSources()
+                }
+            } else {
+                null
+            },
             accentColor = accentColor,
         )
     }

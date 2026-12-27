@@ -389,4 +389,6 @@
     <string name="auto_switch_hq_label">מעבר אוטומטי לשמע HQ</string>
     <string name="auto_switch_hq_on">הפעלה ראשונית עוברת אוטומטית</string>
     <string name="auto_switch_hq_off">הקש למעבר כשמוכן</string>
+    <string name="audio_sources_row_label">מקורות שמע</string>
+    <string name="audio_sources_row_subtitle">אמת את Tidal, Qobuz ותוספים</string>
 </resources>

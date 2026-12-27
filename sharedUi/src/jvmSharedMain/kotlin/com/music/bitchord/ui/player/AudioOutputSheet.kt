@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -181,6 +182,7 @@ internal fun AudioOutputSheet(
     accountName: String?,
     onDismiss: () -> Unit,
     onOpenCast: () -> Unit,
+    onOpenSources: (() -> Unit)? = null,
     accentColor: Color? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -403,6 +405,14 @@ internal fun AudioOutputSheet(
                         liquidGlass = useLiquidGlassSurface,
                         accentColor = accentColor,
                         onToggle = { PlayerSettings.setAutoSwitchHqAudio(it) },
+                    )
+                }
+                if (onOpenSources != null) {
+                    AudioSourcesRow(
+                        opaque = reduceDynamicBlur,
+                        liquidGlass = useLiquidGlassSurface,
+                        accentColor = accentColor,
+                        onClick = onOpenSources,
                     )
                 }
             }
@@ -878,6 +888,89 @@ private fun AutoSwitchHqRow(
             },
             darkSurface = true,
             accentOverride = accentColor,
+        )
+    }
+}
+
+/**
+ * Shortcut row straight to Sources settings (Tidal/Qobuz daily verification & addons).
+ */
+@Composable
+private fun AudioSourcesRow(
+    opaque: Boolean,
+    liquidGlass: Boolean,
+    accentColor: Color?,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "audioSourcesRowScale",
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .audioSheetCardSurface(
+                shape = AUDIO_PILL_SHAPE,
+                highlighted = false,
+                liquidGlass = liquidGlass,
+                opaque = opaque,
+                accentColor = accentColor,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = audioSheetIconModifier(highlighted = false, liquidGlass = liquidGlass),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Extension,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.78f),
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.audio_sources_row_label),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                ),
+                color = Color.White.copy(alpha = 0.90f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(Res.string.audio_sources_row_subtitle),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.60f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.45f),
+            modifier = Modifier.size(20.dp),
         )
     }
 }

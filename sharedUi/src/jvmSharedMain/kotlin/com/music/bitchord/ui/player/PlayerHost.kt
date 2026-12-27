@@ -170,6 +170,8 @@ interface PlayerHost {
 
     /** Asks the active playback service to smooth-switch to a ready HQ/Lossless upgrade. */
     fun requestUpgradeQuality() = Unit
+    val audioSourcesSupported: Boolean get() = false
+    fun openAudioSources() = Unit
 
     /** Casting to a network receiver. Absent, and so never drawn, where the platform has none. */
     val castState: StateFlow<CastUi> get() = NoCast

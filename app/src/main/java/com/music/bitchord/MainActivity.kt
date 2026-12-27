@@ -1014,6 +1014,16 @@ private fun BitChordApp(
     val driveAlerts = remember { com.music.bitchord.ui.screens.DriveBackupAlerts() }
     var showAccountScrobbling by rememberSaveable { mutableStateOf(false) }
     var showSources by rememberSaveable { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        com.music.bitchord.ui.player.AudioSourcesBridge.onOpenSources = {
+            dismissPlayer()
+            settingsSubScreen = if (showSettings) "sources" else null
+            showSources = true
+        }
+        onDispose {
+            com.music.bitchord.ui.player.AudioSourcesBridge.onOpenSources = null
+        }
+    }
     var showListenTogether by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
