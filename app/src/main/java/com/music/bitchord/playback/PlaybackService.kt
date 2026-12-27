@@ -5365,7 +5365,9 @@ class PlaybackService : MediaLibraryService() {
         // log from a scope that knows nothing, which is most of what a resolve
         // has to say about itself.
         val lookup = scope.async(Dispatchers.IO + TrackLog.about(videoId)) {
-            withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) { SourceResolver.substituteForYouTube(target) }
+            withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
+                SourceResolver.substituteForYouTube(target.copy(videoId = target.videoId ?: videoId))
+            }
         }
         // Started now rather than after the modules have had their say, and
         // wrapped rather than thrown from: it is awaited only on the paths

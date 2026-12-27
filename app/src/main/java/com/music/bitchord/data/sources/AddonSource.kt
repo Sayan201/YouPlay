@@ -169,7 +169,7 @@ class AddonSource(
      * this reads what the probe already fetched.
      */
     suspend fun manifestName(): String? =
-        if (shutOut("its name")) null else client.manifest().getOrNull()?.displayName?.ifBlank { null }
+        if (config.apiKey.isNotBlank() || shutOut("its name")) null else client.manifest().getOrNull()?.displayName?.ifBlank { null }
 
     // ── Search ────────────────────────────────────────────────────────────
 
@@ -322,7 +322,11 @@ class AddonSource(
         return stream.copy(
             url = served,
             durationSec = seconds,
-            format = stream.format.copy(kbps = stream.format.kbps ?: kbps),
+            format = stream.format.copy(
+                codec = stream.format.codec ?: "flac",
+                kbps = stream.format.kbps ?: kbps,
+                kbpsInferred = false,
+            ),
         )
     }
 
@@ -436,18 +440,20 @@ class AddonSource(
                     .lowercase(Locale.ROOT).takeIf { it in AUDIO_CODECS }
             }
 
+        val tierKbps = when (tier) {
+            AddonClient.TIER_HIGH -> 320
+            AddonClient.TIER_LOW -> 128
+            else -> null
+        }
         return StreamFormat(
             codec = codec,
             // The tier's own published meaning is the last resort and only for
             // the lossy rungs, where "HIGH" is a statement of 320 and the
             // number is what says "this is not what you asked for".
-            kbps = answer.kbps ?: when (tier) {
-                AddonClient.TIER_HIGH -> 320
-                AddonClient.TIER_LOW -> 128
-                else -> null
-            },
+            kbps = answer.kbps ?: tierKbps,
             sampleRateHz = answer.sampleRateHz,
             bitDepth = answer.bits,
+            kbpsInferred = answer.kbps == null && tierKbps != null,
         )
     }
 

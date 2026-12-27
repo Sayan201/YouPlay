@@ -130,6 +130,7 @@ object SourceResolver {
         isExplicit = uri.getQueryParameter("e")?.let { it == "1" },
         isVideo = uri.getQueryParameter("m") == "1",
         isLive = uri.getQueryParameter("live") == "1",
+        videoId = uri.getQueryParameter("v")?.takeIf { it.isNotBlank() },
     )
 
     /**

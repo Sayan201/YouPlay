@@ -3956,6 +3956,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         album = audio.albumName,
                         isExplicit = audio.isExplicit,
                         isVideo = audio.isVideo,
+                        videoId = audio.videoId.takeIf {
+                            it.isNotBlank() && com.music.bitchord.data.sources.SourceTrackKeys.parse(it) == null
+                        },
                     ),
                 )
                 if (warmed != null) {
