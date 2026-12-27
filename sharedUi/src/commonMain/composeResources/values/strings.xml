@@ -449,4 +449,7 @@
     <string name="audio_sources_row_label">Audio sources</string>
     <string name="audio_sources_row_subtitle">Verify Tidal, Qobuz &amp; addons</string>
     <string name="audio_sources_reverify_needed">Re-verification needed</string>
+    <string name="crossfade_row_label">Crossfade</string>
+    <string name="crossfade_row_off">Off</string>
+    <string name="crossfade_row_seconds">%1$ds transition</string>
 </resources>

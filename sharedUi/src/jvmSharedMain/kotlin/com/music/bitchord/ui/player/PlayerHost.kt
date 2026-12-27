@@ -324,6 +324,7 @@ interface PlayerSettingsSource {
     val showNerdStats: StateFlow<Boolean>
     val smartAnalysis: StateFlow<SmartAnalysis>
     val smartFadeEnabled: StateFlow<Boolean>
+    val crossfadeSeconds: StateFlow<Int>? get() = null
     val automixPerformance: StateFlow<AutomixPerformanceMode>? get() = null
     val automixTempoMatching: StateFlow<Boolean>? get() = null
     val autoSwitchHqAudio: StateFlow<Boolean>? get() = null
@@ -367,6 +368,7 @@ interface PlayerSettingsSource {
     val tapArtworkToToggleFullScreen: StateFlow<Boolean> get() = MutableStateFlow(true)
     fun setTapArtworkToToggleFullScreen(value: Boolean) {}
     fun setSmartFadeEnabled(value: Boolean) {}
+    fun setCrossfadeSeconds(value: Int) {}
     fun setAutomixPerformance(value: AutomixPerformanceMode) {}
     fun setAutomixTempoMatching(value: Boolean) {}
     fun setAutoSwitchHqAudio(value: Boolean) {}

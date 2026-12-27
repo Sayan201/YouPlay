@@ -392,4 +392,7 @@
     <string name="audio_sources_row_label">מקורות שמע</string>
     <string name="audio_sources_row_subtitle">אמת את Tidal, Qobuz ותוספים</string>
     <string name="audio_sources_reverify_needed">נדרש אימות מחדש</string>
+    <string name="crossfade_row_label">עמעום צולב</string>
+    <string name="crossfade_row_off">כבוי</string>
+    <string name="crossfade_row_seconds">מעבר של %1$ds</string>
 </resources>

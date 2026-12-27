@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -192,6 +193,7 @@ internal fun AudioOutputSheet(
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val smartFadeEnabled by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    val crossfadeSeconds = PlayerSettings.crossfadeSeconds?.collectAsStateWithLifecycle()?.value
     val autoSwitchHqAudio = PlayerSettings.autoSwitchHqAudio?.collectAsStateWithLifecycle()?.value
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlass by PlayerSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -400,6 +402,24 @@ internal fun AudioOutputSheet(
                         opaque = reduceDynamicBlur,
                         accentColor = accentColor,
                     )
+                }
+                if (crossfadeSeconds != null) {
+                    CrossfadeRow(
+                        seconds = crossfadeSeconds,
+                        opaque = reduceDynamicBlur,
+                        liquidGlass = useLiquidGlassSurface,
+                        accentColor = accentColor,
+                        onChange = { PlayerSettings.setCrossfadeSeconds(it) },
+                    )
+                    if (crossfadeSeconds > 0) {
+                        CrossfadePreferences(
+                            seconds = crossfadeSeconds,
+                            liquidGlass = useLiquidGlassSurface,
+                            opaque = reduceDynamicBlur,
+                            accentColor = accentColor,
+                            onSelect = { PlayerSettings.setCrossfadeSeconds(it) },
+                        )
+                    }
                 }
                 if (autoSwitchHqAudio != null) {
                     AutoSwitchHqRow(
@@ -807,6 +827,127 @@ private fun AutomixRow(
         )
     }
 }
+
+/**
+ * Toggles fixed-length crossfade alongside Automix directly from Audio options.
+ */
+@Composable
+private fun CrossfadeRow(
+    seconds: Int,
+    opaque: Boolean,
+    liquidGlass: Boolean,
+    accentColor: Color?,
+    onChange: (Int) -> Unit,
+) {
+    val enabled = seconds > 0
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "crossfadeRowScale",
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .audioSheetCardSurface(
+                shape = AUDIO_PILL_SHAPE,
+                highlighted = enabled,
+                liquidGlass = liquidGlass,
+                opaque = opaque,
+                accentColor = accentColor,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onChange(if (enabled) 0 else DEFAULT_CROSSFADE_SECONDS)
+            }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = audioSheetIconModifier(highlighted = enabled, liquidGlass = liquidGlass),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Waves,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = if (enabled) 1f else 0.78f),
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.crossfade_row_label),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (enabled) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = Color.White.copy(alpha = if (enabled) 1f else 0.90f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (enabled) {
+                    stringResource(Res.string.crossfade_row_seconds, seconds)
+                } else {
+                    stringResource(Res.string.crossfade_row_off)
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.60f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IosSwitch(
+            checked = enabled,
+            onCheckedChange = {
+                haptics.play(Haptic.Select)
+                onChange(if (it) DEFAULT_CROSSFADE_SECONDS else 0)
+            },
+            darkSurface = true,
+            accentOverride = accentColor,
+        )
+    }
+}
+
+@Composable
+private fun CrossfadePreferences(
+    seconds: Int,
+    liquidGlass: Boolean,
+    opaque: Boolean,
+    accentColor: Color?,
+    onSelect: (Int) -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CROSSFADE_PRESETS.forEach { preset ->
+            AutomixChoicePill(
+                label = "${preset}s",
+                selected = seconds == preset,
+                liquidGlass = liquidGlass,
+                opaque = opaque,
+                accentColor = accentColor,
+                onClick = { onSelect(preset) },
+            )
+        }
+    }
+}
+
+private const val DEFAULT_CROSSFADE_SECONDS = 6
+private val CROSSFADE_PRESETS = listOf(3, 6, 9, 12)
 
 /**
  * Toggles whether late cold-start HQ/lossless upgrades switch automatically or wait for a tap.

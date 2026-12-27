@@ -392,4 +392,7 @@
     <string name="audio_sources_row_label">音訊來源</string>
     <string name="audio_sources_row_subtitle">驗證 Tidal、Qobuz 和外掛</string>
     <string name="audio_sources_reverify_needed">需要重新驗證</string>
+    <string name="crossfade_row_label">交叉淡入淡出</string>
+    <string name="crossfade_row_off">關閉</string>
+    <string name="crossfade_row_seconds">%1$d秒過渡</string>
 </resources>

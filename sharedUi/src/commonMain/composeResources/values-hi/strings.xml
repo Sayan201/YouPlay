@@ -396,4 +396,7 @@
     <string name="audio_sources_row_label">ऑडियो स्रोत</string>
     <string name="audio_sources_row_subtitle">Tidal, Qobuz और ऐड-ऑन सत्यापित करें</string>
     <string name="audio_sources_reverify_needed">पुनः सत्यापन आवश्यक है</string>
+    <string name="crossfade_row_label">क्रॉसफ़ेड</string>
+    <string name="crossfade_row_off">बंद</string>
+    <string name="crossfade_row_seconds">%1$ds ट्रांज़िशन</string>
 </resources>

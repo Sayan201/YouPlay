@@ -392,4 +392,7 @@
     <string name="audio_sources_row_label">แหล่งเสียง</string>
     <string name="audio_sources_row_subtitle">ยืนยัน Tidal, Qobuz และส่วนเสริม</string>
     <string name="audio_sources_reverify_needed">ต้องยืนยันอีกครั้ง</string>
+    <string name="crossfade_row_label">ครอสเฟด</string>
+    <string name="crossfade_row_off">ปิด</string>
+    <string name="crossfade_row_seconds">เปลี่ยนเพลง %1$d วิ</string>
 </resources>

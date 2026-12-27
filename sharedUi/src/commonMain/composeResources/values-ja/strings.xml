@@ -392,4 +392,7 @@
     <string name="audio_sources_row_label">オーディオソース</string>
     <string name="audio_sources_row_subtitle">Tidal、Qobuz、アドオンを確認</string>
     <string name="audio_sources_reverify_needed">再認証が必要です</string>
+    <string name="crossfade_row_label">クロスフェード</string>
+    <string name="crossfade_row_off">オフ</string>
+    <string name="crossfade_row_seconds">%1$d秒の切り替え</string>
 </resources>

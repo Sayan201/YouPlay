@@ -392,4 +392,7 @@
     <string name="audio_sources_row_label">Fontes de áudio</string>
     <string name="audio_sources_row_subtitle">Verificar Tidal, Qobuz e extensões</string>
     <string name="audio_sources_reverify_needed">Reverificação necessária</string>
+    <string name="crossfade_row_label">Crossfade</string>
+    <string name="crossfade_row_off">Desativado</string>
+    <string name="crossfade_row_seconds">Transição de %1$ds</string>
 </resources>

@@ -396,4 +396,7 @@
     <string name="audio_sources_row_label">Źródła audio</string>
     <string name="audio_sources_row_subtitle">Zweryfikuj Tidal, Qobuz i dodatki</string>
     <string name="audio_sources_reverify_needed">Wymagana ponowna weryfikacja</string>
+    <string name="crossfade_row_label">Przenikanie</string>
+    <string name="crossfade_row_off">Wyłączone</string>
+    <string name="crossfade_row_seconds">Przejście %1$ds</string>
 </resources>

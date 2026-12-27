@@ -374,7 +374,7 @@ object AppSettings {
 
     /** Allowed duration difference when replacing a playing stream with one from a source. */
     /** Whether cold starts that finish resolving HQ audio late swap automatically instead of offering a manual pill. */
-    val autoSwitchHqAudio = MutableStateFlow(false)
+    val autoSwitchHqAudio = MutableStateFlow(true)
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
 
     /**
@@ -444,7 +444,7 @@ object AppSettings {
     // [SourceResolver.requestForNow][com.music.bitchord.data.sources.SourceResolver.requestForNow],
     // which now reads [effectiveAudioQuality] and nothing else.
 
-    val crossfadeSeconds = MutableStateFlow(0)
+    val crossfadeSeconds = MutableStateFlow(DEFAULT_CROSSFADE_SECONDS)
     val crossfadeCurve = MutableStateFlow(CrossfadeCurve.SMOOTH_S)
 
     /**
@@ -1298,7 +1298,7 @@ object AppSettings {
         migrateSingleQuality()
         audioQualityWifi.value = readQuality(KEY_QUALITY_WIFI)
         audioQualityCellular.value = readQuality(KEY_QUALITY_CELLULAR)
-        autoSwitchHqAudio.value = prefs.getBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, false)
+        autoSwitchHqAudio.value = prefs.getBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, true)
         upgradeLengthSlackSeconds.value = prefs.getInt(
             KEY_UPGRADE_LENGTH_SLACK_SECONDS,
             DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS,
@@ -1315,7 +1315,7 @@ object AppSettings {
         customDownloadLocationUri.value = prefs.getString(KEY_CUSTOM_DOWNLOAD_LOCATION_URI, null)
         downloadLyricsOffline.value = prefs.getBoolean(KEY_DOWNLOAD_LYRICS_OFFLINE, false)
         neverAskDownloadLyricsOffline.value = prefs.getBoolean(KEY_NEVER_ASK_DOWNLOAD_LYRICS_OFFLINE, false)
-        crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
+        crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, DEFAULT_CROSSFADE_SECONDS)
         crossfadeCurve.value = runCatching {
             CrossfadeCurve.valueOf(
                 prefs.getString(KEY_CROSSFADE_CURVE, CrossfadeCurve.SMOOTH_S.name)
@@ -4138,6 +4138,7 @@ object AppSettings {
     private const val KEY_NEVER_ASK_DOWNLOAD_LYRICS_OFFLINE = "never_ask_download_lyrics_offline"
     private const val DEFAULT_QUICK_PICKS_SHELF_TITLE = "Quick picks"
     private const val KEY_LOSSLESS = "lossless_audio"
+    private const val DEFAULT_CROSSFADE_SECONDS = 6
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_CROSSFADE_CURVE = "crossfade_curve"
     private const val KEY_SMART_FADE = "smart_fade_enabled"

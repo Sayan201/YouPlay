@@ -290,7 +290,17 @@ object SourceResolver {
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val quick = rankedAbove(youtube.configId, active).filter { it.kind.worthPrefetching }
         if (quick.isEmpty()) return null
-        val (source, stream) = bestAcross(quick, target, requestForNow()) ?: return null
+        val request = requestForNow()
+        val preferLossless = request is StreamRequest.Lossless && quick.any { it.kind.canServeLossless }
+        val (source, stream) = bestAcross(
+            quick,
+            target,
+            request,
+            // Don't let a fast lossy answer (e.g. JioSaavn 320kbps in ~0.3s) cancel
+            // Tidal/Qobuz before they finish during background prefetch; return as
+            // soon as any lossless source answers, falling back to lossy if none do.
+            stopWhen = { (_, s) -> !preferLossless || s.format.isLossless == true },
+        ) ?: return null
         TrackLog.d(
             TAG,
             "warmed: '${target.title}' from ${source.displayName} at ${stream.format.summary}",
@@ -772,6 +782,7 @@ object SourceResolver {
         strictLength: Boolean = false,
         requireSharedArtist: Boolean = false,
         accept: (MusicSource, SourceStream) -> Boolean = { _, _ -> true },
+        stopWhen: (Pair<MusicSource, SourceStream>) -> Boolean = { true },
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
         val running: MutableList<Deferred<Pair<MusicSource, SourceStream?>>> = sources
             .map { source ->
@@ -810,7 +821,8 @@ object SourceResolver {
                 // playing, and its caller explicitly requested every source's
                 // patient result. Let every source finish so a fast lower tier
                 // cannot cancel a later, better rendition.
-                if (best != null && !waitForAll) break
+                val candidate = best
+                if (candidate != null && !waitForAll && stopWhen(candidate)) break
             }
         } finally {
             running.forEach { it.cancel() }

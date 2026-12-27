@@ -135,6 +135,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showNerdStats get() = AppSettings.showNerdStats
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val smartFadeEnabled get() = AppSettings.activeSmartFadeEnabled
+        override val crossfadeSeconds get() = AppSettings.crossfadeSeconds
+        override fun setCrossfadeSeconds(value: Int) = AppSettings.setCrossfadeSeconds(value)
         override val automixPerformance get() = AppSettings.automixPerformanceMode
         override val automixTempoMatching get() = AppSettings.activeAutomixTempoMatching
         override val autoSwitchHqAudio get() = AppSettings.autoSwitchHqAudio
