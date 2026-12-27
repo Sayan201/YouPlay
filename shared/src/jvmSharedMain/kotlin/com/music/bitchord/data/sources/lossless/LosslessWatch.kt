@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * reporting it once lossless is actually in use. Android and desktop supply their own [switchOff]
  * and [inUse] flows; the phone also defaults to its source registry and effective quality.
  */
-internal object LosslessWatch {
+object LosslessWatch {
 
     /** [provider]'s session losses, starting with one already standing when collection begins. */
     fun lossesOf(provider: LosslessProvider): Flow<Unit> =
