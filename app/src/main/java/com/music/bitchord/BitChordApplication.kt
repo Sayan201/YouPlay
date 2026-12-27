@@ -133,7 +133,32 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory {
         // share one keystore master key and a first launch must not have two
         // threads racing to create it. Deliberately not joined on the main thread.
         thread(name = "startup-init") {
+            // Tidal/Qobuz broker sessions are secrets, so the encrypted store; wired before the
+            // registry builds those sources, which read it.
+            com.music.bitchord.auth.EncryptedPrefs.open(this, "bitchord_lossless", "bitchord_lossless_plain").let { prefs ->
+                com.music.bitchord.data.sources.lossless.LosslessStore.read = { prefs.getString(it, null) }
+                com.music.bitchord.data.sources.lossless.LosslessStore.write = { key, value -> prefs.edit().putString(key, value).apply() }
+            }
+            // A session that ran out while the app was closed is reported (and its source switched off) like any other.
+            com.music.bitchord.data.sources.lossless.LosslessProvider.all.forEach { it.session.reload() }
+            // Tidal's DASH manifests, played by ExoPlayer from a file; segment URLs are absolute.
+            java.io.File(cacheDir, "lossless-manifests").let { dir ->
+                dir.deleteRecursively()
+                com.music.bitchord.data.sources.lossless.LosslessStore.manifestFile = { name, mpd ->
+                    dir.mkdirs()
+                    android.net.Uri.fromFile(java.io.File(dir, name).apply { writeText(mpd) }).toString()
+                }
+            }
             SourceRegistry.init(this)
+            com.music.bitchord.data.sources.LosslessSource.watchExpiry(CoroutineScope(Dispatchers.Main)) { provider ->
+                android.widget.Toast.makeText(
+                    this,
+                    getString(R.string.lossless_verify_expired_notice, provider.label),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+            // Renews a session before it ends even with the app closed; a failure is a notification.
+            com.music.bitchord.data.sources.LosslessReminderAlarms.install(this, CoroutineScope(Dispatchers.Main))
             AndroidStreamHooks.initInnerTubeX(this)
             // Its own directory: canvas clips are looping video, not audio, and
             // belong in a cache AudioCache's own limit and eviction policy were

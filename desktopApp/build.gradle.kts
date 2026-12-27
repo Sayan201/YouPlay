@@ -54,6 +54,10 @@ val desktopModuleIndexUrl = localProperty("MODULE_INDEX_URL")
 val listenTogetherServer = localProperty("LISTEN_TOGETHER_SERVER")
 val lastfmApiKey = localProperty("LASTFM_API_KEY")
 val lastfmSecret = localProperty("LASTFM_SECRET")
+// The build-seeded HiRes-Nightly addon and the lossless client identity; blank leaves them off.
+val nightlyUrl = localProperty("NIGHTLY_URL").trimEnd('/')
+val nightlyToken = localProperty("NIGHTLY_TOKEN")
+val nightlyUa = localProperty("NIGHTLY_UA")
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -507,6 +511,15 @@ compose.desktop {
         }
         if (listenTogetherServer.isNotBlank()) {
             jvmArgs("-Dbitchord.listentogether.server=$listenTogetherServer")
+        }
+        if (nightlyUrl.isNotBlank()) {
+            jvmArgs("-Dbitchord.nightly.url=$nightlyUrl")
+        }
+        if (nightlyToken.isNotBlank()) {
+            jvmArgs("-Dbitchord.nightly.token=$nightlyToken")
+        }
+        if (nightlyUa.isNotBlank()) {
+            jvmArgs("-Dbitchord.nightly.ua=$nightlyUa")
         }
 
         buildTypes.release.proguard {

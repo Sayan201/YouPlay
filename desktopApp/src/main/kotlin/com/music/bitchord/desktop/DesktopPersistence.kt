@@ -142,6 +142,23 @@ class DesktopPersistence {
             if (none { it.kind == DesktopSourceKind.YOUTUBE }) {
                 add(DesktopSourceConfig("youtube", DesktopSourceKind.YOUTUBE))
             }
+            // Off until the listener turns them on and passes the broker's check.
+            if (none { it.kind == DesktopSourceKind.QOBUZ }) add(DesktopSourceConfig("qobuz", DesktopSourceKind.QOBUZ, enabled = false))
+            if (none { it.kind == DesktopSourceKind.TIDAL }) add(DesktopSourceConfig("tidal", DesktopSourceKind.TIDAL, enabled = false))
+        }
+
+        val nightlyUrl = System.getProperty("bitchord.nightly.url").orEmpty().trim().trimEnd('/')
+        val nightlyToken = System.getProperty("bitchord.nightly.token").orEmpty().trim()
+        val nightlyUa = System.getProperty("bitchord.nightly.ua").orEmpty().trim()
+        if (nightlyUrl.isNotBlank()) {
+            val idx = withBuiltIns.indexOfFirst { it.id == BUILD_STREAM_ID }
+            if (idx < 0) {
+                withBuiltIns.add(DesktopSourceConfig(BUILD_STREAM_ID, DesktopSourceKind.ADDON, label = NIGHTLY_LABEL, enabled = false, baseUrl = nightlyUrl, apiKey = nightlyToken, userAgent = nightlyUa))
+            } else {
+                val updated = withBuiltIns[idx].copy(label = withBuiltIns[idx].label.ifBlank { NIGHTLY_LABEL }, baseUrl = nightlyUrl, apiKey = nightlyToken, userAgent = nightlyUa)
+                withBuiltIns.removeAt(idx)
+                withBuiltIns.add(updated)
+            }
         }
 
         // YouTube remains the non-removable catalogue fallback, matching the Android source
@@ -305,6 +322,8 @@ class DesktopPersistence {
         private const val KEY_AUDIO_QUALITY = "audio_quality"
         private const val KEY_AUDIO_QUALITY_RUNGS = "audio_quality_rungs"
         const val KEY_SOURCE_CONFIGS = "source_configs"
+        const val BUILD_STREAM_ID = NIGHTLY_SOURCE_ID
+        const val NIGHTLY_LABEL = "HiRes-Nightly"
         const val KEY_SOURCE_CONFIGS_PROTECTED = "source_configs_dpapi_v1"
         const val MAX_HISTORY = 100
         const val MAX_QUEUE = 200

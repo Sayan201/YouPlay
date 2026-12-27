@@ -43,6 +43,23 @@ internal enum class DesktopSourceKind(
         supportsLossless = true,
         rank = 1,
     ),
+    /** Built-in Tidal through the SpotiFLAC extensions' broker; see [DesktopLossless]. */
+    TIDAL(
+        label = "Tidal",
+        detail = "Lossless FLAC from Tidal",
+        labels = listOf("FLAC", "Lossless"),
+        needsServer = false,
+        supportsLossless = true,
+        rank = 1,
+    ),
+    QOBUZ(
+        label = "Qobuz",
+        detail = "Lossless and Hi-Res FLAC from Qobuz",
+        labels = listOf("FLAC", "Lossless", "Hi-Res"),
+        needsServer = false,
+        supportsLossless = true,
+        rank = 1,
+    ),
     JIOSAAVN(
         label = "JioSaavn",
         detail = "High Quality · 320kbps",
@@ -105,6 +122,12 @@ internal data class DesktopSourceConfig(
     val enabled: Boolean = true,
     /** The addon manifest's `allowDownloads`, as last read. */
     val allowDownloads: Boolean = true,
+    /**
+     * The User-Agent this addon is asked with, or blank for [DesktopAddonClient.USER_AGENT]. Some
+     * addons only answer the client they were written for.
+     */
+    val userAgent: String = "",
+    val apiKey: String = "",
 ) {
     val displayName: String
         get() = label.ifBlank {
@@ -120,14 +143,28 @@ internal data class DesktopSourceConfig(
     /** Whether this entry exists because the user added it, and so can be removed. */
     val isUserAdded: Boolean
         get() = kind == DesktopSourceKind.ADDON || kind == DesktopSourceKind.CUSTOM_MODULE
+
+    /** User-added and reorderable: the build-seeded Nightly addon has a fixed place. */
+    val isReorderable: Boolean
+        get() = isUserAdded && id != NIGHTLY_SOURCE_ID
 }
+
+/** The build-seeded HiRes-Nightly addon's id. */
+internal const val NIGHTLY_SOURCE_ID = "__build_nightly__"
 
 /**
  * The walk order: by kind rank, and within a rank by the order the list is stored in, which is the
  * order the user added or arranged them in.
  */
-internal fun List<DesktopSourceConfig>.inSourceOrder(): List<DesktopSourceConfig> =
-    sortedBy { it.kind.rank }
+internal fun List<DesktopSourceConfig>.inSourceOrder(): List<DesktopSourceConfig> {
+    val userAddons = filter(DesktopSourceConfig::isReorderable)
+    val nightly = firstOrNull { it.id == NIGHTLY_SOURCE_ID }
+    val lossless = filter { it.kind == DesktopSourceKind.QOBUZ || it.kind == DesktopSourceKind.TIDAL }
+        .sortedWith(compareBy({ it.kind.rank }, { if (it.kind == DesktopSourceKind.QOBUZ) 0 else 1 }))
+    val rest = filter { !it.isUserAdded && it.kind != DesktopSourceKind.QOBUZ && it.kind != DesktopSourceKind.TIDAL }
+        .sortedBy { it.kind.rank }
+    return userAddons + lossless + listOfNotNull(nightly) + rest
+}
 
 /** URL identity used to reject a second config for the same addon. */
 internal fun canonicalSourceUrl(raw: String): String {
@@ -160,12 +197,12 @@ internal fun moveUserSource(
     sourceId: String,
     delta: Int,
 ): List<DesktopSourceConfig> {
-    val userAdded = configs.inSourceOrder().filter(DesktopSourceConfig::isUserAdded).toMutableList()
+    val userAdded = configs.inSourceOrder().filter(DesktopSourceConfig::isReorderable).toMutableList()
     val from = userAdded.indexOfFirst { it.id == sourceId }
     if (from < 0) return configs
     val to = (from + delta).coerceIn(0, userAdded.lastIndex)
     if (from == to) return configs
     val moved = userAdded.removeAt(from)
     userAdded.add(to, moved)
-    return (userAdded + configs.filterNot(DesktopSourceConfig::isUserAdded)).inSourceOrder()
+    return (userAdded + configs.filterNot(DesktopSourceConfig::isReorderable)).inSourceOrder()
 }

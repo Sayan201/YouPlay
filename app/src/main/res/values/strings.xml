@@ -2009,4 +2009,21 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+
+    <string name="lossless_verified">Verified</string>
+    <string name="lossless_verify_on_enable">Verifies when turned on</string>
+    <string name="lossless_verify_title">Verify %1$s</string>
+    <string name="lossless_verify_browser_hint">Complete the Cloudflare check in your browser. YouPlay finishes by itself.</string>
+    <string name="lossless_verified_toast">%1$s verified</string>
+    <string name="lossless_verify_failed">Verification failed</string>
+    <string name="lossless_verify_unreachable">Verification service unreachable</string>
+    <string name="lossless_verify_expired_notice">%1$s needs verifying again. Turn it on again in Sources to keep lossless.</string>
+    <string name="lossless_verify_expired">Verification expired · turn on again</string>
+    <string name="lossless_verified_until">Verified · until %1$s</string>
+    <string name="lossless_expiring_title">%1$s session ending soon</string>
+    <string name="lossless_expiring_body">Ends in %1$d min. Tap to renew it.</string>
+    <string name="lossless_renew_failed_body">Couldn’t renew it automatically. It ends in %1$d min; tap to try again.</string>
+    <string name="lossless_renewed_until">%1$s renewed until %2$s</string>
+    <string name="lossless_renew_failed">Couldn’t renew %1$s. Renew it yourself from the addon.</string>
+    <string name="lossless_channel">Lossless sessions</string>
 </resources>

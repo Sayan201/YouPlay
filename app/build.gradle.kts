@@ -47,6 +47,22 @@ val lastfmSecret: String = (
  * builds and runs, and simply asks for an address the first time somebody opens
  * the screen. See ListenTogether.DEFAULT_SERVER.
  */
+val nightlyUrl: String = (
+    localProps.getProperty("NIGHTLY_URL")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("NIGHTLY_URL")?.takeIf { it.isNotBlank() }
+        ?: ""
+    ).trim().trimEnd('/')
+val nightlyToken: String = (
+    localProps.getProperty("NIGHTLY_TOKEN")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("NIGHTLY_TOKEN")?.takeIf { it.isNotBlank() }
+        ?: ""
+    ).trim()
+val nightlyUa: String = (
+    localProps.getProperty("NIGHTLY_UA")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("NIGHTLY_UA")?.takeIf { it.isNotBlank() }
+        ?: ""
+    ).trim()
+
 val listenTogetherServer: String = (
     localProps.getProperty("LISTEN_TOGETHER_SERVER")
         ?: System.getenv("LISTEN_TOGETHER_SERVER")
@@ -89,6 +105,9 @@ android {
         // Last.fm credentials are supplied locally and never committed.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "NIGHTLY_URL", "\"${nightlyUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "NIGHTLY_TOKEN", "\"${nightlyToken.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "NIGHTLY_UA", "\"${nightlyUa.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",

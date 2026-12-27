@@ -35,10 +35,22 @@ import java.util.concurrent.TimeUnit
  * request abandoned after it has already reached somebody's server is work
  * their server did for nobody.
  */
-class AddonClient(rawBaseUrl: String) {
+class AddonClient(rawBaseUrl: String, userAgent: String = "", apiKey: String = "") {
 
     /** Where this addon lives, with `/manifest.json` and trailing slashes off. */
     val baseUrl: String = normalizeBase(rawBaseUrl)
+
+    /** What every request to this addon says it is — see [SourceConfig.userAgent]. */
+    val userAgent: String = userAgent.trim().ifBlank { DEFAULT_USER_AGENT }
+
+    /** When set, stream uses `?id=` and sends X-API-Key / Bearer headers. */
+    val apiKey: String = apiKey.trim()
+
+    /** Whether [url] is on this addon's own server rather than somewhere it hands off to. */
+    fun ownsHost(url: String): Boolean {
+        val host = url.toHttpUrlOrNull()?.host ?: return false
+        return host.equals(baseUrl.toHttpUrlOrNull()?.host, ignoreCase = true)
+    }
 
     private val json = Json {
         isLenient = true
@@ -122,6 +134,59 @@ class AddonClient(rawBaseUrl: String) {
         fetch<AddonSearchResponse>(endpoint(listOf("search"), mapOf("q" to PROBE_QUERY)))
             .map { it.tracks.size }
 
+    // ── Nightly ───────────────────────────────────────────────────────────
+
+    /** A right key gets 400 ("missing id") from the endpoint; a wrong or missing one gets 401. */
+    suspend fun probeBase(): Result<Unit> = runCatching {
+        baseUrl.toHttpUrlOrNull() ?: throw AddonException("That is not a usable address")
+        val requestBuilder = Request.Builder().url(baseUrl)
+            .header("Accept", "application/json")
+            .header("User-Agent", userAgent)
+        if (apiKey.isNotBlank()) {
+            requestBuilder.header("X-API-Key", apiKey)
+            requestBuilder.header("Authorization", "Bearer $apiKey")
+        }
+        client.newCall(requestBuilder.build()).execute().use { response ->
+            when {
+                response.code == 401 || response.code == 403 ->
+                    throw AddonException("The addon refused its key (HTTP ${response.code})")
+                response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
+            }
+        }
+    }
+
+    /**
+     * Seconds of audio in the FLAC at [url], from its STREAMINFO block, and the file's total size
+     * from `Content-Range` (null if unstated). Null when it isn't a FLAC or can't be reached.
+     */
+    suspend fun flacInfo(url: String, headers: Map<String, String> = emptyMap()): Pair<Int, Long?>? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val requestBuilder = Request.Builder().url(url)
+                    .header("Range", "bytes=0-41")
+                    .header("User-Agent", userAgent)
+                if (apiKey.isNotBlank()) {
+                    requestBuilder.header("X-API-Key", apiKey)
+                    requestBuilder.header("Authorization", "Bearer $apiKey")
+                }
+                headers.forEach { (k, v) -> if (k != "Range") requestBuilder.header(k, v) }
+                client.newCall(requestBuilder.build()).execute().use { response ->
+                    val head = response.body?.bytes() ?: return@runCatching null
+                    if (head.size < 42 || String(head, 0, 4, Charsets.ISO_8859_1) != "fLaC") return@runCatching null
+                    val b = { i: Int -> head[8 + i].toLong() and 0xFF } // STREAMINFO payload starts at byte 8
+                    val rate = (b(10) shl 12) or (b(11) shl 4) or (b(12) shr 4)
+                    val samples = ((b(13) and 0xF) shl 32) or (b(14) shl 24) or (b(15) shl 16) or (b(16) shl 8) or b(17)
+                    val total = response.header("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
+                    if (rate <= 0 || samples <= 0) null else (samples / rate).toInt().takeIf { it > 0 }?.let { it to total }
+                }
+            }.getOrNull()
+        }
+
+    suspend fun firstFlac(urls: List<String>, headers: Map<String, String> = emptyMap()): Pair<String, Pair<Int, Long?>>? {
+        for (url in urls) flacInfo(url, headers)?.let { return url to it }
+        return null
+    }
+
     // ── Search ────────────────────────────────────────────────────────────
 
     /**
@@ -158,8 +223,16 @@ class AddonClient(rawBaseUrl: String) {
      * a `/` or a `?` would otherwise rewrite the request into a different
      * endpoint entirely.
      */
-    suspend fun stream(trackId: String, tier: String): Result<AddonStream> {
-        val params = settingsFor(tier)
+    suspend fun stream(trackId: String, tier: String, stereoOnly: Boolean = false): Result<AddonStream> {
+        if (apiKey.isNotBlank()) {
+            return streams.get(
+                key = keyOf(trackId),
+                describe = { "▶ nightly(${redact(baseUrl)}) id=$trackId" },
+            ) {
+                fetch<AddonStream>(endpoint(emptyList(), mapOf("id" to trackId)))
+            }
+        }
+        val params = settingsFor(tier, stereoOnly)
         return streams.get(
             key = keyOf(trackId, params.toString()),
             describe = { "▶ addon stream(${redact(baseUrl)}) id=$trackId tier=$tier" },
@@ -198,7 +271,7 @@ class AddonClient(rawBaseUrl: String) {
      * Last comes `atmos`, which is the one parameter here that is not about
      * quality. See [atmosHint].
      */
-    private suspend fun settingsFor(tier: String): Map<String, String> {
+    private suspend fun settingsFor(tier: String, stereoOnly: Boolean = false): Map<String, String> {
         val declared = manifest().getOrNull()?.settings.orEmpty()
         val params = LinkedHashMap<String, String>()
         declared.forEach { setting ->
@@ -211,7 +284,22 @@ class AddonClient(rawBaseUrl: String) {
                 .mapNotNull { it.stringValue }
             params[QUALITY_KEY] = matchTier(tier, options) ?: tier
         }
-        atmosHint()?.let { params.putIfAbsent(ATMOS_KEY, it) }
+        if (stereoOnly) {
+            // Asked for the stereo mix by name, so nothing that lets the addon
+            // swap in an immersive one: no hint, and a declared `atmos`
+            // setting pinned to its "off" value rather than its default.
+            val atmosSetting = declared.firstOrNull { it.key == ATMOS_KEY }
+            if (atmosSetting == null) {
+                params.remove(ATMOS_KEY)
+            } else {
+                params[ATMOS_KEY] = atmosSetting.options
+                    .mapNotNull { it.stringValue }
+                    .firstOrNull { ATMOS_OFF.matches(it) }
+                    ?: ATMOS_NEVER
+            }
+        } else {
+            atmosHint()?.let { if (ATMOS_KEY !in params) params[ATMOS_KEY] = it }
+        }
         return params
     }
 
@@ -322,10 +410,14 @@ class AddonClient(rawBaseUrl: String) {
             )?.let { throw AddonException(it) }
             (quietUntilMs - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
 
-            val request = Request.Builder().url(currentUrl)
+            val requestBuilder = Request.Builder().url(currentUrl)
                 .header("Accept", "application/json")
-                .header("User-Agent", USER_AGENT)
-                .build()
+                .header("User-Agent", userAgent)
+            if (apiKey.isNotBlank()) {
+                requestBuilder.header("X-API-Key", apiKey)
+                requestBuilder.header("Authorization", "Bearer $apiKey")
+            }
+            val request = requestBuilder.build()
 
             var redirect: String? = null
             val wait = client.newCall(request).execute().use { response ->
@@ -426,6 +518,8 @@ class AddonClient(rawBaseUrl: String) {
         /** The spec's immersive-audio hint, and the only value BitChord ever sends for it. */
         private const val ATMOS_KEY = "atmos"
         private const val ATMOS_AUTO = "auto"
+        private const val ATMOS_NEVER = "0"
+        private val ATMOS_OFF = Regex("0|false|off|no|none|never|stereo", RegexOption.IGNORE_CASE)
 
         private val LOSSLESS_WORDS = listOf("lossless", "flac", "hifi", "hi-res", "hires", "max", "best")
         private val HIGH_WORDS = listOf("high", "320", "normal", "standard")
@@ -505,7 +599,7 @@ class AddonClient(rawBaseUrl: String) {
         private const val BACKOFF_BASE_MS = 500L
         private const val BACKOFF_CAP_MS = 8_000L
 
-        private val USER_AGENT = "YouPlay/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
+        private val DEFAULT_USER_AGENT = "YouPlay/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
 
         /**
          * What [probeSearch] asks for. Deliberately an ordinary word rather

@@ -613,6 +613,7 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        com.music.bitchord.data.sources.LosslessRenewLink.consume(this, intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val performancePolicy by AppSettings.performancePolicy.collectAsStateWithLifecycle()
@@ -846,6 +847,7 @@ class MainActivity : AppCompatActivity() {
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
+        com.music.bitchord.data.sources.LosslessRenewLink.consume(this, intent)
     }
 }
 

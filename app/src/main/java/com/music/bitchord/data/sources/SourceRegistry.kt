@@ -37,7 +37,7 @@ data class SourceConfig(
     val label: String = "",
     val baseUrl: String = "",
     /** JioSaavn is opt-in because catalogue matches can select the wrong recording. */
-    val enabled: Boolean = kind != SourceKind.JIOSAAVN,
+    val enabled: Boolean = kind != SourceKind.JIOSAAVN && !kind.isLossless,
     /**
      * The addon's `allowDownloads`, as its manifest last said. Stored rather
      * than asked each time so the answer is there without a request — see
@@ -51,7 +51,14 @@ data class SourceConfig(
      * already break that. Refreshed whenever the manifest is next read.
      */
     val checkValidLossless: Boolean = false,
+    /** Optional `User-Agent` override for a seeded/broker addon (e.g. HiRes-Nightly). */
+    val userAgent: String = "",
+    /** Optional API key for a keyed (video-id) addon. Blank for ordinary addons. */
+    val apiKey: String = "",
 ) {
+    /** A user-added source the user may reorder; the build-seeded Nightly addon has a fixed place. */
+    val isReorderable: Boolean
+        get() = kind.isUserAdded && id != SourceRegistry.NIGHTLY_ID
     /** Whether this source is shut out right now because it needs an output that isn't connected. */
     val awaitsLosslessOutput: Boolean
         get() = checkValidLossless && !LosslessOutput.capable
@@ -110,7 +117,19 @@ object SourceRegistry {
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
         val jioOptInMigrationDone = prefs.getBoolean(KEY_JIOSAAVN_OPT_IN_V1, false)
-        val after = sourcesForInit(stored, forceJioSaavnOff = !jioOptInMigrationDone)
+        val seeded = sourcesForInit(stored, forceJioSaavnOff = !jioOptInMigrationDone)
+        // Release builds only: the build-time addon is seeded from BuildConfig values supplied to
+        // release APKs, and debug builds never see it even if local.properties carries the values.
+        val after = if (!com.music.bitchord.BuildConfig.DEBUG) {
+            seedNightly(
+                seeded,
+                com.music.bitchord.BuildConfig.NIGHTLY_URL,
+                com.music.bitchord.BuildConfig.NIGHTLY_TOKEN,
+                com.music.bitchord.BuildConfig.NIGHTLY_UA,
+            )
+        } else {
+            seeded
+        }
 
         // Publish state and the migration marker in one preferences edit. If a
         // process dies after recording the marker but before recording the
@@ -146,7 +165,7 @@ object SourceRegistry {
 
         // The retired built-in module is removed, while a custom module entered
         // by the user is preserved.
-        return seeded
+        val mapped = seeded
             .filterNot { it.kind == SourceKind.MODULE }
             .map { config ->
                 when {
@@ -155,6 +174,17 @@ object SourceRegistry {
                     else -> config
                 }
             }
+
+        // Migration: ensure Qobuz is stored before Tidal so playback tries it first.
+        val tidalIdx = mapped.indexOfFirst { it.kind == SourceKind.TIDAL }
+        val qobuzIdx = mapped.indexOfFirst { it.kind == SourceKind.QOBUZ }
+        return if (tidalIdx >= 0 && qobuzIdx > tidalIdx) {
+            mapped.toMutableList().also {
+                it.add(tidalIdx, it.removeAt(qobuzIdx))
+            }
+        } else {
+            mapped
+        }
     }
 
     /**
@@ -288,7 +318,7 @@ object SourceRegistry {
 
     fun remove(configId: String) {
         val target = config(configId) ?: return
-        if (target.kind in BUILT_IN_KINDS) return
+        if (target.kind in BUILT_IN_KINDS || configId == NIGHTLY_ID) return
         publish(configs.value.filterNot { it.id == configId })
     }
 
@@ -325,14 +355,14 @@ object SourceRegistry {
      * its rank is decided by its kind and is not the user's to set.
      */
     fun reorderAddons(orderedIds: List<String>) {
-        val addons = configs.value.filter { it.kind.isUserAdded }
+        val addons = configs.value.filter { it.isReorderable }
         if (addons.size < 2) return
         val byId = addons.associateBy { it.id }
         val moved = orderedIds.mapNotNull(byId::get)
         val missed = addons.filterNot { config -> moved.any { it.id == config.id } }
         val reordered = moved + missed
         if (reordered.map { it.id } == addons.map { it.id }) return
-        publish(reordered + configs.value.filterNot { it.kind.isUserAdded })
+        publish(reordered + configs.value.filterNot { it.isReorderable })
     }
 
     private fun publish(next: List<SourceConfig>, persist: Boolean = true) {
@@ -456,6 +486,7 @@ object SourceRegistry {
         // Same protocol, same implementation — the kinds differ only in rank.
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)
+        SourceKind.TIDAL, SourceKind.QOBUZ -> LosslessSource(config)
         SourceKind.JIOSAAVN -> JioSaavnSource(config)
         SourceKind.YOUTUBE -> YouTubeSource(config)
     }
@@ -501,7 +532,62 @@ object SourceRegistry {
             .build()
             .toString()
 
-    private val BUILT_IN_KINDS = listOf(SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
+    private val BUILT_IN_KINDS = listOf(
+        SourceKind.QOBUZ,
+        SourceKind.TIDAL,
+        SourceKind.JIOSAAVN,
+        SourceKind.YOUTUBE,
+    )
+
+    /**
+     * Stable id for the build-time custom stream addon so it is upserted rather
+     * than re-added on every launch.
+     */
+    const val NIGHTLY_ID = "__build_nightly__"
+    private const val NIGHTLY_LABEL = "HiRes-Nightly"
+
+    /**
+     * Inserts or updates the build-time stream addon in [configs].
+     *
+     * When [url] is blank, [configs] is returned unchanged — the addon is not
+     * seeded and any existing entry is left as-is so a user who explicitly kept
+     * it can still use it. When [url] is set and no matching entry exists, one
+     * is appended (off by default), with its key and UA. When one already
+     * exists, only its address/key/UA are updated, leaving the user's enabled
+     * and label changes intact.
+     */
+    internal fun seedNightly(
+        configs: List<SourceConfig>,
+        url: String,
+        token: String = "",
+        userAgent: String = "",
+    ): List<SourceConfig> {
+        if (url.isBlank()) return configs
+        val normalizedUrl = AddonClient.normalizeBase(url)
+        val existing = configs.indexOfFirst { it.id == NIGHTLY_ID }
+        return if (existing < 0) {
+            configs + SourceConfig(
+                id = NIGHTLY_ID,
+                kind = SourceKind.ADDON,
+                label = NIGHTLY_LABEL,
+                enabled = false,
+                baseUrl = normalizedUrl,
+                apiKey = token,
+                userAgent = userAgent,
+            )
+        } else {
+            configs.toMutableList().also {
+                val updated = it[existing].copy(
+                    label = it[existing].label.ifBlank { NIGHTLY_LABEL },
+                    baseUrl = normalizedUrl,
+                    apiKey = token,
+                    userAgent = userAgent,
+                )
+                it.removeAt(existing)
+                it.add(updated)
+            }
+        }
+    }
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */

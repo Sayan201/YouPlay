@@ -54,6 +54,8 @@ object TrackMatcher {
         val isVideo: Boolean = false,
         /** True for 24/7 or active live broadcasts (never substituted/upgraded). */
         val isLive: Boolean = false,
+        /** The YouTube video id, when the track is one. Lets ID-keyed addons skip search. */
+        val videoId: String? = null,
     )
 
     fun targetOf(song: Song) = Target(
@@ -64,6 +66,7 @@ object TrackMatcher {
         song.isExplicit,
         song.isVideo,
         song.isLive,
+        song.videoId.takeIf { SourceTrackKeys.parse(it) == null },
     )
 
     // ── Asking ──────────────────────────────────────────────────────────────

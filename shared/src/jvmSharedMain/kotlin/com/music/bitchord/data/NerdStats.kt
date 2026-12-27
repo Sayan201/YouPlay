@@ -356,6 +356,23 @@ object NerdStats {
             ?: SourceTrackKeys.parse(key)?.second?.let { declared[it] }
     }
 
+    val upgradeMisses = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    fun noteUpgradeMiss(mediaId: String?, reason: String) {
+        if (mediaId.isNullOrBlank()) return
+        // ponytail: wholesale clear past 64 entries; LRU if it ever matters.
+        upgradeMisses.update { (if (it.size > 64) emptyMap() else it) + (mediaId to reason) }
+    }
+
+    fun noteDurationMiss(mediaId: String?, source: String, copySec: Int, trackSec: Int) =
+        noteUpgradeMiss(mediaId, "$source copy is ${clock(copySec)}, track is ${clock(trackSec)} (duration mismatch)")
+
+    fun clearUpgradeMiss(mediaId: String?) {
+        if (mediaId != null) upgradeMisses.update { it - mediaId }
+    }
+
+    fun clock(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+
     fun onTrackTransition() {
         current.value = null
     }

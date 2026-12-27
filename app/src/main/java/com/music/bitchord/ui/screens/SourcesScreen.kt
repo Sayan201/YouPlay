@@ -78,6 +78,9 @@ import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceHealth
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
+import com.music.bitchord.data.sources.LosslessSource
+import com.music.bitchord.data.sources.lossless.LosslessProvider
+import com.music.bitchord.auth.LosslessVerifyDialog
 import com.music.bitchord.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -139,6 +142,20 @@ fun SourcesScreen(
 
     /** Last known reachability per source, filled in as the probes come back. */
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
+    val tidalVerified by LosslessProvider.Tidal.session.verified.collectAsStateWithLifecycle()
+    val qobuzVerified by LosslessProvider.Qobuz.session.verified.collectAsStateWithLifecycle()
+    val tidalExpired by LosslessProvider.Tidal.session.expired.collectAsStateWithLifecycle()
+    val qobuzExpired by LosslessProvider.Qobuz.session.expired.collectAsStateWithLifecycle()
+    val tidalUntil by LosslessProvider.Tidal.session.expiresAtMs.collectAsStateWithLifecycle()
+    val qobuzUntil by LosslessProvider.Qobuz.session.expiresAtMs.collectAsStateWithLifecycle()
+    // The source being verified, and its row: closed without a session, the switch goes back off.
+    var verifying by remember { mutableStateOf<Pair<LosslessProvider, String>?>(null) }
+    verifying?.let { (provider, configId) ->
+        LosslessVerifyDialog(provider) {
+            if (!provider.session.verified.value) SourceRegistry.setEnabled(configId, false)
+            verifying = null
+        }
+    }
     val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
 
     // Every source that has a server to reach is probed, so an addon gets a
@@ -226,16 +243,33 @@ fun SourcesScreen(
             // what order the sources are tried in, and restarting the count
             // under a second heading would break the one thing this screen is
             // for.
-            val addons = configs.filter { it.kind.isUserAdded }
-            val fixed = configs.filterNot { it.kind.isUserAdded }
-                .sortedBy { it.kind.rank }
+            val addons = configs.filter { it.isReorderable }
+            val nightly = configs.firstOrNull { it.id == SourceRegistry.NIGHTLY_ID }
+            val lossless = configs.filter { it.kind.isLossless }
+                .sortedWith(compareBy({ it.kind.rank }, { if (it.kind == SourceKind.QOBUZ) 0 else 1 }))
+            val rest = configs.filter { !it.kind.isUserAdded && !it.kind.isLossless }.sortedBy { it.kind.rank }
+            val fixed = lossless + listOfNotNull(nightly) + rest
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
                 { position, config, handle ->
                     SourceRow(
                         position = position,
                         config = config,
-                        health = health[config.id],
+                        health = if (config.kind.isLossless) {
+                            val qobuz = config.kind == SourceKind.QOBUZ
+                            when {
+                                config.enabled && (if (qobuz) qobuzVerified else tidalVerified) -> SourceHealth.Ok(
+                                    (if (qobuz) qobuzUntil else tidalUntil)
+                                        ?.let { stringResource(R.string.lossless_verified_until, localDateTime(it)) }
+                                        ?: stringResource(R.string.lossless_verified),
+                                )
+                                (if (qobuz) qobuzExpired else tidalExpired) ->
+                                    SourceHealth.Rejected(stringResource(R.string.lossless_verify_expired))
+                                else -> SourceHealth.Rejected(stringResource(R.string.lossless_verify_on_enable))
+                            }
+                        } else {
+                            health[config.id]
+                        },
                         // Switched on, but not reached on this connection. Said
                         // on the row rather than by moving the switch, so the
                         // switch keeps meaning "I want this source" and the
@@ -248,7 +282,7 @@ fun SourcesScreen(
                         // Anything the user configured is theirs to edit or
                         // delete. JioSaavn and YouTube have no address to
                         // change, so a tap on them would open an empty editor.
-                        onClick = if (config.kind.needsServer) ({ onEditSource(config) }) else null,
+                        onClick = if (config.kind.needsServer && config.id != SourceRegistry.NIGHTLY_ID) ({ onEditSource(config) }) else null,
                         // YouTube gets no switch at all — see
                         // [SourceRegistry.setEnabled] for why one would be a lie.
                         onToggle = if (config.kind == SourceKind.YOUTUBE) {
@@ -259,6 +293,10 @@ fun SourcesScreen(
                                     onConfirmJioSaavn()
                                 } else {
                                     SourceRegistry.setEnabled(config.id, enabled)
+                                    if (config.kind.isLossless) {
+                                        LosslessSource.toggled(enabled, LosslessSource.providerFor(config.kind))
+                                            ?.let { verifying = it to config.id }
+                                    }
                                 }
                             })
                         },
@@ -1026,4 +1064,16 @@ internal fun SourceEditorAlert(
         onRemove = if (isNew) null else onDelete,
         onDismiss = onDismiss,
     )
+}
+
+
+/** The locale's short time with the date when it isn't today, as the lossless row shows it. */
+private fun localDateTime(epochMs: Long): String {
+    val at = java.time.Instant.ofEpochMilli(epochMs).atZone(java.time.ZoneId.systemDefault())
+    val style = if (at.toLocalDate() == java.time.LocalDate.now()) {
+        java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+    } else {
+        java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)
+    }
+    return at.format(style)
 }
