@@ -395,4 +395,6 @@
     <string name="auto_switch_hq_off">तैयार होने पर बदलने के लिए टैप करें</string>
     <string name="audio_sources_row_label">ऑडियो स्रोत</string>
     <string name="audio_sources_row_subtitle">Tidal, Qobuz और ऐड-ऑन सत्यापित करें</string>
+    <string name="nerd_stats_row_label">नर्ड स्टैट्स</string>
+    <string name="nerd_stats_row_subtitle">प्लेयर पर कोडेक, बिटरेट और सैंपल रेट</string>
 </resources>

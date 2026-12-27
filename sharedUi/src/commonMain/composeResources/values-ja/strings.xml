@@ -391,4 +391,6 @@
     <string name="auto_switch_hq_off">準備できたらタップして切り替え</string>
     <string name="audio_sources_row_label">オーディオソース</string>
     <string name="audio_sources_row_subtitle">Tidal、Qobuz、アドオンを確認</string>
+    <string name="nerd_stats_row_label">詳細統計</string>
+    <string name="nerd_stats_row_subtitle">プレーヤーにコーデック・ビットレートを表示</string>
 </resources>

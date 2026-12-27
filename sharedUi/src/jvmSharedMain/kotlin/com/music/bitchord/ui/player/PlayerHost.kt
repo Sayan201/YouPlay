@@ -322,6 +322,7 @@ interface PlayerSettingsSource {
     val liquidGlass: StateFlow<Boolean> get() = DEFAULT_LIQUID_GLASS
     val liquidGlassIntensity: StateFlow<Float> get() = DEFAULT_LIQUID_GLASS_INTENSITY
     val showNerdStats: StateFlow<Boolean>
+    val nerdStatsToggleSupported: Boolean get() = false
     val smartAnalysis: StateFlow<SmartAnalysis>
     val smartFadeEnabled: StateFlow<Boolean>
     val automixPerformance: StateFlow<AutomixPerformanceMode>? get() = null
@@ -370,6 +371,7 @@ interface PlayerSettingsSource {
     fun setAutomixPerformance(value: AutomixPerformanceMode) {}
     fun setAutomixTempoMatching(value: Boolean) {}
     fun setAutoSwitchHqAudio(value: Boolean) {}
+    fun setShowNerdStats(value: Boolean) {}
 
     val playerCardOrder: StateFlow<List<String>> get() = DEFAULT_PLAYER_CARD_ORDER
     val hiddenPlayerCards: StateFlow<Set<String>> get() = DEFAULT_HIDDEN_PLAYER_CARDS
