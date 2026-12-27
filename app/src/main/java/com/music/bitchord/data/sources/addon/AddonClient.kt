@@ -599,7 +599,7 @@ class AddonClient(rawBaseUrl: String, userAgent: String = "", apiKey: String = "
         private const val BACKOFF_BASE_MS = 500L
         private const val BACKOFF_CAP_MS = 8_000L
 
-        private val DEFAULT_USER_AGENT = "YouPlay/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
+        val DEFAULT_USER_AGENT = "YouPlay/v${com.music.bitchord.BuildConfig.VERSION_NAME}"
 
         /**
          * What [probeSearch] asks for. Deliberately an ordinary word rather
