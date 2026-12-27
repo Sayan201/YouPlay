@@ -386,4 +386,7 @@
     <string name="sponsor_block_cat_outro">Аутро</string>
     <string name="sponsor_block_cat_preview">Анонс / Повтор</string>
     <string name="sponsor_block_cat_filler">Филлер</string>
+    <string name="auto_switch_hq_label">Автопереключение на HQ-аудио</string>
+    <string name="auto_switch_hq_on">При холодном старте переключается автоматически</string>
+    <string name="auto_switch_hq_off">Нажмите для переключения, когда будет готово</string>
 </resources>

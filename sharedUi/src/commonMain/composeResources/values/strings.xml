@@ -443,4 +443,7 @@
     <string name="sponsor_block_cat_outro">Outro</string>
     <string name="sponsor_block_cat_preview">Preview / Recap</string>
     <string name="sponsor_block_cat_filler">Filler</string>
+    <string name="auto_switch_hq_label">Auto-switch to HQ audio</string>
+    <string name="auto_switch_hq_on">Cold starts switch automatically</string>
+    <string name="auto_switch_hq_off">Tap to switch when ready</string>
 </resources>

@@ -386,4 +386,7 @@
     <string name="sponsor_block_cat_outro">Kết thúc</string>
     <string name="sponsor_block_cat_preview">Xem trước / Tóm tắt</string>
     <string name="sponsor_block_cat_filler">Nói ngoài lề</string>
+    <string name="auto_switch_hq_label">Tự động chuyển sang âm thanh HQ</string>
+    <string name="auto_switch_hq_on">Khởi chạy lạnh tự động chuyển</string>
+    <string name="auto_switch_hq_off">Nhấn để chuyển khi sẵn sàng</string>
 </resources>

@@ -127,9 +127,16 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val smartFadeEnabled get() = AppSettings.activeSmartFadeEnabled
         override val automixPerformance get() = AppSettings.automixPerformanceMode
         override val automixTempoMatching get() = AppSettings.activeAutomixTempoMatching
+        override val autoSwitchHqAudio get() = AppSettings.autoSwitchHqAudio
         override fun setAutomixPerformance(value: com.music.bitchord.data.settings.AutomixPerformanceMode) =
             AppSettings.setAutomixPerformanceMode(value)
         override fun setAutomixTempoMatching(value: Boolean) = AppSettings.setActiveAutomixTempoMatching(value)
+        override fun setAutoSwitchHqAudio(value: Boolean) {
+            AppSettings.setAutoSwitchHqAudio(value)
+            if (value) {
+                QualityUpgradeBridge.request(onlyIfShelved = true)
+            }
+        }
         override val smartMixInProgress get() = AppSettings.smartMixInProgress
         override val smartMixBlend get() = AppSettings.smartMixBlend
         override val smartTransitionWindow get() = AppSettings.smartTransitionWindow

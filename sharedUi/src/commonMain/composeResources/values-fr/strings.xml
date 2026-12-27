@@ -386,4 +386,7 @@
     <string name="sponsor_block_cat_outro">Outro</string>
     <string name="sponsor_block_cat_preview">Aperçu / Récap</string>
     <string name="sponsor_block_cat_filler">Remplissage</string>
+    <string name="auto_switch_hq_label">Passer automatiquement en audio HQ</string>
+    <string name="auto_switch_hq_on">Les démarrages à froid basculent automatiquement</string>
+    <string name="auto_switch_hq_off">Appuyez pour changer lorsque prêt</string>
 </resources>

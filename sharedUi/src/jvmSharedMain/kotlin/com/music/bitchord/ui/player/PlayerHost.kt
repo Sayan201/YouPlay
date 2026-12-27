@@ -324,6 +324,7 @@ interface PlayerSettingsSource {
     val smartFadeEnabled: StateFlow<Boolean>
     val automixPerformance: StateFlow<AutomixPerformanceMode>? get() = null
     val automixTempoMatching: StateFlow<Boolean>? get() = null
+    val autoSwitchHqAudio: StateFlow<Boolean>? get() = null
     /** True only while an analysed Automix transition is audibly mixing two tracks. */
     val smartMixInProgress: StateFlow<Boolean>
     /** The Automix blend in flight, for the scrubber's beat glow; null between blends. */
@@ -366,6 +367,7 @@ interface PlayerSettingsSource {
     fun setSmartFadeEnabled(value: Boolean) {}
     fun setAutomixPerformance(value: AutomixPerformanceMode) {}
     fun setAutomixTempoMatching(value: Boolean) {}
+    fun setAutoSwitchHqAudio(value: Boolean) {}
 
     val playerCardOrder: StateFlow<List<String>> get() = DEFAULT_PLAYER_CARD_ORDER
     val hiddenPlayerCards: StateFlow<Set<String>> get() = DEFAULT_HIDDEN_PLAYER_CARDS

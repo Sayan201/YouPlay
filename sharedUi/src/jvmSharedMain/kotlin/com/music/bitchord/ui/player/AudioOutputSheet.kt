@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tv
@@ -186,6 +187,7 @@ internal fun AudioOutputSheet(
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val smartFadeEnabled by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    val autoSwitchHqAudio = PlayerSettings.autoSwitchHqAudio?.collectAsStateWithLifecycle()?.value
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlass by PlayerSettings.liquidGlass.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -392,6 +394,15 @@ internal fun AudioOutputSheet(
                         liquidGlass = useLiquidGlassSurface,
                         opaque = reduceDynamicBlur,
                         accentColor = accentColor,
+                    )
+                }
+                if (autoSwitchHqAudio != null) {
+                    AutoSwitchHqRow(
+                        enabled = autoSwitchHqAudio,
+                        opaque = reduceDynamicBlur,
+                        liquidGlass = useLiquidGlassSurface,
+                        accentColor = accentColor,
+                        onToggle = { PlayerSettings.setAutoSwitchHqAudio(it) },
                     )
                 }
             }
@@ -766,6 +777,93 @@ private fun AutomixRow(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = stringResource(if (enabled) Res.string.automix_output_on else Res.string.automix_output_off),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.60f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IosSwitch(
+            checked = enabled,
+            onCheckedChange = {
+                haptics.play(Haptic.Select)
+                onToggle(it)
+            },
+            darkSurface = true,
+            accentOverride = accentColor,
+        )
+    }
+}
+
+/**
+ * Toggles whether late cold-start HQ/lossless upgrades switch automatically or wait for a tap.
+ */
+@Composable
+private fun AutoSwitchHqRow(
+    enabled: Boolean,
+    opaque: Boolean,
+    liquidGlass: Boolean,
+    accentColor: Color?,
+    onToggle: (Boolean) -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.98f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "autoSwitchHqRowScale",
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .audioSheetCardSurface(
+                shape = AUDIO_PILL_SHAPE,
+                highlighted = enabled,
+                liquidGlass = liquidGlass,
+                opaque = opaque,
+                accentColor = accentColor,
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onToggle(!enabled)
+            }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = audioSheetIconModifier(highlighted = enabled, liquidGlass = liquidGlass),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.HighQuality,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = if (enabled) 1f else 0.78f),
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.auto_switch_hq_label),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (enabled) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = Color.White.copy(alpha = if (enabled) 1f else 0.90f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(if (enabled) Res.string.auto_switch_hq_on else Res.string.auto_switch_hq_off),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.60f),
                 maxLines = 1,

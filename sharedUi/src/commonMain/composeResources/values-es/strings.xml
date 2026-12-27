@@ -390,4 +390,7 @@
     <string name="sponsor_block_cat_outro">Outro</string>
     <string name="sponsor_block_cat_preview">Avance / Resumen</string>
     <string name="sponsor_block_cat_filler">Relleno</string>
+    <string name="auto_switch_hq_label">Cambiar automáticamente a audio HQ</string>
+    <string name="auto_switch_hq_on">Los inicios en frío cambian automáticamente</string>
+    <string name="auto_switch_hq_off">Toca para cambiar cuando esté listo</string>
 </resources>

@@ -194,10 +194,10 @@ const val ACTION_TOGGLE_AUTOPLAY = "com.music.bitchord.action.TOGGLE_AUTOPLAY"
 /** Lightweight bridge letting Now Playing's "Switch to HQ" pill invoke [PlaybackService]. */
 object QualityUpgradeBridge {
     @Volatile
-    var onUpgradeRequest: (() -> Unit)? = null
+    var onUpgradeRequest: ((onlyIfShelved: Boolean) -> Unit)? = null
 
-    fun request() {
-        onUpgradeRequest?.invoke()
+    fun request(onlyIfShelved: Boolean = false) {
+        onUpgradeRequest?.invoke(onlyIfShelved)
     }
 }
 
@@ -1362,8 +1362,8 @@ class PlaybackService : MediaLibraryService() {
         NerdStats.forgetLastSession()
         localBitrateCache.clear()
         QualityUpgrade.forgetLastSession()
-        QualityUpgradeBridge.onUpgradeRequest = {
-            scope.launch(Dispatchers.Main) { upgradeQualityNow() }
+        QualityUpgradeBridge.onUpgradeRequest = { onlyIfShelved ->
+            scope.launch(Dispatchers.Main) { upgradeQualityNow(onlyIfShelved) }
         }
 
         setMediaNotificationProvider(
@@ -4214,13 +4214,14 @@ class PlaybackService : MediaLibraryService() {
             TrackLog.d("YouPlay", "looking again for a better copy of $mediaId", about = mediaId)
         }
         upgradeJob = scope.launch(TrackLog.about(mediaId)) {
+            val switchNow = userInitiated || AppSettings.autoSwitchHqAudio.value
             if (shelved != null) {
-                if (!userInitiated) {
+                if (!switchNow) {
                     NerdStats.onUpgradeAvailable(mediaId, upgradeLabelFor(shelved))
                     NerdStats.onLosslessRaceEnd(mediaId)
                     return@launch
                 }
-                TrackLog.d("YouPlay", "applying user-requested upgrade for $mediaId")
+                TrackLog.d("YouPlay", "applying ${if (userInitiated) "user-requested" else "automatic"} upgrade for $mediaId")
                 NerdStats.clearUpgradeAvailable(mediaId)
                 NerdStats.onLosslessRaceStart(mediaId)
                 try {
@@ -4266,7 +4267,7 @@ class PlaybackService : MediaLibraryService() {
             val better = withContext(Dispatchers.IO) {
                 QualityUpgrade.lookAgain(mediaId, playingSeconds)
             } ?: return@launch
-            if (!userInitiated) {
+            if (!switchNow) {
                 // Do not auto-switch mid-song after YouTube already started playing:
                 // different masters can drift or mismatch. Keep the ready upgrade
                 // shelved and offer a tappable "Switch to HQ" pill beside the codec badge.
@@ -4320,7 +4321,7 @@ class PlaybackService : MediaLibraryService() {
      * served the copy that was found rather than the one being replaced. The
      * listener hears one cut, for the change they asked for.
      */
-    private fun upgradeQualityNow() {
+    private fun upgradeQualityNow(onlyIfShelved: Boolean = false) {
         if (!NetworkMonitor.online.value) {
             Toast.makeText(this, R.string.offline_mode_active_error, Toast.LENGTH_SHORT).show()
             return
@@ -4338,6 +4339,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val hasShelvedOffer = QualityUpgrade.shelvedFor(mediaId) != null
+        if (onlyIfShelved && !hasShelvedOffer) return
         if (!hasShelvedOffer) {
             val remaining = manualUpgradeThrottle.tryAcquire(SystemClock.elapsedRealtime())
             if (remaining > 0) {

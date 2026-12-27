@@ -373,6 +373,8 @@ object AppSettings {
     val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)
 
     /** Allowed duration difference when replacing a playing stream with one from a source. */
+    /** Whether cold starts that finish resolving HQ audio late swap automatically instead of offering a manual pill. */
+    val autoSwitchHqAudio = MutableStateFlow(false)
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
 
     /**
@@ -1296,6 +1298,7 @@ object AppSettings {
         migrateSingleQuality()
         audioQualityWifi.value = readQuality(KEY_QUALITY_WIFI)
         audioQualityCellular.value = readQuality(KEY_QUALITY_CELLULAR)
+        autoSwitchHqAudio.value = prefs.getBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, false)
         upgradeLengthSlackSeconds.value = prefs.getInt(
             KEY_UPGRADE_LENGTH_SLACK_SECONDS,
             DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS,
@@ -1949,6 +1952,11 @@ object AppSettings {
     fun setAudioQualityCellular(value: AudioQuality) {
         audioQualityCellular.value = value
         prefs.edit().putString(KEY_QUALITY_CELLULAR, value.name).apply()
+    }
+
+    fun setAutoSwitchHqAudio(value: Boolean) {
+        autoSwitchHqAudio.value = value
+        prefs.edit().putBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, value).apply()
     }
 
     fun setUpgradeLengthSlackSeconds(value: Int) {
@@ -4115,6 +4123,7 @@ object AppSettings {
     private const val KEY_QUALITY_LEGACY = "audio_quality"
     private const val KEY_QUALITY_WIFI = "audio_quality_wifi"
     private const val KEY_QUALITY_CELLULAR = "audio_quality_cellular"
+    private const val KEY_AUTO_SWITCH_HQ_AUDIO = "auto_switch_hq_audio"
     private const val KEY_UPGRADE_LENGTH_SLACK_SECONDS = "upgrade_length_slack_seconds"
     private const val KEY_QUALITY_DOWNLOAD = "audio_quality_download"
     private const val KEY_DOWNLOAD_FORMAT = "download_format"

@@ -386,4 +386,7 @@
     <string name="sponsor_block_cat_outro">アウトロ</string>
     <string name="sponsor_block_cat_preview">プレビュー</string>
     <string name="sponsor_block_cat_filler">余談</string>
+    <string name="auto_switch_hq_label">HQオーディオに自動切り替え</string>
+    <string name="auto_switch_hq_on">コールドスタート時は自動で切り替わります</string>
+    <string name="auto_switch_hq_off">準備できたらタップして切り替え</string>
 </resources>

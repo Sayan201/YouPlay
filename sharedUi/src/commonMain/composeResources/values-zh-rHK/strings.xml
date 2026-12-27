@@ -386,4 +386,7 @@
     <string name="sponsor_block_cat_outro">片尾</string>
     <string name="sponsor_block_cat_preview">預告 / 回顧</string>
     <string name="sponsor_block_cat_filler">無關閒聊</string>
+    <string name="auto_switch_hq_label">自動切換至 HQ 音訊</string>
+    <string name="auto_switch_hq_on">冷啟動時自動切換</string>
+    <string name="auto_switch_hq_off">就緒後點按切換</string>
 </resources>
