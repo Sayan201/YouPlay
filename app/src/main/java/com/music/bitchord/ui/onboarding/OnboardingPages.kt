@@ -10,9 +10,11 @@
  */
 package com.music.bitchord.ui.onboarding
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -57,6 +59,8 @@ import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOff
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -67,6 +71,8 @@ import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,8 +90,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.music.bitchord.data.backup.DriveAuth
+import com.music.bitchord.data.backup.DriveBackup
+import com.music.bitchord.data.backup.RemoteDevice
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.lockscreen.LockScreenAccess
+import com.music.bitchord.ui.screens.countOfMonths
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -219,6 +232,13 @@ internal fun WelcomeStep(
             }
         }
 
+        if (DriveAuth.available(context)) {
+            Spacer(Modifier.height(12.dp))
+            OnboardingDriveRestoreCard(
+                onRestored = { onIdentityRestored(OnboardingState.name(context)) },
+            )
+        }
+
         Spacer(Modifier.height(16.dp))
         OnbSectionLabel("OPEN SOURCE")
         Row(
@@ -344,6 +364,312 @@ private fun CommunityShowcaseCard(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Compact Google Drive backup & restore card directly on the Welcome step so returning
+ * users can sign in and restore their identity, settings, and Replay history immediately.
+ */
+@Composable
+private fun OnboardingDriveRestoreCard(
+    onRestored: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings by DriveBackup.settings.collectAsStateWithLifecycle()
+    val progress by DriveBackup.progress.collectAsStateWithLifecycle()
+    val devices by DriveBackup.devices.collectAsStateWithLifecycle()
+    val result by DriveBackup.result.collectAsStateWithLifecycle()
+
+    var connectError by remember { mutableStateOf<String?>(null) }
+    var connecting by remember { mutableStateOf(false) }
+
+    val consent = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { answer ->
+        if (answer.resultCode != Activity.RESULT_OK && answer.data == null) {
+            connecting = false
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            try {
+                DriveBackup.finishSignIn(context, answer.data)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                if (e.statusCode != CommonStatusCodes.CANCELED) {
+                    connectError = e.message ?: context.getString(R.string.unknown_error)
+                }
+            } catch (e: Exception) {
+                connectError = e.message ?: context.getString(R.string.unknown_error)
+            } finally {
+                connecting = false
+            }
+        }
+    }
+
+    fun startSignIn() {
+        connectError = null
+        connecting = true
+        scope.launch {
+            try {
+                when (val outcome = DriveBackup.beginSignIn(context)) {
+                    is DriveAuth.Outcome.Granted -> {
+                        DriveBackup.signedIn(context, outcome.accessToken)
+                        connecting = false
+                    }
+                    is DriveAuth.Outcome.NeedsConsent -> {
+                        consent.launch(IntentSenderRequest.Builder(outcome.intent.intentSender).build())
+                    }
+                }
+            } catch (e: CancellationException) {
+                connecting = false
+                throw e
+            } catch (e: Exception) {
+                connectError = e.message ?: context.getString(R.string.unknown_error)
+                connecting = false
+            }
+        }
+    }
+
+    LaunchedEffect(settings.account, settings.needsSignIn) {
+        if (settings.account != null && !settings.needsSignIn) {
+            DriveBackup.refreshDevices(context)
+        }
+    }
+
+    LaunchedEffect(result) {
+        if (result is DriveBackup.Result.Restored) {
+            onRestored()
+        }
+    }
+
+    val running = progress != DriveBackup.Progress.Idle
+    val cardShape = remember { RoundedCornerShape(20.dp) }
+    val pillShape = remember { RoundedCornerShape(50) }
+    val connected = settings.account != null && !settings.needsSignIn
+    val restored = result as? DriveBackup.Result.Restored
+    val loadedDevices = (devices as? DriveBackup.Devices.Loaded)?.list.orEmpty()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onbSurface(shape = cardShape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (restored != null || connected) {
+                            Color(0xFF86EFAC).copy(alpha = 0.16f)
+                        } else {
+                            Color.White.copy(alpha = 0.10f)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (running || connecting) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        color = Onb.Title,
+                        modifier = Modifier.size(18.dp),
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (restored != null || connected) {
+                            Icons.Rounded.CloudDone
+                        } else {
+                            Icons.Rounded.CloudQueue
+                        },
+                        contentDescription = null,
+                        tint = if (restored != null || connected) Color(0xFF86EFAC) else Onb.Title.copy(alpha = 0.90f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.drive_backup_title),
+                    color = Onb.Title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                val subtitle = when {
+                    restored != null -> stringResource(
+                        R.string.drive_restore_as_done,
+                        restored.device,
+                        context.countOfMonths(restored.summary.months),
+                    )
+                    running -> stringResource(
+                        if ((progress as? DriveBackup.Progress.Running)?.step == com.music.bitchord.data.backup.ReplaySync.Step.Restoring) {
+                            R.string.drive_backup_restoring
+                        } else {
+                            R.string.drive_sync_preparing
+                        },
+                    )
+                    connected -> settings.accountName ?: settings.account.orEmpty()
+                    else -> stringResource(R.string.drive_choose_device_subtitle)
+                }
+                Text(
+                    text = subtitle,
+                    color = if (restored != null) Color(0xFF86EFAC) else Onb.Muted,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                )
+            }
+            if (!connected && !running && !connecting) {
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(Onb.PillPrimary)
+                        .clickable { startSignIn() }
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.drive_restore_action),
+                        color = Onb.Ink,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        if (connected && !running && restored == null) {
+            when (val state = devices) {
+                DriveBackup.Devices.Checking -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        color = Onb.Muted,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.drive_devices_checking),
+                        color = Onb.Muted,
+                        fontSize = 12.sp,
+                    )
+                }
+                is DriveBackup.Devices.Failed -> Text(
+                    text = stringResource(R.string.drive_devices_failed, state.message),
+                    color = Color(0xFFFCA5A5),
+                    fontSize = 12.sp,
+                )
+                is DriveBackup.Devices.Loaded -> if (loadedDevices.isEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.drive_devices_none),
+                            color = Onb.Muted,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(pillShape)
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.22f), pillShape)
+                                .clickable {
+                                    DriveBackup.clearResult()
+                                    if (settings.needsDevice) {
+                                        DriveBackup.chooseNewDevice(context)
+                                    } else {
+                                        DriveBackup.syncNow(context)
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.drive_sync_now),
+                                color = Onb.Title,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        loadedDevices.take(3).forEach { device: RemoteDevice ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .border(0.6.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        DriveBackup.clearResult()
+                                        DriveBackup.restoreAs(context, device)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Smartphone,
+                                    contentDescription = null,
+                                    tint = Onb.Title.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = device.name,
+                                    color = Onb.Title,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(pillShape)
+                                        .background(Onb.PillPrimary)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.drive_restore_action),
+                                        color = Onb.Ink,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                DriveBackup.Devices.Unknown -> Unit
+            }
+        }
+
+        val err = connectError?.let { stringResource(R.string.drive_connect_failed, it) }
+            ?: (result as? DriveBackup.Result.Failed)?.let {
+                stringResource(
+                    if (it.restoring) R.string.drive_restore_failed else R.string.drive_sync_failed,
+                    it.message,
+                )
+            }
+        if (err != null) {
+            Text(
+                text = err,
+                color = Color(0xFFFCA5A5),
+                fontSize = 11.5.sp,
+            )
         }
     }
 }
