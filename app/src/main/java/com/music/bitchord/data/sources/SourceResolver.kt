@@ -781,8 +781,8 @@ object SourceResolver {
         waitForAll: Boolean = false,
         strictLength: Boolean = false,
         requireSharedArtist: Boolean = false,
-        accept: (MusicSource, SourceStream) -> Boolean = { _, _ -> true },
         stopWhen: (Pair<MusicSource, SourceStream>) -> Boolean = { true },
+        accept: (MusicSource, SourceStream) -> Boolean = { _, _ -> true },
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
         val running: MutableList<Deferred<Pair<MusicSource, SourceStream?>>> = sources
             .map { source ->
