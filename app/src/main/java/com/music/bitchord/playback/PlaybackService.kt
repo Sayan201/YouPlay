@@ -1365,6 +1365,9 @@ class PlaybackService : MediaLibraryService() {
         QualityUpgradeBridge.onUpgradeRequest = { onlyIfShelved ->
             scope.launch(Dispatchers.Main) { upgradeQualityNow(onlyIfShelved) }
         }
+        AudioCache.onManifestPrefetched = { mediaId, streamUrl ->
+            scope.launch(Dispatchers.Main) { declareUpcomingManifest(mediaId, streamUrl) }
+        }
 
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
@@ -1645,6 +1648,7 @@ class PlaybackService : MediaLibraryService() {
                     )
                     if (!pending) NerdStats.onLosslessRaceEnd(videoId)
                 }
+                StreamContainer.served(videoId, serving.url)
                 return@Resolver dataSpec.buildUpon()
                     .setUri(Uri.parse(serving.url))
                     .setHttpRequestHeaders(serving.headers)
@@ -5084,6 +5088,30 @@ class PlaybackService : MediaLibraryService() {
     private fun MediaItem.Builder.withResolvedStreamType(streamUrl: String): MediaItem.Builder =
         StreamContainer.manifestMimeOf(streamUrl)?.let(::setMimeType) ?: this
 
+    /**
+     * Upgrades an upcoming (non-current) queued item with its prefetched manifest MIME type so
+     * ExoPlayer builds DashMediaSource/HlsMediaSource naturally at track boundary instead of
+     * opening it progressively and failing/re-resolving seconds later.
+     */
+    private fun declareUpcomingManifest(mediaId: String, streamUrl: String) {
+        val player = player ?: return
+        val mime = StreamContainer.manifestMimeOf(streamUrl) ?: return
+        for (index in 0 until player.mediaItemCount) {
+            if (index == player.currentMediaItemIndex) continue
+            val item = player.getMediaItemAt(index)
+            if (item.mediaId != mediaId) continue
+            if (item.localConfiguration?.mimeType != null) continue
+            val uri = item.localConfiguration?.uri?.toString() ?: continue
+            val reopenedUri = StreamContainer.markedForManifestReopen(uri, mime)
+            val updated = item.buildUpon()
+                .setUri(reopenedUri)
+                .setMimeType(mime)
+                .build()
+            player.replaceMediaItem(index, updated)
+            TrackLog.d("YouPlay", "declared upcoming manifest $mime for $mediaId at index $index", about = mediaId)
+        }
+    }
+
     /** How an audition in progress is coming along — see [auditionUpgrade]. */
     private sealed interface Audition {
         data object Waiting : Audition
@@ -7367,6 +7395,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         runCatching { unregisterReceiver(screenStateReceiver) }
         QualityUpgradeBridge.onUpgradeRequest = null
+        AudioCache.onManifestPrefetched = null
         smoothPause.cancel(restoreVolume = false)
         automixStudio?.detach()
         automixStudio = null

@@ -137,6 +137,7 @@ enum class SourceKind(
         labels = listOf("FLAC", "Lossless"),
         needsServer = false,
         canServeLossless = true,
+        worthPrefetching = true,
         rank = 1,
     ),
 
@@ -147,6 +148,7 @@ enum class SourceKind(
         labels = listOf("FLAC", "Lossless", "Hi-Res"),
         needsServer = false,
         canServeLossless = true,
+        worthPrefetching = true,
         rank = 1,
     ),
 

@@ -59,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +86,7 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.data.settings.ProgressBarStyle
+import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.elasticMenuTouch
@@ -95,6 +97,7 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -893,7 +896,8 @@ private fun AutoSwitchHqRow(
 }
 
 /**
- * Shortcut row straight to Sources settings (Tidal/Qobuz daily verification & addons).
+ * Shortcut row straight to Sources settings (Tidal/Qobuz daily verification & addons),
+ * displaying live verification remaining time or "Re-verification needed" once expired.
  */
 @Composable
 private fun AudioSourcesRow(
@@ -911,6 +915,52 @@ private fun AudioSourcesRow(
         label = "audioSourcesRowScale",
     )
 
+    val tidalVerified by LosslessProvider.Tidal.session.verified.collectAsStateWithLifecycle()
+    val tidalExpired by LosslessProvider.Tidal.session.expired.collectAsStateWithLifecycle()
+    val tidalUntil by LosslessProvider.Tidal.session.expiresAtMs.collectAsStateWithLifecycle()
+    val qobuzVerified by LosslessProvider.Qobuz.session.verified.collectAsStateWithLifecycle()
+    val qobuzExpired by LosslessProvider.Qobuz.session.expired.collectAsStateWithLifecycle()
+    val qobuzUntil by LosslessProvider.Qobuz.session.expiresAtMs.collectAsStateWithLifecycle()
+
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val hasActiveCountdown = (tidalVerified && tidalUntil != null) || (qobuzVerified && qobuzUntil != null)
+    LaunchedEffect(hasActiveCountdown, tidalUntil, qobuzUntil) {
+        if (!hasActiveCountdown) return@LaunchedEffect
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            delay(30_000L)
+        }
+    }
+
+    val tidalNeedsReverify = tidalExpired || (tidalVerified && tidalUntil != null && tidalUntil!! <= nowMs)
+    val qobuzNeedsReverify = qobuzExpired || (qobuzVerified && qobuzUntil != null && qobuzUntil!! <= nowMs)
+    val anyNeedsReverify = tidalNeedsReverify || qobuzNeedsReverify
+
+    val defaultSubtitle = stringResource(Res.string.audio_sources_row_subtitle)
+    val reverifyLabel = stringResource(Res.string.audio_sources_reverify_needed)
+    val statusSubtitle = remember(
+        tidalVerified, tidalUntil, tidalNeedsReverify,
+        qobuzVerified, qobuzUntil, qobuzNeedsReverify,
+        nowMs, defaultSubtitle, reverifyLabel,
+    ) {
+        val parts = mutableListOf<String>()
+        when {
+            tidalNeedsReverify && qobuzNeedsReverify -> return@remember "Tidal & Qobuz · $reverifyLabel"
+            tidalNeedsReverify -> parts += "Tidal · $reverifyLabel"
+            tidalVerified -> parts += tidalUntil?.let { "Tidal ${formatRemainingShort(it - nowMs)}" } ?: "Tidal OK"
+        }
+        when {
+            qobuzNeedsReverify -> parts += "Qobuz · $reverifyLabel"
+            qobuzVerified -> parts += qobuzUntil?.let { "Qobuz ${formatRemainingShort(it - nowMs)}" } ?: "Qobuz OK"
+        }
+        when {
+            parts.isEmpty() -> defaultSubtitle
+            parts.size == 1 && !anyNeedsReverify && (tidalUntil != null || qobuzUntil != null) -> "${parts[0]} left"
+            else -> parts.joinToString(" · ")
+        }
+    }
+    val warningColor = Color(0xFFFFB74D)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -920,10 +970,10 @@ private fun AudioSourcesRow(
             }
             .audioSheetCardSurface(
                 shape = AUDIO_PILL_SHAPE,
-                highlighted = false,
+                highlighted = anyNeedsReverify,
                 liquidGlass = liquidGlass,
                 opaque = opaque,
-                accentColor = accentColor,
+                accentColor = if (anyNeedsReverify) warningColor else accentColor,
             )
             .clickable(
                 interactionSource = interaction,
@@ -936,13 +986,13 @@ private fun AudioSourcesRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = audioSheetIconModifier(highlighted = false, liquidGlass = liquidGlass),
+            modifier = audioSheetIconModifier(highlighted = anyNeedsReverify, liquidGlass = liquidGlass),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Extension,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.78f),
+                tint = if (anyNeedsReverify) warningColor else Color.White.copy(alpha = 0.78f),
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -951,17 +1001,17 @@ private fun AudioSourcesRow(
             Text(
                 text = stringResource(Res.string.audio_sources_row_label),
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = if (anyNeedsReverify) FontWeight.SemiBold else FontWeight.Medium,
                 ),
-                color = Color.White.copy(alpha = 0.90f),
+                color = Color.White.copy(alpha = if (anyNeedsReverify) 1f else 0.90f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = stringResource(Res.string.audio_sources_row_subtitle),
+                text = statusSubtitle,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.60f),
+                color = if (anyNeedsReverify) warningColor.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.65f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -969,9 +1019,25 @@ private fun AudioSourcesRow(
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.45f),
+            tint = if (anyNeedsReverify) warningColor.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.45f),
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+private fun formatRemainingShort(remainingMs: Long): String {
+    val totalMinutes = (remainingMs / 60_000L).coerceAtLeast(0L)
+    val hours = totalMinutes / 60L
+    val minutes = totalMinutes % 60L
+    return when {
+        totalMinutes < 1L -> "<1m"
+        hours >= 24L -> {
+            val days = hours / 24L
+            val remHours = hours % 24L
+            if (remHours > 0L) "${days}d ${remHours}h" else "${days}d"
+        }
+        hours > 0L -> "${hours}h ${minutes}m"
+        else -> "${minutes}m"
     }
 }
 

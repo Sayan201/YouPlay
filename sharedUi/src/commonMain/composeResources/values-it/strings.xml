@@ -391,4 +391,5 @@
     <string name="auto_switch_hq_off">Tocca per cambiare quando pronto</string>
     <string name="audio_sources_row_label">Sorgenti audio</string>
     <string name="audio_sources_row_subtitle">Verifica Tidal, Qobuz e componenti</string>
+    <string name="audio_sources_reverify_needed">Nuova verifica richiesta</string>
 </resources>

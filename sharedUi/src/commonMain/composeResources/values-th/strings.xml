@@ -391,4 +391,5 @@
     <string name="auto_switch_hq_off">แตะเพื่อสลับเมื่อพร้อม</string>
     <string name="audio_sources_row_label">แหล่งเสียง</string>
     <string name="audio_sources_row_subtitle">ยืนยัน Tidal, Qobuz และส่วนเสริม</string>
+    <string name="audio_sources_reverify_needed">ต้องยืนยันอีกครั้ง</string>
 </resources>

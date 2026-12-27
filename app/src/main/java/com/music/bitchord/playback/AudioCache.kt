@@ -1055,10 +1055,18 @@ object AudioCache {
                 } else {
                     null
                 }
+                // A manifest (e.g. Tidal DASH .mpd) is an index, not audio bytes: never cache it
+                // as progressive media, and let PlaybackService declare its MIME type on the
+                // upcoming queue item so ExoPlayer starts DashMediaSource cleanly with zero cut.
+                val warmedIsManifest = warmed != null && StreamContainer.isManifest(warmed.url)
+                if (warmed != null && warmedIsManifest) {
+                    StreamContainer.served(next, warmed.url)
+                    onManifestPrefetched?.invoke(next, warmed.url)
+                }
                 // Safe to fill for the same reason in both cases: either nothing
                 // outranks YouTube and read-ahead is the only writer, or a
-                // source has been pinned and every writer now resolves to it.
-                val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube
+                // non-manifest source has been pinned and every writer resolves to it.
+                val cacheBytes = (!substitutable || (warmed != null && !warmedIsManifest)) && !pinnedToYouTube
                 if (cacheBytes) {
                     launch(TrackLog.about(next)) {
                         delay(PREFETCH_DELAY_MS)
@@ -1094,6 +1102,10 @@ object AudioCache {
      * [PlaybackService.prefetchAround][com.music.bitchord.playback.PlaybackService].
      */
     data class Upcoming(val mediaId: String, val target: TrackMatcher.Target)
+
+    /** Invoked on read-ahead when an upcoming track resolves to a manifest (e.g. Tidal DASH .mpd). */
+    @Volatile
+    var onManifestPrefetched: ((mediaId: String, streamUrl: String) -> Unit)? = null
 
     /**
      * Nothing to read ahead for once playback stops. The queue is cleared with

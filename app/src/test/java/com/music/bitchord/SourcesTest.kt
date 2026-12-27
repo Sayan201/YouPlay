@@ -1112,7 +1112,9 @@ class SourcesTest {
      * JioSaavn earns the speculative ask.
      */
     @Test
-    fun `only the quick source is worth resolving ahead of playback`() {
+    fun `only the quick sources are worth resolving ahead of playback`() {
+        assertTrue(SourceKind.TIDAL.worthPrefetching)
+        assertTrue(SourceKind.QOBUZ.worthPrefetching)
         assertTrue(SourceKind.JIOSAAVN.worthPrefetching)
         assertFalse(SourceKind.MODULE.worthPrefetching)
         assertFalse(SourceKind.CUSTOM_MODULE.worthPrefetching)

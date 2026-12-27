@@ -391,4 +391,5 @@
     <string name="auto_switch_hq_off">就绪后点击切换</string>
     <string name="audio_sources_row_label">音频源</string>
     <string name="audio_sources_row_subtitle">验证 Tidal、Qobuz 和插件</string>
+    <string name="audio_sources_reverify_needed">需要重新验证</string>
 </resources>
