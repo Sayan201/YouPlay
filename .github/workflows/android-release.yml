@@ -59,19 +59,31 @@ jobs:
             install_sdk
           fi
 
-      - name: Write lossless and nightly build inputs
-        env:
-          LOSSLESS_USER_AGENT: ${{ vars.LOSSLESS_USER_AGENT }}
-          NIGHTLY_URL: ${{ secrets.NIGHTLY_URL }}
-          NIGHTLY_TOKEN: ${{ secrets.NIGHTLY_TOKEN }}
-          NIGHTLY_UA: ${{ vars.NIGHTLY_UA }}
+      - name: Validate release tag and version
+        id: validate_tag
         run: |
-          {
-            echo "LOSSLESS_USER_AGENT=$LOSSLESS_USER_AGENT"
-            echo "NIGHTLY_URL=$NIGHTLY_URL"
-            echo "NIGHTLY_TOKEN=$NIGHTLY_TOKEN"
-            echo "NIGHTLY_UA=$NIGHTLY_UA"
-          } >> local.properties
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG_NAME="${{ inputs.tag }}"
+            IS_PRE="${{ inputs.prerelease || false }}"
+          else
+            TAG_NAME="${GITHUB_REF_NAME}"
+            IS_PRE="false"
+          fi
+          if [[ "$TAG_NAME" == *-* ]]; then
+            IS_PRE="true"
+          fi
+          VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          BETA_SUFFIX=$(sed -n 's/^[[:space:]]*val betaSuffix[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          if [ "$TAG_NAME" != "v${VERSION_NAME}" ]; then
+            echo "::error::Release tag '$TAG_NAME' does not match versionName 'v${VERSION_NAME}' in app/build.gradle.kts." >&2
+            exit 1
+          fi
+          if [ "$IS_PRE" != "true" ] && [ -n "$BETA_SUFFIX" ]; then
+            echo "::error::Stable release '$TAG_NAME' requires empty betaSuffix in app/build.gradle.kts (found '$BETA_SUFFIX')." >&2
+            exit 1
+          fi
+          echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
 
       - name: Prepare signing keystore
         env:
@@ -98,7 +110,7 @@ jobs:
           echo "Signing certificate \`$CERT_LINE\`" >> "$GITHUB_STEP_SUMMARY"
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
-      - name: Build signed prodRelease APKs
+      - name: Run unit tests & build signed prodRelease APKs
         env:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -111,7 +123,7 @@ jobs:
           NIGHTLY_UA: ${{ vars.NIGHTLY_UA }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleProdRelease \
+          ./gradlew :app:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest :app:assembleProdRelease \
             --parallel \
             --build-cache \
             --stacktrace \
@@ -142,18 +154,12 @@ jobs:
           ls -lh "$STAGED_DIR"/*.apk
           echo "staged_dir=$STAGED_DIR" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve release tag & notes
+      - name: Resolve release notes
         id: release_meta
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.validate_tag.outputs.tag }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG_NAME="${{ inputs.tag }}"
-          else
-            TAG_NAME="${GITHUB_REF_NAME}"
-          fi
-          echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
-
           NOTES_FILE="$RUNNER_TEMP/release-notes.md"
           python3 - "$TAG_NAME" "$NOTES_FILE" <<'PY'
           import pathlib, re, sys
@@ -172,20 +178,17 @@ jobs:
           if section:
               pathlib.Path(out_path).write_text(section + "\n", encoding="utf-8")
           PY
-          if [ -s "$NOTES_FILE" ]; then
-            echo "has_notes=true" >> "$GITHUB_OUTPUT"
-          else
+          if [ ! -s "$NOTES_FILE" ]; then
             gh api "repos/${{ github.repository }}/releases/generate-notes" \
               -f tag_name="$TAG_NAME" --jq '.body' > "$NOTES_FILE" || printf 'YouPlay %s\n' "$TAG_NAME" > "$NOTES_FILE"
-            echo "has_notes=true" >> "$GITHUB_OUTPUT"
           fi
           echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.release_meta.outputs.tag }}
-          name: YouPlay ${{ steps.release_meta.outputs.tag }}
+          tag_name: ${{ steps.validate_tag.outputs.tag }}
+          name: YouPlay ${{ steps.validate_tag.outputs.tag }}
           body_path: ${{ steps.release_meta.outputs.notes_file }}
-          prerelease: ${{ inputs.prerelease || false }}
+          prerelease: ${{ fromJSON(steps.validate_tag.outputs.prerelease) }}
           files: ${{ steps.stage.outputs.staged_dir }}/*.apk

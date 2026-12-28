@@ -8,13 +8,8 @@ import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.data.sources.lossless.VerificationRequired
 import com.music.bitchord.playback.StreamContainer
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onSubscription
-import kotlinx.coroutines.launch
 
 /**
  * The built-in Tidal or Qobuz source. Silent — no search, no stream — until the listener has

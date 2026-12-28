@@ -6,7 +6,6 @@ on:
     paths:
       - "site/**"
       - "assets/icon.png"
-      - "assets/banner.png"
       - "assets/showcase.jpg"
       - "assets/social-preview.png"
       - ".github/workflows/pages.yml"
@@ -36,7 +35,6 @@ jobs:
           mkdir -p _site/assets
           cp -r site/. _site/
           cp assets/icon.png _site/assets/icon.png
-          cp assets/banner.png _site/assets/banner.png
           cp assets/showcase.jpg _site/assets/showcase.jpg
           cp assets/social-preview.png _site/assets/social-preview.png
 

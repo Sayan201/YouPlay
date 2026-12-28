@@ -12,9 +12,10 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -35,18 +36,10 @@ jobs:
             rm -rf "$SDK_ROOT/.temp"
             install_sdk
           fi
-      - name: Write lossless and nightly build inputs
+      - name: Run tests & lint
         env:
           LOSSLESS_USER_AGENT: ${{ vars.LOSSLESS_USER_AGENT }}
           NIGHTLY_URL: ${{ secrets.NIGHTLY_URL }}
           NIGHTLY_TOKEN: ${{ secrets.NIGHTLY_TOKEN }}
           NIGHTLY_UA: ${{ vars.NIGHTLY_UA }}
-        run: |
-          {
-            echo "LOSSLESS_USER_AGENT=$LOSSLESS_USER_AGENT"
-            echo "NIGHTLY_URL=$NIGHTLY_URL"
-            echo "NIGHTLY_TOKEN=$NIGHTLY_TOKEN"
-            echo "NIGHTLY_UA=$NIGHTLY_UA"
-          } >> local.properties
-
-      - run: bash ./gradlew :app:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest :app:lintDevDebug -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+UseG1GC -Dfile.encoding=UTF-8"
+        run: bash ./gradlew :app:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest :app:lintDevDebug --parallel --build-cache -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+UseG1GC -Dfile.encoding=UTF-8"

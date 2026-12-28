@@ -405,7 +405,7 @@ val windowsPortableAssemble by tasks.registering {
     inputs.files(runtime)
     inputs.property("version", version)
     inputs.property("moduleIndex", moduleIndex)
-    inputs.property("lastfm", lastfmKey.isNotBlank())
+    inputs.property("lastfm", "${lastfmKey.hashCode()}:${lastfmSharedSecret.hashCode()}")
     inputs.property("mainClass", mainClass)
     outputs.dir(stage)
     doLast {
