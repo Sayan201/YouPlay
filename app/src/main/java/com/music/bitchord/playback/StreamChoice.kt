@@ -77,27 +77,53 @@ object StreamChoice {
      *   that fails has not.
      */
     fun remember(videoId: String, stream: SourceStream, substituted: Boolean) {
-        if (chosen.size >= MAX_REMEMBERED) {
-            // Drop what can no longer be honoured, and only then the oldest of
-            // what can. This used to `clear()`, which is the one eviction
-            // capable of causing the corruption this class exists to prevent:
-            // every live entry is a promise that a half-filled cache entry will
-            // be finished by the stream that started filling it, and emptying
-            // the map frees *all* of those entries to be finished by a
-            // different server instead.
-            //
-            // Harmless while only playback wrote here — an entry was made and
-            // consumed within one track. Read-ahead now pins the next track
-            // before it is reached and caches its bytes on the strength of that
-            // pin, so a promise can outlive several other tracks' worth of
-            // entries, and the blunt version became reachable.
-            val now = SystemClock.elapsedRealtime()
-            chosen.entries.removeIf { now - it.value.at > TTL_MS }
-            if (chosen.size >= MAX_REMEMBERED) {
-                chosen.minByOrNull { it.value.at }?.let { chosen.remove(it.key) }
-            }
-        }
+        evictIfNeeded()
         chosen[videoId] = Choice(stream, SystemClock.elapsedRealtime(), substituted)
+    }
+
+    /**
+     * Records [stream] only when nothing live is already serving [videoId].
+     * First pin wins so a late-finishing read-ahead can never overwrite a
+     * stream playback has already started reading.
+     *
+     * @return true when [stream] became the pin for [videoId].
+     */
+    fun rememberIfAbsent(videoId: String, stream: SourceStream, substituted: Boolean): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        val inserted = Choice(stream, now, substituted)
+        val result = chosen.compute(videoId) { _, existing ->
+            if (existing != null && now - existing.at <= TTL_MS) existing else inserted
+        }
+        val won = result === inserted
+        if (won && chosen.size > MAX_REMEMBERED) {
+            evictIfNeeded(keepKey = videoId)
+        }
+        return won
+    }
+
+    private fun evictIfNeeded(keepKey: String? = null) {
+        if (chosen.size < MAX_REMEMBERED) return
+        // Drop what can no longer be honoured, and only then the oldest of
+        // what can. This used to `clear()`, which is the one eviction
+        // capable of causing the corruption this class exists to prevent:
+        // every live entry is a promise that a half-filled cache entry will
+        // be finished by the stream that started filling it, and emptying
+        // the map frees *all* of those entries to be finished by a
+        // different server instead.
+        //
+        // Harmless while only playback wrote here — an entry was made and
+        // consumed within one track. Read-ahead now pins the next track
+        // before it is reached and caches its bytes on the strength of that
+        // pin, so a promise can outlive several other tracks' worth of
+        // entries, and the blunt version became reachable.
+        val now = SystemClock.elapsedRealtime()
+        chosen.entries.removeIf { it.key != keepKey && now - it.value.at > TTL_MS }
+        if (chosen.size >= MAX_REMEMBERED) {
+            chosen.entries
+                .filter { it.key != keepKey }
+                .minByOrNull { it.value.at }
+                ?.let { chosen.remove(it.key) }
+        }
     }
 
     /**

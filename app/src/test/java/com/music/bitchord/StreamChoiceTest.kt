@@ -92,4 +92,13 @@ class StreamChoiceTest {
         StreamChoice.forget("track-5")
         assertNull(StreamChoice.of("track-5"))
     }
+
+    /** First pin wins so a late read-ahead cannot overwrite an active choice. */
+    @Test
+    fun `rememberIfAbsent keeps existing live choice`() {
+        assertEquals(true, StreamChoice.rememberIfAbsent("track-6", stream("qobuz.com"), substituted = true))
+        assertEquals(false, StreamChoice.rememberIfAbsent("track-6", stream("googlevideo.com"), substituted = false))
+        assertEquals("https://qobuz.com/track.mp4", StreamChoice.of("track-6")?.url)
+        assertEquals(true, StreamChoice.isSubstitute("track-6"))
+    }
 }

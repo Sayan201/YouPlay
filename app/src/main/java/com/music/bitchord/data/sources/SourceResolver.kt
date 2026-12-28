@@ -284,23 +284,40 @@ object SourceResolver {
      * to YouTube, which is what the caller would have done anyway: nothing has
      * been pinned, so the ordinary resolve at playback time is untouched.
      */
-    suspend fun prefetchSubstitute(target: TrackMatcher.Target): SourceStream? {
+    /**
+     * @param patient asks every ranked source and waits for a lossless answer
+     *   rather than only the quick ones — for the next queued track, which has
+     *   the current one's whole length to be found in.
+     */
+    suspend fun prefetchSubstitute(
+        target: TrackMatcher.Target,
+        patient: Boolean = false,
+    ): SourceStream? {
         if (target.title.isBlank() || target.isVideo || target.isLive) return null
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
-        val quick = rankedAbove(youtube.configId, active).filter { it.kind.worthPrefetching }
-        if (quick.isEmpty()) return null
+        val ranked = rankedAbove(youtube.configId, active)
         val request = requestForNow()
-        val preferLossless = request is StreamRequest.Lossless && quick.any { it.kind.canServeLossless }
-        val (source, stream) = bestAcross(
-            quick,
-            target,
-            request,
-            // Don't let a fast lossy answer (e.g. JioSaavn 320kbps in ~0.3s) cancel
-            // Tidal/Qobuz before they finish during background prefetch; return as
-            // soon as any lossless source answers, falling back to lossy if none do.
-            stopWhen = { (_, s) -> !preferLossless || s.format.isLossless == true },
-        ) ?: return null
+        val preferLossless = request is StreamRequest.Lossless && ranked.any { it.kind.canServeLossless }
+        val (source, stream) = if (patient && preferLossless) {
+            // Next track in the queue: wait for every source's patient search
+            // so Qobuz/Tidal/modules finish cleanly before the track starts
+            // instead of pinning a fast lossy copy or falling back to YouTube.
+            bestAcross(ranked, target, request, waitForAll = true) ?: return null
+        } else {
+            val quick = ranked.filter { it.kind.worthPrefetching }
+            if (quick.isEmpty()) return null
+            bestAcross(
+                quick,
+                target,
+                request,
+                // Don't let a fast lossy answer (e.g. JioSaavn 320kbps in ~0.3s) cancel
+                // Tidal/Qobuz before they finish during background prefetch; return as
+                // soon as any lossless source answers, falling back to lossy if none do.
+                stopWhen = { (_, s) -> !preferLossless || s.format.isLossless == true },
+            ) ?: return null
+        }
+        if (!patient && stream.belowRequest && preferLossless) return null
         TrackLog.d(
             TAG,
             "warmed: '${target.title}' from ${source.displayName} at ${stream.format.summary}",

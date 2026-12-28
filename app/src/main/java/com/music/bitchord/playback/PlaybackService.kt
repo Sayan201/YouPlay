@@ -594,6 +594,11 @@ class PlaybackService : MediaLibraryService() {
      */
     private var configuredFloatOutput = false
     private var outputReconfigureJob: Job? = null
+    @Volatile
+    private var playingMediaId: String? = null
+
+    private fun isCurrentItem(mediaId: String): Boolean =
+        playingMediaId.let { it == null || it == mediaId }
 
     /**
      * One audio-processor set per player, because both carry per-sink state — a
@@ -1601,6 +1606,13 @@ class PlaybackService : MediaLibraryService() {
             // the end of the cached bytes. Deciding afresh each time is how
             // the middle of an MP4 ended up appended to a WebM. See
             // [StreamChoice].
+            // ExoPlayer (or crossfade's standby player) opens the next track early
+            // while this one plays. Wait for read-ahead's patient lossless lookup
+            // instead of falling through to the 2.5s cold-start race and pinning
+            // YouTube seconds before Qobuz/Tidal responds.
+            if (StreamChoice.of(videoId) == null && !isCurrentItem(videoId)) {
+                AudioCache.awaitWarmUp(videoId, PRELOAD_WARM_UP_WAIT_MS) { !isCurrentItem(videoId) }
+            }
             StreamChoice.of(videoId)?.let { serving ->
                 // What the stream claims to be, restated on every open rather
                 // than only on the one that chose it.
@@ -2564,6 +2576,7 @@ class PlaybackService : MediaLibraryService() {
         incoming.addAnalyticsListener(formatListener)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
+        playingMediaId = incoming.currentMediaItem?.mediaId
 
         incoming.volume = 1f
         outgoing.stop()
@@ -3178,6 +3191,7 @@ class PlaybackService : MediaLibraryService() {
     ) {
         val exoPlayer = player ?: return
         val nextSongId = mediaItem?.mediaId
+        playingMediaId = nextSongId
         if (shouldResetLyricsOffset(lyricsOffsetSongId, nextSongId, previousEnded, reason)) {
             lyricsOffsetSongId = nextSongId
             AppSettings.setLyricsOffsetMs(0)
@@ -4900,6 +4914,7 @@ class PlaybackService : MediaLibraryService() {
         incoming.addAnalyticsListener(formatListener)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
+        playingMediaId = incoming.currentMediaItem?.mediaId
 
         incoming.volume = 1f
         resetStandbyPlayer(outgoing)
@@ -6675,6 +6690,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade = newCrossfade
         newCrossfade.start()
         mediaSession?.player = newSessionPlayer(newActive, newCrossfade)
+        playingMediaId = newActive.currentMediaItem?.mediaId
         applyOutputRoute()
         if (items.isNotEmpty()) newActive.prepare()
         newActive.playWhenReady = playWhenReady
@@ -9331,6 +9347,7 @@ class PlaybackService : MediaLibraryService() {
          */
         const val SUBSTITUTE_TIMEOUT_MS = 20_000L
         const val SOURCE_WAIT_START_MS = 2_500L
+        const val PRELOAD_WARM_UP_WAIT_MS = 20_000L
 
         /**
          * How much of a track has to be left for a mid-track quality swap to

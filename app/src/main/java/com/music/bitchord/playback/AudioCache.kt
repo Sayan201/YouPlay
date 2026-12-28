@@ -38,7 +38,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -951,6 +953,7 @@ object AudioCache {
 
     private var job: Job? = null
     private var pendingQueue: List<String> = emptyList()
+    private val lookups = ConcurrentHashMap<String, Job>()
 
     /**
      * Gets the queue ahead of the one playing warmed up, in play order.
@@ -1027,6 +1030,13 @@ object AudioCache {
             // never going to use. The URL half below is still worth having: a
             // reverted track resolves through YouTube, which is what it warms.
             val pinnedToYouTube = OriginalVersion.isPinned(next)
+            // Held open while the patient lookup below runs, so a preload of
+            // [next] can wait for it — see [awaitWarmUp].
+            val lookup = Job().also { lookups[next] = it }
+            fun lookupDone() {
+                lookups.remove(next, lookup)
+                lookup.complete()
+            }
             scope.launch {
                 // With substitution on, the *bytes* half above used to be
                 // switched off outright, and the paragraph explaining why is
@@ -1035,26 +1045,26 @@ object AudioCache {
                 // higher-ranked source is about to fill.
                 //
                 // What it treated as impossible was knowing the answer in
-                // advance. A quick source can be asked *here* — see
-                // [SourceResolver.prefetchSubstitute] — and once its stream is
-                // recorded in [StreamChoice], the question stops being open:
-                // every later resolve for this track, read-ahead's own included,
-                // is held to that one stream. Both writers then agree on the
-                // file and on the `#alt` key it lands under, which is exactly
-                // the condition the byte half was missing.
-                //
-                // A source that is disabled, doesn't have the track, or fails
-                // leaves nothing pinned, and this falls through to the same
-                // URL-only warm-up it did before — YouTube resolves the track at
-                // playback time as usual.
-                val warmed = if (substitutable && target != null && !pinnedToYouTube) {
-                    runCatching { SourceResolver.prefetchSubstitute(target.copy(videoId = target.videoId ?: next)) }
+                // advance. The first pin stands: if a track is already pinned
+                // (by playback or an earlier run), keep it rather than racing
+                // again and risking two servers writing into one cache entry.
+                val existing = StreamChoice.of(next)
+                val warmed = if (existing != null) {
+                    existing.takeIf { StreamChoice.isSubstitute(next) }
+                } else if (substitutable && target != null && !pinnedToYouTube) {
+                    runCatching {
+                        SourceResolver.prefetchSubstitute(
+                            target.copy(videoId = target.videoId ?: next),
+                            patient = true,
+                        )
+                    }
                         .onFailure { TrackLog.d(TAG, "warm-up substitute failed for $next: ${it.message}", about = next) }
                         .getOrNull()
-                        ?.also { StreamChoice.remember(next, it, substituted = true) }
+                        ?.takeIf { StreamChoice.rememberIfAbsent(next, it, substituted = true) }
                 } else {
                     null
                 }
+                lookupDone()
                 // A manifest (e.g. Tidal DASH .mpd) is an index, not audio bytes: never cache it
                 // as progressive media, and let PlaybackService declare its MIME type on the
                 // upcoming queue item so ExoPlayer starts DashMediaSource cleanly with zero cut.
@@ -1087,9 +1097,30 @@ object AudioCache {
                         delay(QUEUE_RESOLVE_STAGGER_MS)
                     }
                 }
-            }
+            }.also { it.invokeOnCompletion { lookupDone() } }
         }
     }
+
+    /**
+     * Waits for read-ahead's in-flight lossless lookup of [videoId] so an early
+     * preload doesn't fall back to YouTube while Qobuz/Tidal is still resolving.
+     */
+    fun awaitWarmUp(videoId: String, timeoutMs: Long, stillAhead: () -> Boolean) {
+        if (lookups[videoId] == null) return
+        val started = SystemClock.elapsedRealtime()
+        runBlocking {
+            withTimeoutOrNull(timeoutMs) {
+                while (true) {
+                    val lookup = lookups[videoId] ?: break
+                    withTimeoutOrNull(WARM_UP_POLL_MS) { lookup.join() }
+                    if (!stillAhead()) break
+                }
+            }
+        }
+        TrackLog.d(TAG, "preload of $videoId waited ${SystemClock.elapsedRealtime() - started}ms for read-ahead's lookup", about = videoId)
+    }
+
+    private const val WARM_UP_POLL_MS = 250L
 
     /**
      * A queued track as read-ahead needs it.
@@ -1156,6 +1187,8 @@ object AudioCache {
         val total = runCatching { StreamResolver.contentLength(videoId) }.getOrNull()
             ?: return false
 
+        val uri = Uri.parse("bitchord://watch?v=$videoId")
+        val cacheKey = keyFactory.buildCacheKey(DataSpec(uri))
         var position = 0L
         while (position < total) {
             // Checked per chunk, not just once per pass: a track long enough
@@ -1164,13 +1197,13 @@ object AudioCache {
             // now" case the guard in [fetchWhole] exists for.
             if (pendingQueue.firstOrNull() != videoId) return false
             val length = minOf(CHUNK_BYTES, total - position)
-            if (cache.getCachedBytes(videoId, position, length) < length) {
-                fetch(videoId, position, length)
+            if (cache.getCachedBytes(cacheKey, position, length) < length) {
+                fetch(cacheKey, uri, position, length)
                 // Written nowhere means the entry is held elsewhere; the rest
                 // of this pass would be just as wasted. See [fetch] for why
                 // this can be true even though the fetch just above returned
                 // without error.
-                if (cache.getCachedBytes(videoId, position, length) < length) return false
+                if (cache.getCachedBytes(cacheKey, position, length) < length) return false
             }
             position += length
         }
@@ -1909,7 +1942,8 @@ object AudioCache {
         pinKey: Boolean = false,
     ) {
         if (upstreamFactory == null) return
-        if (cache.getCachedBytes(cacheKey, position, length) >= length) return
+        val effectiveKey = if (pinKey) cacheKey else keyFactory.buildCacheKey(DataSpec(uri))
+        if (cache.getCachedBytes(effectiveKey, position, length) >= length) return
 
         // A cheap first knock rather than the whole range on the door.
         // Losing this entry to another writer isn't something
@@ -1926,10 +1960,10 @@ object AudioCache {
         // the cost, and only a probe that actually lands is worth following
         // with the rest of the range.
         if (length > LOCK_PROBE_BYTES) {
-            pull(cacheKey, uri, position, LOCK_PROBE_BYTES, pinKey)
-            if (cache.getCachedBytes(cacheKey, position, LOCK_PROBE_BYTES) < LOCK_PROBE_BYTES) return
+            pull(effectiveKey, uri, position, LOCK_PROBE_BYTES, pinKey)
+            if (cache.getCachedBytes(effectiveKey, position, LOCK_PROBE_BYTES) < LOCK_PROBE_BYTES) return
         }
-        pull(cacheKey, uri, position, length, pinKey)
+        pull(effectiveKey, uri, position, length, pinKey)
     }
 
     /** The actual network pull behind [fetch], unconditional and unchecked. */
