@@ -233,12 +233,8 @@ class AddonSource(
                         } else {
                             ModuleSource.qualityTier("${track.audioQuality} ${track.format}")
                         },
-                        sourceHiRes = if (keyedByVideoId) {
-                            !track.isDolbyAtmos && track.isHiRes
-                        } else {
-                            "${track.audioQuality} ${track.format}".uppercase(Locale.ROOT).let {
-                                it.contains("HI-RES") || it.contains("HIRES") || it.contains("24-BIT")
-                            }
+                        sourceHiRes = "${track.audioQuality} ${track.format}".uppercase(Locale.ROOT).let {
+                            it.contains("HI-RES") || it.contains("HIRES") || it.contains("24-BIT")
                         },
                     )
                 }
@@ -469,7 +465,7 @@ class AddonSource(
     /** Dropped along with the source it belongs to — see [SourceRegistry.publish]. */
     fun release() {
         rows.clear()
-        client.clear()
+        client.release()
     }
 
     /** Forces the next completed track lookup back onto the network. */

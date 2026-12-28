@@ -12,6 +12,13 @@
 -dontobfuscate
 -keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,Exceptions,*Annotation*
 
+# Strip verbose/debug/info android.util.Log calls in release builds (matches BitChordApplication note).
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
+
 # ---- Script engines and extractors ------------------------------------------
 # Rhino compiles and runs YouTube's player JavaScript and binds Java classes into
 # it reflectively; NewPipe and InnerTubeX drive it and parse with nanojson/jsoup.

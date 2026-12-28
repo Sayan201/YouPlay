@@ -59,7 +59,10 @@ fun LosslessVerifyDialog(provider: LosslessProvider, onDone: () -> Unit) {
     LaunchedEffect(provider) {
         runCatching { provider.session.verificationUrl() }
             .onSuccess { if (it.isEmpty()) onDone() else url = it }
-            .onFailure { fail(it.message) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                fail(it.message)
+            }
     }
 
     fun intercept(target: String): Boolean {
@@ -73,7 +76,10 @@ fun LosslessVerifyDialog(provider: LosslessProvider, onDone: () -> Unit) {
                         Toast.makeText(context, context.getString(R.string.lossless_verified_toast, provider.label), Toast.LENGTH_SHORT).show()
                         onDone()
                     }
-                    .onFailure { fail(it.message) }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        fail(it.message)
+                    }
             }
         }
         // Any other non-web scheme (intent:, market:) is not this page's to open.

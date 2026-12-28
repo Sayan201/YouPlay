@@ -193,16 +193,26 @@ object WebDavUploads {
         // Staging consumes the original stream, so a failure here re-opens
         // rather than re-sending a spent one.
         val staged = runCatching {
-            val tmp = File.createTempFile("webdav-upload", ".tmp", context.cacheDir)
-            original.stream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
-            com.music.bitchord.download.MediaTagger.embed(
-                context,
-                Uri.fromFile(tmp),
-                song,
-                ext,
-                artwork = artwork,
-            )
-            tmp
+            var tmp: File? = null
+            try {
+                original.stream.use { input ->
+                    val created = File.createTempFile("webdav-upload", ".tmp", context.cacheDir)
+                    tmp = created
+                    created.outputStream().use { input.copyTo(it) }
+                }
+                val file = tmp!!
+                com.music.bitchord.download.MediaTagger.embed(
+                    context,
+                    Uri.fromFile(file),
+                    song,
+                    ext,
+                    artwork = artwork,
+                )
+                file
+            } catch (e: Throwable) {
+                tmp?.delete()
+                throw e
+            }
         }.getOrNull() ?: return direct(openSource(context, song) ?: throw WebDavException("Could not read this file"))
         val stream = runCatching { staged.inputStream() }.getOrNull()
             ?: run { staged.delete(); return direct(openSource(context, song) ?: throw WebDavException("Could not read this file")) }

@@ -853,27 +853,43 @@ private suspend fun TextureView.captureLiveFrame(
         Bitmap.Config.ARGB_8888,
     )
     val surface = Surface(texture)
-    val result = runCatching {
+    val surfaceReleased = java.util.concurrent.atomic.AtomicBoolean(false)
+    val releaseSurface = { if (surfaceReleased.compareAndSet(false, true)) surface.release() }
+    val result = try {
         suspendCancellableCoroutine { continuation ->
-            PixelCopy.request(
-                surface,
-                bitmap,
-                { copied ->
-                    // Let go of the surface here rather than on cancellation:
-                    // the copy may still be reading from it.
-                    if (continuation.isActive) continuation.resume(copied)
-                },
-                // The copy's own thread, not the main one: the copy finishes
-                // when the GPU finishes with it, and the main thread's
-                // backlog is not part of that. See [FrameCopyThread].
-                copyHandler,
-            )
+            var requestAccepted = false
+            try {
+                PixelCopy.request(
+                    surface,
+                    bitmap,
+                    { copied ->
+                        // Let go of the surface once the GPU copy finishes (even if cancelled).
+                        releaseSurface()
+                        if (continuation.isActive) {
+                            continuation.resume(copied)
+                        } else {
+                            bitmap.recycle()
+                        }
+                    },
+                    copyHandler,
+                )
+                requestAccepted = true
+            } catch (e: Throwable) {
+                if (!requestAccepted) releaseSurface()
+                if (continuation.isActive) continuation.resume(PixelCopy.ERROR_UNKNOWN)
+            }
         }
-    }.getOrDefault(PixelCopy.ERROR_UNKNOWN)
-    surface.release()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        // Leave surface release to the PixelCopy completion callback while the GPU may still read it.
+        throw e
+    } catch (_: Throwable) {
+        releaseSurface()
+        PixelCopy.ERROR_UNKNOWN
+    }
     if (result != PixelCopy.SUCCESS) {
+        releaseSurface()
         Log.w(TAG, "live frame copy failed ($result), reading the view instead")
-        bitmap.recycle()
+        if (!bitmap.isRecycled) bitmap.recycle()
         return captureAt(maxPx, clipAspect, contentMode, alignPortraitTop)
     }
     return bitmap

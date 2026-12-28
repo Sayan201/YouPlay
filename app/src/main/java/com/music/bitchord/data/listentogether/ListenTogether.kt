@@ -645,13 +645,24 @@ object ListenTogether {
         val secureCode = partySecretPrefs?.getString(KEY_SECRET_CODE, null)
         val secureToken = partySecretPrefs?.getString(KEY_SECRET_TOKEN, null)
         val secureServer = partySecretPrefs?.getString(KEY_SECRET_SERVER, null)
-        prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
-        authPrefs.edit().remove(KEY_SECRET_CODE).remove(KEY_SECRET_TOKEN).apply()
-        partySecretPrefs?.edit()
-            ?.remove(KEY_SECRET_CODE)
-            ?.remove(KEY_SECRET_TOKEN)
-            ?.remove(KEY_SECRET_SERVER)
-            ?.apply()
+        if (prefs.contains(KEY_CODE) || prefs.contains(KEY_TOKEN)) {
+            prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
+        }
+        if (authPrefs.contains(KEY_SECRET_CODE) || authPrefs.contains(KEY_SECRET_TOKEN)) {
+            authPrefs.edit().remove(KEY_SECRET_CODE).remove(KEY_SECRET_TOKEN).apply()
+        }
+        if (partySecretPrefs != null && (
+                partySecretPrefs.contains(KEY_SECRET_CODE) ||
+                    partySecretPrefs.contains(KEY_SECRET_TOKEN) ||
+                    partySecretPrefs.contains(KEY_SECRET_SERVER)
+                )
+        ) {
+            partySecretPrefs.edit()
+                .remove(KEY_SECRET_CODE)
+                .remove(KEY_SECRET_TOKEN)
+                .remove(KEY_SECRET_SERVER)
+                .apply()
+        }
         val code = secureCode ?: oldAuthCode ?: legacyCode
         val saved = secureToken ?: oldAuthToken ?: legacyToken
         if (!code.isNullOrBlank() && !saved.isNullOrBlank()) {

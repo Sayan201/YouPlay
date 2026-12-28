@@ -109,6 +109,9 @@ object SourceRegistry {
      * state — a module whose index has already been fetched — keeps it across
      * tracks instead of re-probing on every resolve.
      */
+    private val publishLock = Any()
+
+    @Volatile
     private var instances: Map<String, MusicSource> = emptyMap()
 
     fun init(context: Context) {
@@ -366,30 +369,28 @@ object SourceRegistry {
     }
 
     private fun publish(next: List<SourceConfig>, persist: Boolean = true) {
-        configs.value = next
-        // Rebuilt against the previous map so that an untouched source keeps
-        // the instance it already had, rather than being replaced by an
-        // identical-but-cold one every time an unrelated row is toggled.
-        val previous = instances
-        instances = next.associate { config ->
-            val existing = previous[config.id]?.takeIf { it.configuredBy(config) }
-            config.id to (existing ?: build(config))
+        val removedAddons: List<AddonSource>
+        synchronized(publishLock) {
+            configs.value = next
+            // Rebuilt against the previous map so that an untouched source keeps
+            // the instance it already had, rather than being replaced by an
+            // identical-but-cold one every time an unrelated row is toggled.
+            val previous = instances
+            val rebuilt = next.associate { config ->
+                val existing = previous[config.id]?.takeIf { it.configuredBy(config) }
+                config.id to (existing ?: build(config))
+            }
+            instances = rebuilt
+            removedAddons = previous.values.filterNot { it in rebuilt.values }
+                .filterIsInstance<AddonSource>()
+            if (persist && ::prefs.isInitialized) {
+                prefs.edit()
+                    .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), next))
+                    .apply()
+            }
         }
-        // Whatever the rebuild above left behind, told so. An addon that was
-        // edited or removed is holding a manifest, a set of search answers and
-        // a handful of stream URLs that all describe the server it used to
-        // point at, and its client's own scope keeps them alive whether or not
-        // anything still references the source. Serving one of those afterwards
-        // would be answering a question about the old address with the new one
-        // selected.
-        previous.values.filterNot { it in instances.values }
-            .filterIsInstance<AddonSource>()
-            .forEach { it.release() }
-        if (persist && ::prefs.isInitialized) {
-            prefs.edit()
-                .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), next))
-                .apply()
-        }
+        // Release outside lock so teardown cannot deadlock with re-entrant lookups.
+        removedAddons.forEach { it.release() }
     }
 
     /**
@@ -583,14 +584,12 @@ object SourceRegistry {
             )
         } else {
             configs.toMutableList().also {
-                val updated = it[existing].copy(
+                it[existing] = it[existing].copy(
                     label = it[existing].label.ifBlank { NIGHTLY_LABEL },
                     baseUrl = normalizedUrl,
                     apiKey = token,
                     userAgent = userAgent,
                 )
-                it.removeAt(existing)
-                it.add(updated)
             }
         }
     }

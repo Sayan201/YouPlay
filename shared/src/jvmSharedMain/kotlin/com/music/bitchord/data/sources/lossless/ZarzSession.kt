@@ -84,6 +84,7 @@ class ZarzSession(
 
     private val key = "zarz_session_" + appVersion.substringBefore('@')
     private val mutex = Mutex()
+    @Volatile
     private var record: Record = LosslessStore.read(key)
         ?.let { runCatching { json.decodeFromString(Record.serializer(), it) }.getOrNull() }
         ?: Record()
@@ -140,7 +141,13 @@ class ZarzSession(
     private suspend fun regrantIfPastEnd(): Boolean {
         val held = record
         if (!held.held() || held.usable(Instant.now())) return false
-        val again = runCatching { regranted(held) }.getOrDefault(false) && record.usable(Instant.now())
+        val again = try {
+            regranted(held) && record.usable(Instant.now())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            false
+        }
         if (again) TrackLog.d(TAG, "$appVersion: session ran out; granted again without a captcha until ${record.expiresAt}")
         return again
     }
@@ -202,7 +209,7 @@ class ZarzSession(
         if (granted(body)) return ""
         val url = body.str("auth_url").ifBlank { body.str("challenge_url") }.ifBlank {
             body.str("challenge_id").takeIf { it.isNotBlank() }?.let {
-                "$BASE/challenge?id=${encode(it)}&cb=${encode("$CALLBACK?cb_version=v2grant")}"
+                "$base/challenge?id=${encode(it)}&cb=${encode("$CALLBACK?cb_version=v2grant")}"
             }
         } ?: throw ZarzException("Verification service returned neither a session nor a challenge")
         if (callback == CALLBACK) return url
@@ -342,7 +349,7 @@ class ZarzSession(
         val expiry = record.expiry() ?: return@withLock false
         if (!record.usable(now) || (onlyIfDue && expiry.epochSecond - now.epochSecond > 3600L)) return@withLock false
         val text = buildJsonObject { put("install_id", record.installId) }.toString()
-        runCatching {
+        try {
             val signed = signedHeaders(record, "POST", "/v2/session/refresh", text, now.toEpochMilli(), randomHex(12))
             val response = send("POST", "$base/session/refresh", text, signed + ("Content-Type" to "application/json"))
             if (response.first in 200..299) {
@@ -360,11 +367,16 @@ class ZarzSession(
                 TrackLog.w(TAG, "$appVersion: session refresh returned HTTP ${response.first}")
                 false
             }
-        }.onFailure { TrackLog.w(TAG, "$appVersion: session refresh failed: ${it.message}") }.getOrDefault(false)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            TrackLog.w(TAG, "$appVersion: session refresh failed: ${e.message}")
+            false
+        }
     }
 
     private suspend fun send(method: String, url: String, body: String?, headers: Map<String, String>): Pair<Int, String> =
-        withContext(Dispatchers.IO) {
+        kotlinx.coroutines.suspendCancellableCoroutine { cont ->
             val requestBuilder = Request.Builder().url(url)
                 .header("Accept", "application/json")
                 .header("User-Agent", userAgent())
@@ -373,9 +385,24 @@ class ZarzSession(
                 "POST" -> requestBuilder.post((body.orEmpty()).toRequestBody((headers["Content-Type"] ?: "application/json").toMediaType()))
                 else -> requestBuilder.get()
             }
-            Http.transportClient.newCall(requestBuilder.build()).execute().use { response ->
-                response.code to response.body?.string().orEmpty()
-            }
+            val call = Http.transportClient.newCall(requestBuilder.build())
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                    if (cont.isActive) cont.resumeWith(Result.failure(e))
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    try {
+                        response.use { res ->
+                            val result = res.code to res.body?.string().orEmpty()
+                            if (cont.isActive) cont.resumeWith(Result.success(result))
+                        }
+                    } catch (e: Throwable) {
+                        if (cont.isActive) cont.resumeWith(Result.failure(e))
+                    }
+                }
+            })
         }
 
     private fun parse(response: Pair<Int, String>): JsonObject =

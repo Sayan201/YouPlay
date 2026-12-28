@@ -16,7 +16,9 @@ import androidx.compose.foundation.Image
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.decodeToImageBitmap
-import java.net.URI
+import com.music.bitchord.data.Http
+import okhttp3.Request
+import java.io.ByteArrayOutputStream
 
 /**
  * Decoded artwork, kept to a budget.
@@ -45,15 +47,36 @@ internal object DesktopArtworkCache {
     /** Everything held, dropped — what the Storage settings' "Clear image cache" does. */
     fun clear() = images.clear()
 
+    private const val MAX_ARTWORK_BYTES = 16 * 1024 * 1024
+
     suspend fun load(url: String?): ImageBitmap? {
         if (url.isNullOrBlank()) return null
         images.get(url)?.let { return it }
-        return runCatching {
-            URI(url).toURL().openConnection().apply {
-                connectTimeout = 10_000
-                readTimeout = 10_000
-            }.getInputStream().use { stream -> stream.readBytes().decodeToImageBitmap() }
-        }.getOrNull()?.also { images.put(url, it) }
+        return try {
+            // Use OkHttp (no default CookieHandler) so session cookies never leak to image CDNs.
+            val request = Request.Builder().url(url).build()
+            Http.transportClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return null
+                val body = response.body ?: return null
+                if (body.contentLength() > MAX_ARTWORK_BYTES) return null
+                val bytes = body.byteStream().use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        if (out.size() + n > MAX_ARTWORK_BYTES) return null
+                        out.write(buf, 0, n)
+                    }
+                    out.toByteArray()
+                }
+                bytes.decodeToImageBitmap()
+            }.also { images.put(url, it) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
     }
 }
 

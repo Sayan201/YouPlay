@@ -21,9 +21,8 @@ internal const val LYRICS_AGENT = "YouPlay (https://github.com/Sayan201/YouPlay)
 val lyricsJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
 private val client by lazy {
-    // Derived from the shared client, so the connection pool and DNS stay
-    // common — only the deadline differs.
-    Http.client.newBuilder()
+    // Derived from transportClient (no ambient WebDAV credentials) with a tight lyrics deadline.
+    Http.transportClient.newBuilder()
         .callTimeout(LYRICS_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .connectTimeout(3, TimeUnit.SECONDS)
         .build()

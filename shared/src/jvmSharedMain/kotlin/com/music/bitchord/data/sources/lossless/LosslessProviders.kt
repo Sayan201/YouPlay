@@ -95,7 +95,7 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
             val url = "$API/search/tracks?query=${encode(query)}&limit=$limit&offset=0" +
                 "&countryCode=US&locale=en_US&deviceType=BROWSER"
             val (code, body) = http(url, headers = mapOf("Authorization" to "Bearer ${accessToken()}"))
-            if (code == 401) token = ""
+            if (code == 401) tokenLock.withLock { token = ""; tokenExpires = Instant.EPOCH }
             val items = body?.jsonObject?.get("items")?.jsonArray ?: throw ZarzException("Tidal search failed (HTTP $code)")
             return items.mapNotNull { element ->
                 val track = element.jsonObject
@@ -168,9 +168,16 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
          */
         override suspend fun search(query: String, limit: Int): List<LosslessTrack> {
             val params = "query=${encode(query)}&limit=$limit&offset=0"
-            val body = runCatching { session.get("/qbz/track/search?$params&app_id=$APP_ID") }
-                .onFailure { if (it is VerificationRequired) throw it; TrackLog.w(TAG, "Qobuz: signed search failed: ${it.message}") }
-                .getOrNull()
+            val body = try {
+                session.get("/qbz/track/search?$params&app_id=$APP_ID")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: VerificationRequired) {
+                throw e
+            } catch (e: Throwable) {
+                TrackLog.w(TAG, "Qobuz: signed search failed: ${e.message}")
+                null
+            }
                 ?: http("https://www.qobuz.com/api.json/0.2/track/search?$params", headers = mapOf("X-App-Id" to WIDGET_APP_ID)).second?.jsonObject
             val items = body?.get("tracks")?.jsonObject?.get("items")?.jsonArray
                 ?: throw ZarzException("Qobuz search returned no track list")
@@ -235,7 +242,13 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
          */
         const val userAgent: String = LOSSLESS_USER_AGENT
 
-        val all: List<LosslessProvider> get() = listOf(Tidal, Qobuz)
+        val all: List<LosslessProvider> = listOf(Tidal, Qobuz)
+
+        private val timedClient by lazy {
+            Http.transportClient.newBuilder()
+                .callTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+        }
 
         fun byId(id: String): LosslessProvider? = all.firstOrNull { it.id == id }
 
@@ -271,11 +284,7 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
             if (method.equals("POST", ignoreCase = true)) {
                 requestBuilder.post((body.orEmpty()).toRequestBody((contentType ?: "application/json").toMediaType()))
             }
-            val response = Http.transportClient.newBuilder()
-                .callTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-                .newCall(requestBuilder.build())
-                .execute()
+            val response = timedClient.newCall(requestBuilder.build()).execute()
             response.use {
                 val code = it.code
                 val text = it.body?.string().orEmpty()

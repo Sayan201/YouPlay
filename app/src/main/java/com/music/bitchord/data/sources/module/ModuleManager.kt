@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -533,6 +534,7 @@ class ModuleManager {
      * question about the old server with the new one selected.
      */
     fun unloadAll() {
+        calls.coroutineContext.cancelChildren()
         loadedModules.clear()
         pinnedMetadata.clear()
         loads.clear()

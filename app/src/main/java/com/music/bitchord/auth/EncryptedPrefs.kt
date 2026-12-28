@@ -37,14 +37,18 @@ internal object EncryptedPrefs {
     fun open(context: Context, name: String, plainName: String): SharedPreferences =
         opened.getOrPut(name) { resolve(context.applicationContext, name, plainName) }
 
+    private val secureOpened = mutableMapOf<String, SharedPreferences>()
+
     /**
      * Encrypted-only store for secrets that must never have a plaintext or
      * unencrypted fallback. Returns null when the Keystore/keyset cannot be
      * initialized so callers fail closed instead of persisting secrets in plain prefs.
      */
+    @Synchronized
     fun openSecure(context: Context, name: String): SharedPreferences? {
+        secureOpened[name]?.let { return it }
         val appContext = context.applicationContext
-        return try {
+        val created = try {
             create(appContext, name)
         } catch (e: Throwable) {
             val staleKeyset = isUnverifiable(e) &&
@@ -58,6 +62,8 @@ internal object EncryptedPrefs {
                 null
             }
         }
+        if (created != null) secureOpened[name] = created
+        return created
     }
 
     fun isEncrypted(prefs: SharedPreferences): Boolean = prefs !is EphemeralSharedPreferences

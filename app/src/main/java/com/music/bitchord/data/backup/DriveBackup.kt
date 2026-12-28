@@ -115,6 +115,7 @@ object DriveBackup {
     private lateinit var prefs: SharedPreferences
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val running = Mutex()
+    private val sessionGen = java.util.concurrent.atomic.AtomicInteger(0)
 
     private val _settings = MutableStateFlow(Settings())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -206,6 +207,7 @@ object DriveBackup {
 
     fun disconnect(context: Context) {
         val account = _settings.value.account ?: return
+        sessionGen.incrementAndGet()
         save {
             Settings(
                 frequency = it.frequency,
@@ -253,6 +255,7 @@ object DriveBackup {
         scope.launch {
             if (!running.tryLock()) return@launch
             var restored = false
+            val gen = sessionGen.get()
             try {
                 val keepLocal = _settings.value.identity.deviceId == null || !ReplaySync.hasSynced(app)
                 val (identity, summary) = withToken(app) { token ->
@@ -260,6 +263,7 @@ object DriveBackup {
                         _progress.value = Progress.Running(step)
                     }
                 }
+                if (sessionGen.get() != gen) return@launch
                 save { it.copy(identity = identity, forkedTo = null) }
                 _result.value = Result.Restored(summary, device.name)
                 restored = true
@@ -331,12 +335,14 @@ object DriveBackup {
         if (s.account == null) return RunOutcome.NeedsSignIn
         if (s.needsDevice) return RunOutcome.NotReady
         if (!running.tryLock()) return RunOutcome.Busy
+        val gen = sessionGen.get()
         return try {
             val report = withToken(context) { token ->
                 ReplaySync.sync(context, token, _settings.value.identity, push) { step ->
                     _progress.value = Progress.Running(step)
                 }
             }
+            if (sessionGen.get() != gen) return RunOutcome.NeedsSignIn
             val now = System.currentTimeMillis()
             prefs.edit { putLong(KEY_LAST_PULL, now) }
             save {

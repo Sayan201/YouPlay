@@ -43,7 +43,7 @@ class PoTokenWebView private constructor(
     // to be used exactly once only during initialization!
     private val continuation: Continuation<PoTokenWebView>,
 ) : PoTokenMinter {
-    private val webView = WebView(context)
+    private val webView = WebView(context.applicationContext)
     private val scope = MainScope()
 
     // Guards the single-shot init continuation: initialization errors can arrive from several
@@ -292,6 +292,7 @@ class PoTokenWebView private constructor(
             suspendCancellableCoroutine { cont ->
                 TrackLog.d(TAG, "PO-token generation requested")
                 addPoTokenEmitter(requestKey, cont)
+                cont.invokeOnCancellation { popPoTokenContinuation(requestKey) }
                 val requestKeyLiteral = jsStringLiteral(requestKey)
                 // The IIFE keeps requestKey/u8Identifier lexically captured per call: bare globals
                 // here would let a concurrent call reassign them before this call's promise
@@ -417,6 +418,12 @@ class PoTokenWebView private constructor(
         closed = true
 
         scope.cancel()
+        // Fail any pending PO-token callers immediately instead of stalling until GENERATE_TIMEOUT_MS.
+        val pending = synchronized(poTokenContinuations) {
+            poTokenContinuations.values.toList().also { poTokenContinuations.clear() }
+        }
+        val cancelled = PoTokenException("PoTokenWebView closed")
+        pending.forEach { cont -> runCatching { cont.resumeWithException(cancelled) } }
 
         // WebView methods must run on the thread that created the WebView (main), but some
         // callers arrive on the JavaBridge thread (onJsInitializationError) — post the teardown
@@ -431,9 +438,9 @@ class PoTokenWebView private constructor(
     @MainThread
     private fun destroyWebView() {
         // After a render-process crash some WebView methods can throw — never let teardown crash.
+        // Do NOT call clearCache(true): WebView disk cache is process-wide and shared with logins.
         runCatching {
             webView.clearHistory()
-            webView.clearCache(true)
 
             webView.loadUrl("about:blank")
 

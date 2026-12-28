@@ -100,6 +100,8 @@ object StreamResolver {
      */
     fun forgetResolved() {
         recent.clear()
+        videoStreamCache.clear()
+        candidateVideoStreamsByVideoId.clear()
     }
 
 
@@ -1665,8 +1667,32 @@ object StreamResolver {
         val mimeType: String,
     )
 
-    private val videoStreamCache = ConcurrentHashMap<String, ResolvedVideoStream>()
-    private val candidateVideoStreamsByVideoId = ConcurrentHashMap<String, List<CandidateVideoStream>>()
+    private class CachedVideoStream(val stream: ResolvedVideoStream, val at: Long)
+    private class CachedVideoCandidates(val candidates: List<CandidateVideoStream>, val at: Long)
+
+    private val videoStreamCache = ConcurrentHashMap<String, CachedVideoStream>()
+    private val candidateVideoStreamsByVideoId = ConcurrentHashMap<String, CachedVideoCandidates>()
+    private const val MAX_VIDEO_CACHE_ENTRIES = 64
+
+    private fun rememberVideoStream(cacheKey: String, stream: ResolvedVideoStream) {
+        val now = MonotonicClock.nowMs()
+        if (videoStreamCache.size >= MAX_VIDEO_CACHE_ENTRIES) {
+            val cutoff = now - URL_TTL_MS
+            videoStreamCache.entries.removeAll { it.value.at < cutoff }
+            if (videoStreamCache.size >= MAX_VIDEO_CACHE_ENTRIES) videoStreamCache.clear()
+        }
+        videoStreamCache[cacheKey] = CachedVideoStream(stream, now)
+    }
+
+    private fun rememberVideoCandidates(videoId: String, candidates: List<CandidateVideoStream>) {
+        val now = MonotonicClock.nowMs()
+        if (candidateVideoStreamsByVideoId.size >= MAX_VIDEO_CACHE_ENTRIES) {
+            val cutoff = now - URL_TTL_MS
+            candidateVideoStreamsByVideoId.entries.removeAll { it.value.at < cutoff }
+            if (candidateVideoStreamsByVideoId.size >= MAX_VIDEO_CACHE_ENTRIES) candidateVideoStreamsByVideoId.clear()
+        }
+        candidateVideoStreamsByVideoId[videoId] = CachedVideoCandidates(candidates, now)
+    }
 
     internal fun selectVideoCandidate(
         candidates: List<CandidateVideoStream>,
@@ -1707,12 +1733,15 @@ object StreamResolver {
             val liveHint = isLive || isKnownLive(videoId)
             val cacheKey = "$videoId:$maxHeight"
             if (!liveHint) {
-                videoStreamCache[cacheKey]?.let { return@withContext it }
+                val now = MonotonicClock.nowMs()
+                videoStreamCache[cacheKey]?.takeIf { now - it.at < URL_TTL_MS }?.let { return@withContext it.stream }
 
                 val cachedCandidates = candidateVideoStreamsByVideoId[videoId]
+                    ?.takeIf { now - it.at < URL_TTL_MS }
+                    ?.candidates
                 if (!cachedCandidates.isNullOrEmpty()) {
                     selectVideoCandidate(cachedCandidates, maxHeight)?.let { resolved ->
-                        videoStreamCache[cacheKey] = resolved
+                        rememberVideoStream(cacheKey, resolved)
                         return@withContext resolved
                     }
                 }
@@ -1773,7 +1802,7 @@ object StreamResolver {
                         val candidates = (muxed + videoOnly)
                             .filter { it.height >= 240 && it.url.isNotBlank() && !isLiveUrl(it.url) }
                         if (candidates.isNotEmpty()) {
-                            candidateVideoStreamsByVideoId[videoId] = candidates
+                            rememberVideoCandidates(videoId, candidates)
                             TrackLog.d(TAG, "NewPipe video candidates for $videoId: ${candidates.map { it.height }.distinct().sortedDescending()}")
                         } else {
                             TrackLog.w(TAG, "NewPipe found 0 progressive video candidates for $videoId (muxed=${muxed.size}, videoOnly=${videoOnly.size})")
@@ -1789,7 +1818,7 @@ object StreamResolver {
                         return@withContext null
                     }
                     if (!extracted.isLive) {
-                        videoStreamCache[cacheKey] = extracted
+                        rememberVideoStream(cacheKey, extracted)
                     }
                     return@withContext extracted
                 }

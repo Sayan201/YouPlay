@@ -361,6 +361,7 @@ class YouPlaySplashView(context: Context) : View(context), Choreographer.FrameCa
     private var onFirstDraw: (() -> Unit)? = null
     private var onDone: (() -> Unit)? = null
     private var hostRoot: ViewGroup? = null
+    private val firstDrawFallback = Runnable { firstDrawn() }
 
     init {
         isClickable = false
@@ -404,7 +405,7 @@ class YouPlaySplashView(context: Context) : View(context), Choreographer.FrameCa
             }
         }
         invalidate()
-        postDelayed({ firstDrawn() }, YouPlaySplashTimings.FIRST_DRAW_WAIT_MS)
+        postDelayed(firstDrawFallback, YouPlaySplashTimings.FIRST_DRAW_WAIT_MS)
     }
 
     private fun startLoop() {
@@ -431,6 +432,8 @@ class YouPlaySplashView(context: Context) : View(context), Choreographer.FrameCa
 
     private fun finish() {
         running = false
+        removeCallbacks(firstDrawFallback)
+        onFirstDraw = null
         Choreographer.getInstance().removeFrameCallback(this)
         val callback = onDone
         onDone = null
@@ -441,6 +444,8 @@ class YouPlaySplashView(context: Context) : View(context), Choreographer.FrameCa
 
     override fun onDetachedFromWindow() {
         running = false
+        removeCallbacks(firstDrawFallback)
+        onFirstDraw = null
         Choreographer.getInstance().removeFrameCallback(this)
         super.onDetachedFromWindow()
     }
@@ -574,6 +579,7 @@ class YouPlaySplashView(context: Context) : View(context), Choreographer.FrameCa
     }
 
     private fun firstDrawn() {
+        removeCallbacks(firstDrawFallback)
         val then = onFirstDraw ?: return
         onFirstDraw = null
         then()

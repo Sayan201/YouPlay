@@ -1052,14 +1052,17 @@ object AudioCache {
                 val warmed = if (existing != null) {
                     existing.takeIf { StreamChoice.isSubstitute(next) }
                 } else if (substitutable && target != null && !pinnedToYouTube) {
-                    runCatching {
+                    try {
                         SourceResolver.prefetchSubstitute(
                             target.copy(videoId = target.videoId ?: next),
                             patient = true,
                         )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        TrackLog.d(TAG, "warm-up substitute failed for $next: ${e.message}", about = next)
+                        null
                     }
-                        .onFailure { TrackLog.d(TAG, "warm-up substitute failed for $next: ${it.message}", about = next) }
-                        .getOrNull()
                         ?.takeIf { StreamChoice.rememberIfAbsent(next, it, substituted = true) }
                 } else {
                     null
@@ -1184,11 +1187,19 @@ object AudioCache {
     private suspend fun cacheWholeOnce(videoId: String): Boolean {
         awaitInit()
         if (!::cache.isInitialized) return false
-        val total = runCatching { StreamResolver.contentLength(videoId) }.getOrNull()
-            ?: return false
-
         val uri = Uri.parse("bitchord://watch?v=$videoId")
         val cacheKey = keyFactory.buildCacheKey(DataSpec(uri))
+        // Prefer the exact length already recorded for this cache entry by the
+        // opening fetch (crucial for substituted Qobuz/JioSaavn/addon tracks,
+        // where StreamResolver.contentLength would return YouTube's smaller Opus size).
+        val cachedTotal = androidx.media3.datasource.cache.ContentMetadata
+            .getContentLength(cache.getContentMetadata(cacheKey))
+            .takeIf { it > 0L }
+        val total = cachedTotal ?: if (!StreamChoice.isSubstitute(videoId)) {
+            runCatching { StreamResolver.contentLength(videoId) }.getOrNull()
+        } else {
+            null
+        } ?: return false
         var position = 0L
         while (position < total) {
             // Checked per chunk, not just once per pass: a track long enough

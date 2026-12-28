@@ -122,6 +122,9 @@ internal object QuickJsExecutor {
         var started = 0
         /** Engines actually made, for closing them on unload. Guarded by [lock]. */
         val made = mutableListOf<QuickJs>()
+        /** True once unloaded; in-flight engines are closed when returned in `finally`. Guarded by [lock]. */
+        @Volatile
+        var closed = false
         /** Callers currently executing inside this module's engines; skipped during LRU eviction. */
         val inUse = java.util.concurrent.atomic.AtomicInteger()
     }
@@ -280,6 +283,7 @@ internal object QuickJsExecutor {
         pool.free.tryReceive().getOrNull()?.let { return it }
 
         val mine = pool.lock.withLock {
+            if (pool.closed) throw IllegalStateException("Module $moduleId was unloaded")
             if (pool.started >= ENGINES_PER_MODULE) return@withLock false
             pool.started++
             true
@@ -288,7 +292,18 @@ internal object QuickJsExecutor {
 
         return try {
             newEngine(pool.jsCode, pool.fetchBase, pool.pinnedSha256).also { fresh ->
-                pool.lock.withLock { pool.made += fresh }
+                val closeNow = pool.lock.withLock {
+                    if (pool.closed) {
+                        true
+                    } else {
+                        pool.made += fresh
+                        false
+                    }
+                }
+                if (closeNow) {
+                    runCatching { fresh.close() }
+                    throw IllegalStateException("Module $moduleId was unloaded")
+                }
             }
         } catch (e: Throwable) {
             pool.lock.withLock { pool.started-- }
@@ -325,11 +340,25 @@ internal object QuickJsExecutor {
                 callOn(qjs, moduleId, functionName, args)
             } finally {
                 cancellation?.dispose()
-                pool.inUse.decrementAndGet()
-                // Back into circulation on every path, including a throw: an
-                // engine that is never returned is a slot the pool can never
-                // hand out again, and three of those would deadlock the module.
-                pool.free.trySend(qjs)
+                withContext(kotlinx.coroutines.NonCancellable) {
+                    val closeNow = pool.lock.withLock {
+                        pool.inUse.decrementAndGet()
+                        if (pool.closed) {
+                            pool.made.remove(qjs)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (closeNow) {
+                        runCatching { qjs.close() }
+                    } else {
+                        // Back into circulation on every path, including a throw: an
+                        // engine that is never returned is a slot the pool can never
+                        // hand out again, and three of those would deadlock the module.
+                        pool.free.trySend(qjs)
+                    }
+                }
             }
         }
     }
@@ -390,19 +419,31 @@ internal object QuickJsExecutor {
 
     // ── Unload ───────────────────────────────────────────────────────────
 
+    private fun closePool(pool: Pool) {
+        pool.closed = true
+        pool.free.close()
+        // Only close idle engines immediately; in-flight engines close in callExport's finally.
+        val idle = mutableListOf<QuickJs>()
+        while (true) {
+            val engine = pool.free.tryReceive().getOrNull() ?: break
+            idle += engine
+        }
+        idle.forEach { runCatching { it.close() } }
+    }
+
     fun unload(moduleId: String) {
-        val closing = synchronized(engineLock) { pools.remove(moduleId) }?.made.orEmpty()
-        closing.forEach { runCatching { it.close() } }
+        val pool = synchronized(engineLock) { pools.remove(moduleId) }
+        pool?.let(::closePool)
         TrackLog.d(TAG, "QuickJsExecutor.unload($moduleId)")
     }
 
     fun unloadAll() {
         val all = synchronized(engineLock) {
-            val values = pools.values.flatMap { it.made }
+            val values = pools.values.toList()
             pools.clear()
             values
         }
-        all.forEach { runCatching { it.close() } }
+        all.forEach(::closePool)
         TrackLog.d(TAG, "QuickJsExecutor.unloadAll()")
     }
 

@@ -39,7 +39,9 @@ open class KizzyRPC(
     private val superPropertiesBase64: String? = null,
 ) {
     private val discordWebSocket = DiscordWebSocket(token, os, browser, device)
-    private val discordApiClient = HttpClient()
+    private val discordApiClient = HttpClient(io.ktor.client.engine.okhttp.OkHttp) {
+        engine { preconfigured = com.music.bitchord.data.Http.transportClient }
+    }
 
     fun closeRPC() {
         discordWebSocket.close()
@@ -160,37 +162,43 @@ open class KizzyRPC(
     }
 
     companion object {
+        private val userInfoJson = Json { ignoreUnknownKeys = true }
+
         suspend fun getUserInfo(
             token: String,
             userAgent: String = "Discord-Android/314013;RNA",
             superPropertiesBase64: String? = null,
-        ): Result<UserInfo> = runCatching {
-            val client = HttpClient()
-            val response = client.get("https://discord.com/api/v9/users/@me") {
-                header("Authorization", token)
-                header("User-Agent", userAgent)
-                if (superPropertiesBase64 != null) {
-                    header("X-Super-Properties", superPropertiesBase64)
+        ): Result<UserInfo> = try {
+            HttpClient(io.ktor.client.engine.okhttp.OkHttp) {
+                engine { preconfigured = com.music.bitchord.data.Http.transportClient }
+            }.use { client ->
+                val response = client.get("https://discord.com/api/v9/users/@me") {
+                    header("Authorization", token)
+                    header("User-Agent", userAgent)
+                    if (superPropertiesBase64 != null) {
+                        header("X-Super-Properties", superPropertiesBase64)
+                    }
+                }.bodyAsText()
+                // kotlinx rather than org.json: this module is shared with the
+                // desktop, which has no Android JSON on its classpath.
+                val json = userInfoJson.parseToJsonElement(response).jsonObject
+                fun field(name: String): String? =
+                    json[name]?.jsonPrimitive?.contentOrNull?.takeIf { it != "null" }
+                val id = field("id") ?: error("Discord returned no user id")
+                val username = field("username") ?: error("Discord returned no username")
+                val name = field("global_name") ?: username
+                val avatarHash = field("avatar").orEmpty()
+                val avatar = if (avatarHash.isNotEmpty()) {
+                    "https://cdn.discordapp.com/avatars/$id/$avatarHash.png"
+                } else {
+                    null
                 }
-            }.bodyAsText()
-            // kotlinx rather than org.json: this module is shared with the
-            // desktop, which has no Android JSON on its classpath.
-            val json = Json { ignoreUnknownKeys = true }
-                .parseToJsonElement(response).jsonObject
-            fun field(name: String): String? =
-                json[name]?.jsonPrimitive?.contentOrNull?.takeIf { it != "null" }
-            val id = field("id") ?: error("Discord returned no user id")
-            val username = field("username") ?: error("Discord returned no username")
-            val name = field("global_name") ?: username
-            val avatarHash = field("avatar").orEmpty()
-            val avatar = if (avatarHash.isNotEmpty()) {
-                "https://cdn.discordapp.com/avatars/$id/$avatarHash.png"
-            } else {
-                null
+                Result.success(UserInfo(id, username, name, avatar))
             }
-            client.close()
-
-            UserInfo(id, username, name, avatar)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 }

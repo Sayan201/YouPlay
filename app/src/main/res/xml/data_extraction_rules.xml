@@ -9,6 +9,8 @@
         <exclude domain="sharedpref" path="bitchord_auth_plain.xml" />
         <exclude domain="sharedpref" path="bitchord_sources.xml" />
         <exclude domain="sharedpref" path="bitchord_sources_plain.xml" />
+        <exclude domain="sharedpref" path="bitchord_lossless.xml" />
+        <exclude domain="sharedpref" path="bitchord_lossless_plain.xml" />
         <exclude domain="sharedpref" path="bitchord_party_secret.xml" />
         <exclude domain="sharedpref" path="bitchord_listen_together.xml" />
         <exclude domain="sharedpref" path="bitchord_drive_backup.xml" />
@@ -23,6 +25,8 @@
         <exclude domain="sharedpref" path="bitchord_auth_plain.xml" />
         <exclude domain="sharedpref" path="bitchord_sources.xml" />
         <exclude domain="sharedpref" path="bitchord_sources_plain.xml" />
+        <exclude domain="sharedpref" path="bitchord_lossless.xml" />
+        <exclude domain="sharedpref" path="bitchord_lossless_plain.xml" />
         <exclude domain="sharedpref" path="bitchord_party_secret.xml" />
         <exclude domain="sharedpref" path="bitchord_listen_together.xml" />
         <exclude domain="sharedpref" path="bitchord_drive_backup.xml" />

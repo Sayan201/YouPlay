@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -46,10 +47,13 @@ class AddonClient(rawBaseUrl: String, userAgent: String = "", apiKey: String = "
     /** When set, stream uses `?id=` and sends X-API-Key / Bearer headers. */
     val apiKey: String = apiKey.trim()
 
-    /** Whether [url] is on this addon's own server rather than somewhere it hands off to. */
+    /** Whether [url] is on this addon's own origin rather than somewhere it hands off to. */
     fun ownsHost(url: String): Boolean {
-        val host = url.toHttpUrlOrNull()?.host ?: return false
-        return host.equals(baseUrl.toHttpUrlOrNull()?.host, ignoreCase = true)
+        val base = baseUrl.toHttpUrlOrNull() ?: return false
+        val target = url.toHttpUrlOrNull() ?: return false
+        return base.scheme == target.scheme &&
+            base.host.equals(target.host, ignoreCase = true) &&
+            base.port == target.port
     }
 
     private val json = Json {
@@ -137,49 +141,69 @@ class AddonClient(rawBaseUrl: String, userAgent: String = "", apiKey: String = "
     // ── Nightly ───────────────────────────────────────────────────────────
 
     /** A right key gets 400 ("missing id") from the endpoint; a wrong or missing one gets 401. */
-    suspend fun probeBase(): Result<Unit> = runCatching {
-        baseUrl.toHttpUrlOrNull() ?: throw AddonException("That is not a usable address")
-        val requestBuilder = Request.Builder().url(baseUrl)
-            .header("Accept", "application/json")
-            .header("User-Agent", userAgent)
-        if (apiKey.isNotBlank()) {
-            requestBuilder.header("X-API-Key", apiKey)
-            requestBuilder.header("Authorization", "Bearer $apiKey")
-        }
-        client.newCall(requestBuilder.build()).execute().use { response ->
-            when {
-                response.code == 401 || response.code == 403 ->
-                    throw AddonException("The addon refused its key (HTTP ${response.code})")
-                response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
+    suspend fun probeBase(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            baseUrl.toHttpUrlOrNull() ?: throw AddonException("That is not a usable address")
+            val requestBuilder = Request.Builder().url(baseUrl)
+                .header("Accept", "application/json")
+                .header("User-Agent", userAgent)
+            if (apiKey.isNotBlank()) {
+                requestBuilder.header("X-API-Key", apiKey)
+                requestBuilder.header("Authorization", "Bearer $apiKey")
             }
+            client.newCall(requestBuilder.build()).execute().use { response ->
+                when {
+                    response.code == 401 || response.code == 403 ->
+                        throw AddonException("The addon refused its key (HTTP ${response.code})")
+                    response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
         }
     }
 
     /**
      * Seconds of audio in the FLAC at [url], from its STREAMINFO block, and the file's total size
-     * from `Content-Range` (null if unstated). Null when it isn't a FLAC or can't be reached.
+     * from `Content-Range` (or `Content-Length` on 200 OK). Null when it isn't a FLAC or can't be reached.
      */
     suspend fun flacInfo(url: String, headers: Map<String, String> = emptyMap()): Pair<Int, Long?>? =
         withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 val requestBuilder = Request.Builder().url(url)
                     .header("Range", "bytes=0-41")
                     .header("User-Agent", userAgent)
-                if (apiKey.isNotBlank()) {
+                if (apiKey.isNotBlank() && ownsHost(url)) {
                     requestBuilder.header("X-API-Key", apiKey)
                     requestBuilder.header("Authorization", "Bearer $apiKey")
                 }
-                headers.forEach { (k, v) -> if (k != "Range") requestBuilder.header(k, v) }
+                headers.forEach { (k, v) -> if (!k.equals("Range", ignoreCase = true)) requestBuilder.header(k, v) }
                 client.newCall(requestBuilder.build()).execute().use { response ->
-                    val head = response.body?.bytes() ?: return@runCatching null
-                    if (head.size < 42 || String(head, 0, 4, Charsets.ISO_8859_1) != "fLaC") return@runCatching null
+                    if (response.code != 200 && response.code != 206) return@withContext null
+                    val stream = response.body?.byteStream() ?: return@withContext null
+                    val head = ByteArray(42)
+                    var read = 0
+                    while (read < head.size) {
+                        val n = stream.read(head, read, head.size - read)
+                        if (n <= 0) break
+                        read += n
+                    }
+                    if (read < 42 || String(head, 0, 4, Charsets.ISO_8859_1) != "fLaC") return@withContext null
                     val b = { i: Int -> head[8 + i].toLong() and 0xFF } // STREAMINFO payload starts at byte 8
                     val rate = (b(10) shl 12) or (b(11) shl 4) or (b(12) shr 4)
                     val samples = ((b(13) and 0xF) shl 32) or (b(14) shl 24) or (b(15) shl 16) or (b(16) shl 8) or b(17)
                     val total = response.header("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
+                        ?: response.header("Content-Length")?.trim()?.toLongOrNull()?.takeIf { response.code == 200 }
                     if (rate <= 0 || samples <= 0) null else (samples / rate).toInt().takeIf { it > 0 }?.let { it to total }
                 }
-            }.getOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
         }
 
     suspend fun firstFlac(urls: List<String>, headers: Map<String, String> = emptyMap()): Pair<String, Pair<Int, Long?>>? {
@@ -486,6 +510,12 @@ class AddonClient(rawBaseUrl: String, userAgent: String = "", apiKey: String = "
         searches.clear()
         streams.clear()
         quietUntilMs = 0L
+    }
+
+    /** Drops cached answers and cancels the client's shared call scope when the source is removed/replaced. */
+    fun release() {
+        clear()
+        calls.cancel()
     }
 
     /**
