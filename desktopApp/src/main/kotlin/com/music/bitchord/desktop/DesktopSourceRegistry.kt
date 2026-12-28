@@ -216,9 +216,73 @@ internal object DesktopSourceRegistry {
 
     fun isEnabled(sourceId: String): Boolean = configs().firstOrNull { it.id == sourceId }?.enabled == true
 
-    /** Searching is YouTube Music's job, and only YouTube Music's. */
-    suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> =
-        DesktopSearchClient.search(query, filter)
+    /**
+     * Unified search matching Android's `SearchFilter.ALL`: fetches YouTube ALL
+     * (songs, videos, artists, albums, playlists), extra videos/artists, and
+     * active add-on sources in parallel. Specific filters query YouTube directly.
+     */
+    suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> {
+        if (filter != SearchFilter.ALL) return DesktopSearchClient.search(query, filter)
+        val trimmed = query.trim()
+        val activeAddons = adapters().filterIsInstance<AddonAdapter>()
+        return coroutineScope {
+            val allJob = async { DesktopSearchClient.search(trimmed, SearchFilter.ALL) }
+            val videosJob = async {
+                withTimeoutOrNull(EXTRA_SEARCH_TIMEOUT_MS) {
+                    DesktopSearchClient.search(trimmed, SearchFilter.VIDEOS)
+                        .getOrNull().orEmpty()
+                        .filterIsInstance<SearchResult.Track>()
+                        .take(ALL_EXTRA_VIDEOS_LIMIT)
+                }.orEmpty()
+            }
+            val artistsJob = async {
+                withTimeoutOrNull(EXTRA_SEARCH_TIMEOUT_MS) {
+                    DesktopSearchClient.search(trimmed, SearchFilter.ARTISTS)
+                        .getOrNull().orEmpty()
+                        .filterIsInstance<SearchResult.Browse>()
+                        .filter { it.item.type == com.music.bitchord.data.model.BrowseType.ARTIST }
+                        .take(ALL_EXTRA_ARTISTS_LIMIT)
+                }.orEmpty()
+            }
+            val addonsJob = async {
+                if (activeAddons.isEmpty()) emptyList()
+                else {
+                    val perAddon = activeAddons.map { addon ->
+                        async {
+                            withTimeoutOrNull(ADDON_SEARCH_TIMEOUT_MS) {
+                                DesktopAddonSource.search(addon.config, trimmed, limit = ALL_ADDON_RESULTS_LIMIT)
+                                    .getOrDefault(emptyList())
+                            }.orEmpty()
+                        }
+                    }.map { it.await() }
+                    buildList {
+                        val longest = perAddon.maxOfOrNull { it.size } ?: 0
+                        for (i in 0 until longest) perAddon.forEach { rows -> rows.getOrNull(i)?.let(::add) }
+                    }
+                }
+            }
+            val allResult = allJob.await()
+            val merged = (
+                allResult.getOrNull().orEmpty() +
+                    videosJob.await() +
+                    artistsJob.await() +
+                    addonsJob.await()
+                ).distinctBy { row ->
+                    when (row) {
+                        is SearchResult.TopTrack -> "v:${row.song.videoId}"
+                        is SearchResult.Track -> "v:${row.song.videoId}"
+                        is SearchResult.Browse -> "b:${row.item.browseId}"
+                    }
+                }
+            if (merged.isNotEmpty()) Result.success(merged) else allResult
+        }
+    }
+
+    private const val EXTRA_SEARCH_TIMEOUT_MS = 6_000L
+    private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L
+    private const val ALL_EXTRA_VIDEOS_LIMIT = 6
+    private const val ALL_EXTRA_ARTISTS_LIMIT = 4
+    private const val ALL_ADDON_RESULTS_LIMIT = 6
 
     suspend fun resolve(
         song: Song,

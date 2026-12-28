@@ -6,9 +6,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Update checker for ChordPlay Desktop.
- * Upstream BitChord update tracking has been severed.
- * Safely returns null until official ChordPlay update endpoint is configured.
+ * Update checker for YouPlay Desktop.
+ * Upstream BitChord/ChordPlay update tracking has been severed.
+ * Safely returns null until an official YouPlay Desktop release endpoint is enabled.
  */
 internal object DesktopUpdateChecker {
 
@@ -20,15 +20,19 @@ internal object DesktopUpdateChecker {
         val notes: String?,
     )
 
-    val currentVersion: String = System.getProperty("chordplay.version") ?: System.getProperty("bitchord.version") ?: "1.8-beta1"
+    val currentVersion: String =
+        System.getProperty("youplay.version")
+            ?: System.getProperty("chordplay.version")
+            ?: System.getProperty("bitchord.version")
+            ?: "1.4.0"
 
-    // Detached from upstream BitChord releases.
-    // External update prompting safely disabled until official ChordPlay releases endpoint is configured.
+    // Detached from upstream BitChord/ChordPlay releases.
+    // External update prompting stays disabled until YouPlay Desktop releases are published.
     suspend fun check(): UpdateInfo? = null
 
     /**
-     * The release names its files `ChordPlay-<version>-windows-x64-setup.exe` and
-     * `ChordPlay-<version>-linux-x86_64.AppImage`; match on the platform part.
+     * The release names its files `YouPlay-<version>-windows-x64-setup.exe` and
+     * `YouPlay-<version>-linux-x86_64.AppImage`; match on the platform part.
      */
     private fun installerUrl(release: JsonObject): String? {
         val suffixes = when {
@@ -40,7 +44,7 @@ internal object DesktopUpdateChecker {
         for (suffix in suffixes) {
             val hit = assets.firstOrNull { asset ->
                 val name = asset["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                name.startsWith("ChordPlay-", ignoreCase = true) &&
+                name.startsWith("YouPlay-", ignoreCase = true) &&
                     asset["name"]?.jsonPrimitive?.contentOrNull?.endsWith(suffix, ignoreCase = true) == true &&
                     asset["state"]?.jsonPrimitive?.contentOrNull == "uploaded"
             }

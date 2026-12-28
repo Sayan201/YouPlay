@@ -4,7 +4,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 
 - **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
 - **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.4.0"`, `versionCode = 184` (`app/build.gradle.kts`)
-- **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "ChordPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
+- **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "YouPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
 - **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.11.1` · AGP `8.10.1` + overridden R8 `8.13.23` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
 - **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.0`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.0.4`, Haze `1.3.1`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.28.0`, SMBJ `0.15.0`, Cast `22.2.0`.
 
@@ -43,7 +43,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **Do NOT drop R8 `8.13.23` override**: Prevents `NowPlayingScreen` debug `VerifyError` and Kotlin 2.3 metadata warnings while AGP bundles older R8.
 - **NewPipeExtractor pinned to `v0.26.3`**: `v0.26.4` breaks player-JS parsing. `:app` strips upstream `Utils*.class` (`stripNewPipeExtractorUtils`) and declares transitive deps manually — re-derive on bump.
 - **Dual Ktor/serialization**: `:app`/`:shared` use Ktor `3.5.2` + serialization `1.11.0`; `:desktopApp` uses Ktor `3.0.3` + serialization `1.7.3`. Keep `CMP_DESKTOP` aligned with `:desktopApp` (Linux `1.12.0` vs Windows `1.10.3`).
-- **Stale upstream docs/scripts**: `scripts/publish-release.ps1` still references ChordPlay; `DESKTOP.md` and `backend/go.mod` still reference BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
+- **Stale upstream docs/scripts**: `scripts/publish-release.ps1` still references ChordPlay; `backend/go.mod` still references BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
 - **Compose stability**: `compose_stability.conf` marks `kotlin.collections.*`, `data.model.*`, and perf policy classes stable (must remain immutable). Enable compiler reports with `-Pchordplay.composeReports=true`.
 - **IPv4 forced**: `gradle.properties` sets `-Djava.net.preferIPv4Stack=true`.
 - **FFmpeg `.so` rebuild**: Checked-in under `app/src/main/jniLibs/`; rebuild via `native/ffmpeg/build.sh` (NDK + `librempeg`).

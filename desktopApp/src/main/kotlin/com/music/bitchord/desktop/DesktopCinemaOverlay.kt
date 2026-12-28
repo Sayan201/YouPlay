@@ -279,7 +279,7 @@ internal fun DesktopCinemaOverlay(
                             val specs = format?.summary ?: if (!song.sourceQuality.isNullOrBlank()) {
                                 "${song.sourceQuality} · Lossless Engine"
                             } else {
-                                "ChordPlay Lossless Engine · 320 kbps"
+                                "YouPlay Lossless Engine · 320 kbps"
                             }
 
                             Box(

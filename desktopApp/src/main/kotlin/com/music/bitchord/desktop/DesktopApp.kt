@@ -8297,7 +8297,7 @@ fun BitChordDesktopApp() {
 
 
 
-                    "ChordPlay Desktop ${update.version} is out — you have ${DesktopUpdateChecker.currentVersion}." +
+                    "YouPlay Desktop ${update.version} is out — you have ${DesktopUpdateChecker.currentVersion}." +
 
 
 
@@ -63924,7 +63924,7 @@ private fun DesktopTopBar(
 
 
 
-                // ChordPlay Logo & Wordmark
+                // YouPlay Logo & Wordmark
 
 
 
@@ -63948,7 +63948,7 @@ private fun DesktopTopBar(
 
 
 
-                    contentDescription = "ChordPlay",
+                    contentDescription = "YouPlay",
 
 
 
@@ -63988,7 +63988,7 @@ private fun DesktopTopBar(
 
 
 
-                    text = "ChordPlay",
+                    text = "YouPlay",
 
 
 
@@ -86004,7 +86004,7 @@ private fun DesktopSettingsScreen(
 
 
 
-                            "Show BitChord in the system tray, with playback controls",
+                            "Show YouPlay in the system tray, with playback controls",
 
 
 
@@ -86164,7 +86164,7 @@ private fun DesktopSettingsScreen(
 
 
 
-                                "Closing the window leaves BitChord in the tray instead of quitting",
+                                "Closing the window leaves YouPlay in the tray instead of quitting",
 
 
 
@@ -89451,7 +89451,7 @@ private fun DesktopSettingsFooter(onLicenses: () -> Unit) {
 
 
 
-            append("ChordPlay Desktop $version  ")
+            append("YouPlay Desktop $version  ")
 
 
 
@@ -89467,7 +89467,7 @@ private fun DesktopSettingsFooter(onLicenses: () -> Unit) {
 
 
 
-            withLink(LinkAnnotation.Url("https://github.com/chordplay", linkStyles)) {
+            withLink(LinkAnnotation.Url("https://github.com/Sayan201/YouPlay", linkStyles)) {
 
 
 
@@ -89579,7 +89579,7 @@ private fun DesktopSettingsFooter(onLicenses: () -> Unit) {
 
 
 
-            append("\n~ChordPlay Lossless Audio Engine")
+            append("\n~YouPlay Lossless Audio Engine")
 
 
 
@@ -89899,7 +89899,7 @@ private fun DesktopLicensesPage(onDismiss: () -> Unit) {
 
 
 
-            DesktopStrings["d_bitchord_is_free_software_and_so_is_everything_it_is_bui", "BitChord is free software, and so is everything it is built on."],
+            DesktopStrings["d_bitchord_is_free_software_and_so_is_everything_it_is_bui", "YouPlay is free software, and so is everything it is built on."],
 
 
 
@@ -93259,7 +93259,7 @@ private fun DesktopSourceEditorDialog(
 
 
 
-                        "An addon server — BitChord asks it over plain HTTP and runs no code from it. " +
+                        "An addon server — YouPlay asks it over plain HTTP and runs no code from it. " +
 
 
 
