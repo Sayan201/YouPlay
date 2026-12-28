@@ -1,6 +1,6 @@
-# ChordPlay Localization & Internationalization Guide
+# YouPlay Localization & Internationalization Guide
 
-ChordPlay supports **18 locales** across all components (Android UI, Settings, Compose Multiplatform, Homepage, and Player Deck).
+YouPlay supports **18 locales** across all components (Android UI, Settings, Compose Multiplatform, Homepage, and Player Deck).
 
 This guide outlines the localization architecture, instructions for adding or renaming strings, how to keep translations 100% synchronized, and how the CI test gate prevents regressions.
 
@@ -8,7 +8,7 @@ This guide outlines the localization architecture, instructions for adding or re
 
 ## 1. Supported Locales
 
-ChordPlay officially supports:
+YouPlay officially supports:
 - **English** (`values` / default)
 - **German (Deutsch)** (`values-de`)
 - **Spanish (Español)** (`values-es`)
@@ -32,7 +32,7 @@ ChordPlay officially supports:
 
 ## 2. Resource Architecture
 
-Strings in ChordPlay are divided into two modules:
+Strings in YouPlay are divided into two modules:
 
 ### A. Android Module (`app`)
 - **Location:** `app/src/main/res/values-*/strings.xml`
@@ -126,7 +126,7 @@ Remote shelves from YouTube Music (and synthesized app shelves) can arrive in an
 
 ## 5. Local Verification & Pre-Commit Policy
 
-To guarantee that ChordPlay never regresses without relying on costly cloud CI runners:
+To guarantee that YouPlay never regresses without relying on costly cloud CI runners:
 1. Run `python tools/sync_translations.py --check` before committing or building an APK.
 2. Run the local unit test gate:
    ```bash

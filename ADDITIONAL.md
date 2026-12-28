@@ -1,9 +1,9 @@
 # Additional Documentation
 
-Additional ChordPlay project and development information is maintained here and in the repository docs (`https://github.com/code4nigel/ChordPlay`).
+Additional YouPlay project and development information is maintained here and in the repository docs (`https://github.com/Sayan201/YouPlay`).
 
 ## Project
-- [ChordPlay Design System](docs/CHORDPLAY_DESIGN_SYSTEM.md): Surface hierarchy, typography tokens, motion physics, and modular settings structure.
+- [YouPlay Design System](docs/YOUPLAY_DESIGN_SYSTEM.md): Surface hierarchy, typography tokens, motion physics, and modular settings structure.
 - [Listen Together Server Documentation](backend/README.md): Architecture, synchronization protocol, and deployment instructions for the party server.
 - [Lyrics Translation](docs/LYRICS_TRANSLATION.md): Pipeline documentation for on-demand lyrics translation, timing projection, and UI transitions.
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md): Attribution and license inventory for libraries, vendored code, fonts, ML models, and lyrics/canvas providers.
