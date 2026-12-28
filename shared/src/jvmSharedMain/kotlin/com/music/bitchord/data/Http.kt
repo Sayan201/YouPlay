@@ -211,8 +211,6 @@ object Http {
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher(dispatcherExecutor).apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
-        // System trust plus the bundled loopback bridge CA (127.0.0.1/localhost only).
-        .sslSocketFactory(LoopbackTls.socketFactory, LoopbackTls.trustManager)
         // YouTube on IPv4 only, on networks where the families split its link
         // from its media; everything else resolves as the system does.
         .dns(YouTubeAddressFamily.dns)
