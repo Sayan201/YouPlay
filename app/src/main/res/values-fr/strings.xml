@@ -2138,4 +2138,8 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="lossless_renewed_until">%1$s renouvelé jusqu’à %2$s</string>
     <string name="lossless_renew_failed">Impossible de renouveler %1$s. Renouvelez-le manuellement depuis l’extension.</string>
     <string name="lossless_channel">Sessions lossless</string>
+    <string name="lock_screen_notifications">Afficher les notifications</string>
+    <string name="lock_screen_notifications_subtitle">Affiche des notifications compactes au-dessus de la pochette lorsque l\'accès aux notifications est autorisé</string>
+    <string name="lock_screen_notifications_permission">Autoriser l\'accès aux notifications</string>
+    <string name="lock_screen_notifications_permission_subtitle">Appuyez pour activer l\'accès aux notifications dans les paramètres Android</string>
 </resources>

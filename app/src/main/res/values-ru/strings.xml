@@ -2169,4 +2169,8 @@
     <string name="lossless_renewed_until">%1$s продлён до %2$s</string>
     <string name="lossless_renew_failed">Не удалось продлить %1$s. Продлите его вручную в аддоне.</string>
     <string name="lossless_channel">Сеансы Lossless</string>
+    <string name="lock_screen_notifications">Показывать уведомления</string>
+    <string name="lock_screen_notifications_subtitle">Отображает компактные уведомления над обложкой альбома при наличии доступа к уведомлениям</string>
+    <string name="lock_screen_notifications_permission">Разрешить доступ к уведомлениям</string>
+    <string name="lock_screen_notifications_permission_subtitle">Нажмите, чтобы включить доступ к уведомлениям в настройках Android</string>
 </resources>

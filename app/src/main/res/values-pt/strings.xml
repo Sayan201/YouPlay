@@ -2141,4 +2141,8 @@ Ao ativar esta opção, você concorda com estes termos.</string>
     <string name="lossless_renewed_until">%1$s renovado até %2$s</string>
     <string name="lossless_renew_failed">Não foi possível renovar %1$s. Renove manualmente no addon.</string>
     <string name="lossless_channel">Sessões lossless</string>
+    <string name="lock_screen_notifications">Mostrar notificações</string>
+    <string name="lock_screen_notifications_subtitle">Exibe notificações compactas acima da capa do álbum quando o acesso a notificações é concedido</string>
+    <string name="lock_screen_notifications_permission">Permitir acesso a notificações</string>
+    <string name="lock_screen_notifications_permission_subtitle">Toque para ativar o acesso a notificações nas configurações do Android</string>
 </resources>

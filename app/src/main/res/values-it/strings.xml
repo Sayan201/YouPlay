@@ -2076,4 +2076,8 @@ Abilitando questa opzione accetti questi termini.</string>
     <string name="lossless_renewed_until">%1$s rinnovato fino a %2$s</string>
     <string name="lossless_renew_failed">Impossibile rinnovare %1$s. Rinnovalo manualmente dal componente aggiuntivo.</string>
     <string name="lossless_channel">Sessioni lossless</string>
+    <string name="lock_screen_notifications">Mostra notifiche</string>
+    <string name="lock_screen_notifications_subtitle">Mostra pillole di notifica compatte sopra la copertina quando è concesso l\'accesso alle notifiche</string>
+    <string name="lock_screen_notifications_permission">Consenti accesso alle notifiche</string>
+    <string name="lock_screen_notifications_permission_subtitle">Tocca per attivare l\'accesso alle notifiche nelle impostazioni di Android</string>
 </resources>

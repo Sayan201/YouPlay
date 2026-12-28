@@ -2114,4 +2114,8 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="lossless_renewed_until">%1$s diperpanjang hingga %2$s</string>
     <string name="lossless_renew_failed">Tidak dapat memperpanjang %1$s. Perpanjang sendiri dari addon.</string>
     <string name="lossless_channel">Sesi lossless</string>
+    <string name="lock_screen_notifications">Tampilkan notifikasi</string>
+    <string name="lock_screen_notifications_subtitle">Menampilkan pil notifikasi ringkas di atas sampul album saat akses notifikasi diberikan</string>
+    <string name="lock_screen_notifications_permission">Izinkan akses notifikasi</string>
+    <string name="lock_screen_notifications_permission_subtitle">Ketuk untuk mengaktifkan akses notifikasi di pengaturan Android</string>
 </resources>

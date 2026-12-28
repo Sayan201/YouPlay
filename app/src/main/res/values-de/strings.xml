@@ -2137,4 +2137,8 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="lossless_renewed_until">%1$s verlängert bis %2$s</string>
     <string name="lossless_renew_failed">%1$s konnte nicht verlängert werden. Verlängere sie manuell im Addon.</string>
     <string name="lossless_channel">Lossless-Sitzungen</string>
+    <string name="lock_screen_notifications">Benachrichtigungen anzeigen</string>
+    <string name="lock_screen_notifications_subtitle">Zeigt kompakte Benachrichtigungen über dem Albumcover an, sobald Benachrichtigungszugriff erteilt ist</string>
+    <string name="lock_screen_notifications_permission">Benachrichtigungszugriff erlauben</string>
+    <string name="lock_screen_notifications_permission_subtitle">Tippen, um den Benachrichtigungszugriff in den Android-Einstellungen zu aktivieren</string>
 </resources>

@@ -2053,4 +2053,8 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     <string name="lossless_renewed_until">Đã gia hạn %1$s đến %2$s</string>
     <string name="lossless_renew_failed">Không thể gia hạn %1$s. Hãy tự gia hạn từ addon.</string>
     <string name="lossless_channel">Phiên lossless</string>
+    <string name="lock_screen_notifications">Hiển thị thông báo</string>
+    <string name="lock_screen_notifications_subtitle">Hiển thị thông báo gọn phía trên ảnh bìa album khi đã cấp quyền truy cập thông báo</string>
+    <string name="lock_screen_notifications_permission">Cho phép truy cập thông báo</string>
+    <string name="lock_screen_notifications_permission_subtitle">Nhấn để bật quyền truy cập thông báo trong cài đặt Android</string>
 </resources>

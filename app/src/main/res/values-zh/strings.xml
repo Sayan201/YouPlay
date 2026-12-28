@@ -2116,4 +2116,8 @@
     <string name="lossless_renewed_until">%1$s 已续期至 %2$s</string>
     <string name="lossless_renew_failed">无法续期 %1$s，请在插件中手动续期。</string>
     <string name="lossless_channel">无损会话</string>
+    <string name="lock_screen_notifications">显示通知</string>
+    <string name="lock_screen_notifications_subtitle">授予通知使用权后，在专辑封面上方显示精简通知胶囊</string>
+    <string name="lock_screen_notifications_permission">允许通知访问权限</string>
+    <string name="lock_screen_notifications_permission_subtitle">轻点以在 Android 设置中开启通知使用权</string>
 </resources>

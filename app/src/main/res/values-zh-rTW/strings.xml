@@ -2116,4 +2116,8 @@
     <string name="lossless_renewed_until">%1$s 已續期至 %2$s</string>
     <string name="lossless_renew_failed">無法續期 %1$s，請在外掛中手動續期。</string>
     <string name="lossless_channel">無損工作階段</string>
+    <string name="lock_screen_notifications">顯示通知</string>
+    <string name="lock_screen_notifications_subtitle">授予通知存取權後，在專輯封面上方顯示精簡通知膠囊</string>
+    <string name="lock_screen_notifications_permission">允許通知存取權</string>
+    <string name="lock_screen_notifications_permission_subtitle">輕觸即可在 Android 設定中開啟通知存取權</string>
 </resources>

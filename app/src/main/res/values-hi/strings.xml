@@ -2181,4 +2181,8 @@
     <string name="lossless_renewed_until">%1$s को %2$s तक नवीनीकृत किया गया</string>
     <string name="lossless_renew_failed">%1$s का नवीनीकरण नहीं हो सका। इसे ऐड-ऑन से स्वयं नवीनीकृत करें।</string>
     <string name="lossless_channel">लॉसलेस सत्र</string>
+    <string name="lock_screen_notifications">सूचनाएँ दिखाएँ</string>
+    <string name="lock_screen_notifications_subtitle">नोटिफ़िकेशन एक्सेस मिलने पर एल्बम आर्ट के ऊपर संक्षिप्त सूचना पिल्स दिखाता है</string>
+    <string name="lock_screen_notifications_permission">नोटिफ़िकेशन एक्सेस की अनुमति दें</string>
+    <string name="lock_screen_notifications_permission_subtitle">Android सेटिंग्स में नोटिफ़िकेशन एक्सेस चालू करने के लिए टैप करें</string>
 </resources>

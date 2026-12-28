@@ -2141,4 +2141,8 @@
     <string name="lossless_renewed_until">%1$s חודש עד %2$s</string>
     <string name="lossless_renew_failed">לא ניתן היה לחדש את %1$s. חדש אותו ידנית מתוך התוסף.</string>
     <string name="lossless_channel">הפעלות Lossless</string>
+    <string name="lock_screen_notifications">הצג התראות</string>
+    <string name="lock_screen_notifications_subtitle">מציג בועות התראה קומפקטיות מעל עטיפת האלבום כאשר ניתנת גישה להתראות</string>
+    <string name="lock_screen_notifications_permission">אפשר גישה להתראות</string>
+    <string name="lock_screen_notifications_permission_subtitle">הקש כדי להפעיל גישה להתראות בהגדרות Android</string>
 </resources>

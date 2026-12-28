@@ -2115,4 +2115,8 @@
     <string name="lossless_renewed_until">%1$s を %2$s まで更新しました</string>
     <string name="lossless_renew_failed">%1$s を更新できませんでした。アドオンから手動で更新してください。</string>
     <string name="lossless_channel">ロスレスセッション</string>
+    <string name="lock_screen_notifications">通知を表示</string>
+    <string name="lock_screen_notifications_subtitle">通知へのアクセスが許可されている場合、アルバムアートの上にコンパクトな通知ピルを表示します</string>
+    <string name="lock_screen_notifications_permission">通知へのアクセスを許可</string>
+    <string name="lock_screen_notifications_permission_subtitle">タップして Android の設定で通知へのアクセスを有効にします</string>
 </resources>

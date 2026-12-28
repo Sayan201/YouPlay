@@ -2120,4 +2120,8 @@
     <string name="lossless_renewed_until">ต่ออายุ %1$s ถึง %2$s แล้ว</string>
     <string name="lossless_renew_failed">ไม่สามารถต่ออายุ %1$s ได้ กรุณาต่ออายุเองจากส่วนเสริม</string>
     <string name="lossless_channel">เซสชัน Lossless</string>
+    <string name="lock_screen_notifications">แสดงการแจ้งเตือน</string>
+    <string name="lock_screen_notifications_subtitle">แสดงแถบการแจ้งเตือนแบบกะทัดรัดเหนือปกอัลบั้มเมื่อได้รับสิทธิ์เข้าถึงการแจ้งเตือน</string>
+    <string name="lock_screen_notifications_permission">อนุญาตการเข้าถึงการแจ้งเตือน</string>
+    <string name="lock_screen_notifications_permission_subtitle">แตะเพื่อเปิดการเข้าถึงการแจ้งเตือนในการตั้งค่า Android</string>
 </resources>
