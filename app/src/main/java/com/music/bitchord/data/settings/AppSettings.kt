@@ -623,6 +623,9 @@ object AppSettings {
     val lockScreenKeepAwake = MutableStateFlow(false)
 
     /** Lock screen seekbar style override; defaults to Comet ([ProgressBarStyle.COLOR_OS]), `null` follows the active inside-player seekbar style. */
+    /** Whether to show active notifications above the album art on the lock screen player (needs Notification access). */
+    val lockScreenNotifications = MutableStateFlow(true)
+
     val lockScreenSeekbarStyle = MutableStateFlow<ProgressBarStyle?>(ProgressBarStyle.COLOR_OS)
 
     /** Whether known AI music acts are hidden from Home, Search, mixes, and radio. */
@@ -1621,6 +1624,7 @@ object AppSettings {
         lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
+        lockScreenNotifications.value = prefs.getBoolean(KEY_LOCK_SCREEN_NOTIFICATIONS, true)
         val savedLockSeekbar = prefs.getString(KEY_LOCK_SCREEN_SEEKBAR_STYLE, null)
         lockScreenSeekbarStyle.value = when {
             savedLockSeekbar == null -> ProgressBarStyle.COLOR_OS
@@ -2265,6 +2269,11 @@ object AppSettings {
     fun setLockScreenKeepAwake(value: Boolean) {
         lockScreenKeepAwake.value = value
         if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
+    fun setLockScreenNotifications(value: Boolean) {
+        lockScreenNotifications.value = value
+        if (this::prefs.isInitialized) prefs.edit().putBoolean(KEY_LOCK_SCREEN_NOTIFICATIONS, value).apply()
     }
 
     fun setLockScreenSeekbarStyle(value: ProgressBarStyle?) {
@@ -4172,6 +4181,7 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
     private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
+    private const val KEY_LOCK_SCREEN_NOTIFICATIONS = "lock_screen_notifications"
     private const val KEY_LOCK_SCREEN_SEEKBAR_STYLE = "lock_screen_seekbar_style"
     private const val KEY_HIDE_AI_MUSIC = "hide_ai_music"
     private const val KEY_COLOR_PALETTE = "color_palette"

@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.sources.SourceTrackKeys
 import com.music.bitchord.data.model.BrowseItem
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.EntityType
@@ -405,11 +406,12 @@ fun SearchScreen(
                                                 }
                                             }
                                         }
+                                        val isAddonTrack = SourceTrackKeys.parse(row.song.videoId) != null
                                         SongRow(
                                             song = row.song,
-                                            showSourceQuality = activeSearchSource == SearchSource.ADDONS,
+                                            showSourceQuality = activeSearchSource == SearchSource.ADDONS || isAddonTrack,
                                             onClick = {
-                                                if (row.song.isLocal || activeSearchSource == SearchSource.ADDONS) {
+                                                if (row.song.isLocal || activeSearchSource == SearchSource.ADDONS || isAddonTrack) {
                                                     onLibrarySongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
                                                 } else {
                                                     onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
@@ -497,12 +499,18 @@ private data class SearchSection(val title: String?, val rows: List<SearchResult
 /** The unfiltered page is useful only when its mixed result types are readable at a glance. */
 private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List<SearchSection> {
     if (filter != SearchFilter.ALL) return listOf(SearchSection(null, rows))
+    val trackRows = rows.filterIsInstance<SearchResult.Track>()
+    val browseRows = rows.filterIsInstance<SearchResult.Browse>()
+    val addonRows = trackRows.filter { SourceTrackKeys.parse(it.song.videoId) != null }
+    val ytTracks = trackRows.filter { SourceTrackKeys.parse(it.song.videoId) == null }
     return listOf(
-        SearchSection("Songs", rows.filterIsInstance<SearchResult.Track>()),
-        SearchSection("Playlists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST }),
-        SearchSection("Albums", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }),
-        SearchSection("Artists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }),
-        SearchSection("More", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.OTHER }),
+        SearchSection("Songs", ytTracks.filter { !it.song.isVideo }),
+        SearchSection("Videos", ytTracks.filter { it.song.isVideo }),
+        SearchSection("Add-ons", addonRows),
+        SearchSection("Artists", browseRows.filter { it.item.type == BrowseType.ARTIST }),
+        SearchSection("Albums", browseRows.filter { it.item.type == BrowseType.ALBUM }),
+        SearchSection("Playlists", browseRows.filter { it.item.type == BrowseType.PLAYLIST }),
+        SearchSection("More", browseRows.filter { it.item.type == BrowseType.OTHER }),
     ).filter { it.rows.isNotEmpty() }
 }
 

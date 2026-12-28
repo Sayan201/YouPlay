@@ -14,11 +14,16 @@ package com.music.bitchord.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
@@ -106,6 +111,8 @@ internal fun LandscapeAndVideoNowPlaying(
     onExitFullscreen: () -> Unit,
     onOpenVideoQuality: () -> Unit,
     onOpenPipeline: () -> Unit,
+    onOpenOutput: () -> Unit,
+    isVideoPlayback: Boolean = song.isVideo,
     likeBurstState: LikeBurstState,
     playerHaze: HazeState,
     dockHost: Modifier,
@@ -473,15 +480,30 @@ internal fun LandscapeAndVideoNowPlaying(
                             ) {
                                 panels.closePanels()
                             },
-                    ) {
-                        SleeveNerdStats(
-                            song = song,
+                    )
+                },
+                artworkLyrics = if (syncedLyricsEnabled && !hideLyricsPreview && !isLive && !panels.lyricsOpen) {
+                    {
+                        val overlayFontSize = (16.5f * landscapeFontScale.scaleFactor).sp
+                        LandscapeArtworkLyricsOverlay(
+                            lines = lyricsTranslation.displayedLyrics,
+                            trackKey = song.videoId,
+                            playhead = lyricsPlayhead,
+                            isPlaying = isPlaying && position.advancing,
+                            lyricsUnavailable = lyricsUnavailable,
+                            loadingText = lyricsLoadingText,
+                            onClick = panels.openLyrics,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = overlayFontSize,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(start = 16.dp, top = 56.dp)
-                                .graphicsLayer { alpha = if (panelOpen) 0f else dockFade() },
+                                .fillMaxWidth()
+                                .graphicsLayer { alpha = dockFade() },
                         )
                     }
+                } else {
+                    null
                 },
                 artworkActions = {
                     val isPodcastEpisode = song.isEpisode && !song.isAudiobook
@@ -523,10 +545,11 @@ internal fun LandscapeAndVideoNowPlaying(
                     )
                 },
                 topBar = {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
@@ -546,6 +569,14 @@ internal fun LandscapeAndVideoNowPlaying(
                                 modifier = Modifier.size(28.dp),
                             )
                         }
+                        Spacer(Modifier.width(12.dp))
+                        SleeveNerdStats(
+                            song = song,
+                            horizontalAlignment = Alignment.Start,
+                            modifier = Modifier
+                                .weight(1f)
+                                .graphicsLayer { alpha = if (panelOpen) 0f else dockFade() },
+                        )
                     }
                 },
                 actions = playerActions,
@@ -560,27 +591,7 @@ internal fun LandscapeAndVideoNowPlaying(
                                 fontScale = landscapeFontScale,
                             )
                         },
-                        lyricStrip = if (syncedLyricsEnabled && !hideLyricsPreview && !isLive) {
-                            {
-                                val stripFontSize = (16 * landscapeFontScale.scaleFactor).sp
-                                CurrentLyricStrip(
-                                    lines = lyricsTranslation.displayedLyrics,
-                                    trackKey = song.videoId,
-                                    playhead = lyricsPlayhead,
-                                    isPlaying = isPlaying && position.advancing,
-                                    durationMs = durationMs,
-                                    lyricsUnavailable = lyricsUnavailable,
-                                    loadingText = lyricsLoadingText,
-                                    onClick = panels.openLyrics,
-                                    textStyle = MaterialTheme.typography.titleMedium.copy(
-                                        fontSize = stripFontSize,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                )
-                            }
-                        } else {
-                            null
-                        },
+                        lyricStrip = null,
                         scrubber = {
                             if (isLive) {
                                 LiveStationBar(
@@ -609,15 +620,37 @@ internal fun LandscapeAndVideoNowPlaying(
                                     onScrubFinished = onScrubFinished,
                                 )
                             } else if (isWavePlay) {
-                                SynesthesiaWaveformScrubber(
-                                    shown = shown,
-                                    durationMs = durationMs,
-                                    isPlaying = isPlaying && position.advancing,
-                                    onScrub = onScrub,
-                                    onScrubFinished = onScrubFinished,
-                                    trackKey = song.videoId,
-                                    palette = synesthesiaPalette,
-                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.padding(bottom = if (compact) 4.dp else 8.dp),
+                                    ) {
+                                        ChordPlayQualityBadgePill(
+                                            song = song,
+                                            isLoading = isLoading || audioVersionSwitching,
+                                            onOpenPipeline = onOpenPipeline,
+                                            palette = synesthesiaPalette,
+                                            isVideoPlayback = isVideoPlayback,
+                                        )
+                                        SwitchToUpgradePill(
+                                            song = song,
+                                            palette = synesthesiaPalette,
+                                        )
+                                    }
+                                    SynesthesiaWaveformScrubber(
+                                        shown = shown,
+                                        durationMs = durationMs,
+                                        isPlaying = isPlaying && position.advancing,
+                                        onScrub = onScrub,
+                                        onScrubFinished = onScrubFinished,
+                                        trackKey = song.videoId,
+                                        palette = synesthesiaPalette,
+                                    )
+                                }
                             } else {
                                 PlayerScrubber(
                                     shown = shown,
@@ -684,6 +717,16 @@ internal fun LandscapeAndVideoNowPlaying(
                                     onValueChangeFinished = onVolumeChangeFinished,
                                 )
                             }
+                        },
+                        audioOptions = {
+                            ChordPlayPipelineBottomPill(
+                                song = song,
+                                isLoading = isLoading || audioVersionSwitching,
+                                onOpenPipeline = onOpenPipeline,
+                                onOpenOutput = onOpenOutput,
+                                palette = synesthesiaPalette,
+                                isVideoPlayback = isVideoPlayback,
+                            )
                         },
                     )
                 },

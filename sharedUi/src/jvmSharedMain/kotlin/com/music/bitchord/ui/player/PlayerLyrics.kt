@@ -108,6 +108,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -569,6 +570,204 @@ internal fun CurrentLyricStrip(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/**
+ * Multi-line sliding lyric preview overlaid on the lower-left of the landscape/tablet
+ * album artwork. Matches [CurrentLyricLine]'s exact vertical slide easing and
+ * word-sweep rendering while showing previous, active, and upcoming lines.
+ */
+@Composable
+internal fun LandscapeArtworkLyricsOverlay(
+    lines: List<LyricLine>,
+    trackKey: Any,
+    playhead: LyricPlayhead,
+    isPlaying: Boolean,
+    lyricsUnavailable: Boolean,
+    loadingText: String,
+    onClick: () -> Unit,
+    textStyle: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val shadow = remember {
+        Shadow(
+            color = Color.Black.copy(alpha = 0.72f),
+            offset = Offset(0f, 1.5f),
+            blurRadius = 8f,
+        )
+    }
+    val activeStyle = remember(textStyle, shadow) {
+        textStyle.copy(shadow = shadow)
+    }
+    val sideStyle = remember(textStyle, shadow) {
+        textStyle.copy(
+            fontSize = (textStyle.fontSize.value * 0.86f).sp,
+            fontWeight = FontWeight.Medium,
+            shadow = shadow,
+        )
+    }
+
+    if (lines.isEmpty()) {
+        Box(modifier = modifier) {
+            if (lyricsUnavailable) {
+                LyricsUnavailableLine(trackKey = trackKey, modifier = Modifier.fillMaxWidth())
+            } else {
+                LyricsLoadingLine(text = loadingText, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        return
+    }
+
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    if (!isSynced) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp),
+        ) {
+            Icon(
+                imageVector = BitChordIcons.MusicNote,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(Res.string.open_lyrics),
+                style = activeStyle,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        return
+    }
+
+    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
+    val index by remember(lines) {
+        derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
+    }
+    val current = lines.getOrNull(index)
+    val prevLine = if (index > 0) lines.getOrNull(index - 1)?.takeUnless { it.isGap } else null
+    val nextLine = lines.getOrNull(index + 1)?.takeUnless { it.isGap }
+    val instrumental = current == null || current.isGap
+    val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
+    val intro = instrumental && firstSung >= 0 && index < firstSung
+    val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
+    val introLine = remember(trackKey) { introLines.random() }
+    val activeText = when {
+        intro -> introLine
+        instrumental -> stringResource(Res.string.instrumental)
+        else -> current.text
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+    ) {
+        // Previous line (dimmed, slides upward identically to CurrentLyricLine)
+        AnimatedContent(
+            targetState = (index - 1) to prevLine?.text.orEmpty(),
+            transitionSpec = { landscapeLyricTransition(reduceAnimation) },
+            label = "landscapeLyricPrev",
+            modifier = Modifier.fillMaxWidth(),
+        ) { (_, text) ->
+            Text(
+                text = text,
+                style = sideStyle,
+                color = Color.White.copy(alpha = if (text.isBlank()) 0f else 0.50f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        // Active line (bright, word-swept when available)
+        AnimatedContent(
+            targetState = Triple(index, current, activeText),
+            transitionSpec = { landscapeLyricTransition(reduceAnimation) },
+            label = "landscapeLyricCurrent",
+            modifier = Modifier.fillMaxWidth(),
+        ) { (_, lineItem, lineText) ->
+            val itemInstrumental = lineItem == null || lineItem.isGap
+            val swept = lineItem?.takeIf { !itemInstrumental && it.isWordSynced }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (itemInstrumental) {
+                    Icon(
+                        imageVector = BitChordIcons.MusicNote,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                if (swept != null) {
+                    SweptLyricLine(
+                        line = swept,
+                        clock = clock,
+                        style = activeStyle,
+                        dimAlpha = UNSUNG_ALPHA_STRIP,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                        rise = false,
+                    )
+                } else {
+                    Text(
+                        text = lineText,
+                        style = activeStyle,
+                        color = if (itemInstrumental) Color.White.copy(alpha = 0.72f) else Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        // Next line (soft preview)
+        AnimatedContent(
+            targetState = (index + 1) to nextLine?.text.orEmpty(),
+            transitionSpec = { landscapeLyricTransition(reduceAnimation) },
+            label = "landscapeLyricNext",
+            modifier = Modifier.fillMaxWidth(),
+        ) { (_, text) ->
+            Text(
+                text = text,
+                style = sideStyle,
+                color = Color.White.copy(alpha = if (text.isBlank()) 0f else 0.56f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.landscapeLyricTransition(
+    reduceAnimation: Boolean,
+): androidx.compose.animation.ContentTransform {
+    val duration = if (reduceAnimation) 0 else 340
+    return if (reduceAnimation) {
+        (fadeIn(snap()) togetherWith fadeOut(snap())).using(
+            SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> snap() })
+        )
+    } else {
+        (fadeIn(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
+            slideInVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) { height -> (height * 0.45f).toInt() })
+            .togetherWith(
+                fadeOut(animationSpec = tween(duration, easing = FastOutSlowInEasing)) +
+                    slideOutVertically(animationSpec = tween(duration, easing = FastOutSlowInEasing)) { height -> -(height * 0.45f).toInt() }
+            ).using(
+                SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> tween(duration, easing = FastOutSlowInEasing) })
+            )
     }
 }
 

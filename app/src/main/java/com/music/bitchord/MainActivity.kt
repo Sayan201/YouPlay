@@ -5004,10 +5004,12 @@ private fun BitChordApp(
                             // The same queue opening the Local Music folder and
                             // tapping the row there would give.
                             onLibrarySongClick = { songs, index ->
+                                val clickedIsAddon = com.music.bitchord.data.sources.SourceTrackKeys
+                                    .parse(songs.getOrNull(index)?.videoId.orEmpty()) != null
                                 playFrom(
                                     songs,
                                     index,
-                                    if (searchSource == SearchSource.ADDONS) {
+                                    if (searchSource == SearchSource.ADDONS || clickedIsAddon) {
                                         QueueSource(
                                             context.getString(R.string.search_source_addons),
                                             PlaybackSourceType.BROWSE,

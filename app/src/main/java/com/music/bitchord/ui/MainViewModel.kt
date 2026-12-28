@@ -3577,12 +3577,95 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
                     SearchSource.YOUTUBE -> {
-                        val result = YtMusicRepository.searchPage(request.query, request.filter, isLibrary = false)
-                        if (request.requestId != newestRequestId.get()) return@collectLatest
-                        _results.value = result.fold(
-                            onSuccess = { page -> published(page, key, request.requestId) },
-                            onFailure = { failure -> UiState.Error(failure.friendly()) },
-                        )
+                        if (request.filter != SearchFilter.ALL) {
+                            val result = YtMusicRepository.searchPage(request.query, request.filter, isLibrary = false)
+                            if (request.requestId != newestRequestId.get()) return@collectLatest
+                            _results.value = result.fold(
+                                onSuccess = { page -> published(page, key, request.requestId) },
+                                onFailure = { failure -> UiState.Error(failure.friendly()) },
+                            )
+                        } else {
+                            // Unified "All" search: include YouTube songs, videos, artists, albums,
+                            // playlists, AND active add-on sources in parallel.
+                            val queryTrimmed = request.query.trim()
+                            val activeAddons = SourceRegistry.active().filterIsInstance<AddonSource>()
+                            coroutineScope {
+                                val allJob = async {
+                                    YtMusicRepository.searchPage(request.query, SearchFilter.ALL, isLibrary = false)
+                                }
+                                val videosJob = async {
+                                    withTimeoutOrNull(EXTRA_SEARCH_TIMEOUT_MS) {
+                                        YtMusicRepository.searchPage(request.query, SearchFilter.VIDEOS, isLibrary = false)
+                                            .getOrNull()?.rows.orEmpty()
+                                            .filterIsInstance<SearchResult.Track>()
+                                            .take(ALL_EXTRA_VIDEOS_LIMIT)
+                                    }.orEmpty()
+                                }
+                                val artistsJob = async {
+                                    withTimeoutOrNull(EXTRA_SEARCH_TIMEOUT_MS) {
+                                        YtMusicRepository.searchPage(request.query, SearchFilter.ARTISTS, isLibrary = false)
+                                            .getOrNull()?.rows.orEmpty()
+                                            .filterIsInstance<SearchResult.Browse>()
+                                            .filter { it.item.type == BrowseType.ARTIST }
+                                            .take(ALL_EXTRA_ARTISTS_LIMIT)
+                                    }.orEmpty()
+                                }
+                                val addonsJob = async {
+                                    if (activeAddons.isEmpty()) emptyList()
+                                    else {
+                                        val perAddon = activeAddons.map { addon ->
+                                            async {
+                                                withTimeoutOrNull(ADDON_SEARCH_TIMEOUT_MS) {
+                                                    runCatching { addon.search(queryTrimmed, limit = ALL_ADDON_RESULTS_LIMIT) }
+                                                        .getOrDefault(emptyList())
+                                                } ?: emptyList()
+                                            }
+                                        }.map { it.await() }
+                                        buildList {
+                                            val longest = perAddon.maxOfOrNull { it.size } ?: 0
+                                            for (i in 0 until longest) {
+                                                perAddon.forEach { rows -> rows.getOrNull(i)?.let { add(SearchResult.Track(it)) } }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                val allResult = allJob.await()
+                                if (request.requestId != newestRequestId.get()) return@coroutineScope
+                                val baseRows = allResult.getOrNull()?.rows.orEmpty()
+                                val baseContinuation = allResult.getOrNull()?.continuation
+                                var merged = baseRows
+                                if (merged.isNotEmpty()) {
+                                    _results.value = published(
+                                        YtMusicRepository.SearchPage(merged, baseContinuation),
+                                        key,
+                                        request.requestId,
+                                    )
+                                }
+
+                                val extraVideos = videosJob.await()
+                                val extraArtists = artistsJob.await()
+                                val addonRows = addonsJob.await()
+                                if (request.requestId != newestRequestId.get()) return@coroutineScope
+
+                                val combined = (merged + extraVideos + extraArtists + addonRows)
+                                    .distinctBy(::searchResultKey)
+                                if (combined.isNotEmpty()) {
+                                    merged = combined
+                                    val cont = searchSession?.takeIf { it.key == key && it.requestId == request.requestId }
+                                        ?.continuation ?: baseContinuation
+                                    _results.value = published(
+                                        YtMusicRepository.SearchPage(merged, cont),
+                                        key,
+                                        request.requestId,
+                                    )
+                                } else if (allResult.isFailure) {
+                                    _results.value = UiState.Error(allResult.exceptionOrNull()!!.friendly())
+                                } else {
+                                    _results.value = UiState.Error(text(R.string.no_results))
+                                }
+                            }
+                        }
                     }
                     SearchSource.ADDONS -> {
                         val queryTrimmed = request.query.trim()
@@ -3975,6 +4058,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L
         private const val ADDON_SEARCH_LIMIT = 20
+        private const val EXTRA_SEARCH_TIMEOUT_MS = 6_000L
+        private const val ALL_EXTRA_VIDEOS_LIMIT = 6
+        private const val ALL_EXTRA_ARTISTS_LIMIT = 4
+        private const val ALL_ADDON_RESULTS_LIMIT = 6
 
         /** How many Spotify tracks are looked up on YouTube Music at once. */
         private const val SPOTIFY_MATCH_PARALLELISM = 2

@@ -337,6 +337,21 @@ internal object MediaWidgetArt {
         else -> PLAYER_ART_PX
     }
 
+    /** Fills the canvas with [src], cropped from its centre rather than squashed, or a dark placeholder when null. */
+    internal fun Canvas.drawFullBleedArtwork(src: Bitmap?) {
+        if (src != null && !src.isRecycled) fillCentreCropped(src) else fillPlaceholder()
+    }
+
+    /**
+     * Progressively blurs [source] downward from [startY] to the bottom edge using the
+     * same separable box-blur pyramid as [render]. Above [startY] the artwork stays crisp.
+     */
+    internal fun Canvas.blurDownwardFrom(source: Bitmap, startY: Float, bandPx: Int) {
+        val clampedStart = startY.coerceIn(0f, (source.height - 1).toFloat())
+        val regionPx = (source.height - clampedStart.toInt()).coerceIn(1, source.height)
+        blurBottom(source, regionPx, bandPx.coerceAtLeast(1))
+    }
+
     /** Fills the canvas with [src], cropped from its centre rather than squashed. */
     private fun Canvas.fillCentreCropped(src: Bitmap) {
         val scale = maxOf(width.toFloat() / src.width, height.toFloat() / src.height)

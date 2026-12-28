@@ -399,6 +399,16 @@
                 android:resource="@xml/widget_bento" />
         </receiver>
 
+        <!-- Optional lock screen notifications (opt-in via system Notification access). -->
+        <service
+            android:name=".ui.lockscreen.LockScreenNotificationService"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- The transport buttons. Reached only by this app's own PendingIntents. -->
         <receiver
             android:name=".widget.MediaWidgetActions"

@@ -378,9 +378,14 @@ internal fun PlaybackQualityLabel(
  * it what Automix's analysis is doing. Nothing at all while the setting is off.
  */
 @Composable
-internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
+internal fun SleeveNerdStats(
+    song: Song,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
     val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
     if (!showNerdStats) return
+    val textAlign = if (horizontalAlignment == Alignment.Start) TextAlign.Start else TextAlign.Center
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
     val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val smartAnalysis by PlayerSettings.smartAnalysis.collectAsStateWithLifecycle()
@@ -407,7 +412,7 @@ internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
         ),
     )
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = horizontalAlignment,
         modifier = modifier,
     ) {
         nerdStats?.describe()?.let { stats ->
@@ -417,7 +422,7 @@ internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
                 color = Color.White.copy(alpha = 0.65f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+                textAlign = textAlign,
             )
         }
         // Only when Automix is actually switched on: otherwise this would
@@ -449,7 +454,7 @@ internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
                 color = Color.White.copy(alpha = 0.5f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+                textAlign = textAlign,
             )
         }
     }

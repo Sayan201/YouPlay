@@ -571,6 +571,7 @@ object YtMusicRepository {
             InnertubeParser.parseSearchPage(
                 Innertube.search(query, params),
                 includeVideos = !isLibrary && filter == SearchFilter.VIDEOS,
+                includeAll = !isLibrary && filter == SearchFilter.ALL,
             ).let { page ->
                 val rows = page.rows.distinctBy { it.identityKey() }
                 SearchPage(if (isLibrary) rows else AiMusicFilter.searchRows(rows), page.continuation)
@@ -685,6 +686,7 @@ object YtMusicRepository {
             InnertubeParser.parseSearchPage(
                 Innertube.searchContinuation(token),
                 includeVideos = filter == SearchFilter.VIDEOS,
+                includeAll = filter == SearchFilter.ALL,
             ).let { page ->
                 SearchPage(AiMusicFilter.searchRows(page.rows.distinctBy { it.identityKey() }), page.continuation)
             }

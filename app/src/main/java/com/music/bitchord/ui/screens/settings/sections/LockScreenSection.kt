@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
@@ -60,6 +61,7 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.lockscreen.LockScreenAccess
+import com.music.bitchord.ui.lockscreen.LockScreenNotifications
 import com.music.bitchord.ui.screens.*
 
 /**
@@ -81,13 +83,16 @@ fun LockScreenSection(
     val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
     val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
+    val lockScreenNotifications by AppSettings.lockScreenNotifications.collectAsStateWithLifecycle()
     val lockScreenSeekbarStyle by AppSettings.lockScreenSeekbarStyle.collectAsStateWithLifecycle()
 
     var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
+    var notifAccess by remember { mutableStateOf(LockScreenNotifications.hasAccess(context)) }
     var enableOnReturn by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         lockAccess = LockScreenAccess.granted(context)
+        notifAccess = LockScreenNotifications.hasAccess(context)
         if (enableOnReturn) {
             enableOnReturn = false
             if (lockAccess) AppSettings.setLockScreenPlayer(true)
@@ -300,6 +305,63 @@ fun LockScreenSection(
                 },
                 onClick = { if (lockScreenPlayer) AppSettings.setLockScreenQuickActions(!lockScreenQuickActions) },
             )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.Notifications,
+                title = stringResource(R.string.lock_screen_notifications),
+                subtitle = stringResource(R.string.lock_screen_notifications_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenNotifications && notifAccess,
+                        onCheckedChange = { on ->
+                            if (on && !notifAccess) {
+                                LockScreenNotifications.openAccessSettings(context)
+                            } else {
+                                AppSettings.setLockScreenNotifications(on)
+                            }
+                        },
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = {
+                    if (!lockScreenPlayer) return@SettingsRow
+                    if (!notifAccess) {
+                        LockScreenNotifications.openAccessSettings(context)
+                    } else {
+                        AppSettings.setLockScreenNotifications(!lockScreenNotifications)
+                    }
+                },
+            )
+            if (lockScreenPlayer && !notifAccess) {
+                RowDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { LockScreenNotifications.openAccessSettings(context) }
+                        .padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.lock_screen_notifications_permission),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.lock_screen_notifications_permission_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             RowDivider()
             SettingsRow(
                 icon = Icons.Rounded.ScreenLockPortrait,

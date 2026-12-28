@@ -128,7 +128,7 @@ class MediaWidgetLyric : AppWidgetProvider() {
                 val cornerPx = context.resources.getDimension(R.dimen.widget_corner_radius) * scale
 
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
-                    val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, minOf(wPx, hPx))
+                    val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, maxOf(wPx, hPx))
                     MediaWidgetGlass.renderLyricPeek(context, snapshot, wPx, hPx, cornerPx, cover)
                 }
                 val art = drawn ?: lastArt[id]

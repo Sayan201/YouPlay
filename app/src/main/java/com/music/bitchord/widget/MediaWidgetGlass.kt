@@ -229,8 +229,9 @@ internal object MediaWidgetGlass {
     }
 
     /**
-     * Widget #3: **Lyric Peek Glass** background + Comet progress bar + rounded mini cover +
-     * audio quality indicator pill (matching Widget #1).
+     * Widget #3: **Lyric Peek Glass** with full-bleed album artwork in the background,
+     * progressively blurred downward from the seekbar, plus Comet progress bar, rounded
+     * mini cover, and audio quality indicator pill (matching Widget #1).
      */
     fun renderLyricPeek(
         context: Context,
@@ -243,23 +244,76 @@ internal object MediaWidgetGlass {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
         val d = context.resources.displayMetrics.density
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val accent = extractAccentColor(artwork)
-
-        drawGlassCard(
-            canvas = canvas,
-            w = w.toFloat(),
-            h = h.toFloat(),
-            radius = cornerRadiusPx,
-            primaryTint = accent,
-            secondaryTint = shiftHue(accent, -155f),
-            borderAlpha = 0.14f,
-        )
-
         val pad = 14f * d
         // Comet progress bar sits cleanly between lyrics area and bottom player strip.
         val barY = h - 54f * d
+        val accent = extractAccentColor(artwork)
+
+        // Compose full-bleed artwork first on an opaque canvas so the separable box blur
+        // can sample clean pixels with zero transparent edge bleed.
+        val composed = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val artCanvas = Canvas(composed)
+        with(MediaWidgetArt) {
+            artCanvas.drawFullBleedArtwork(artwork)
+            // Progressive blur starting right at the seekbar and accelerating downward.
+            val bottomBandPx = (h - barY).roundToInt().coerceAtLeast(1)
+            artCanvas.blurDownwardFrom(composed, barY, bottomBandPx)
+        }
+
+        // Gentle scrim over the lyrics zone (keeps artwork clearly visible while preserving
+        // lyric contrast), ramping darker below the seekbar for the bottom controls strip.
+        val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, h.toFloat(),
+                intArrayOf(
+                    Color.argb(128, 10, 11, 16),
+                    Color.argb(102, 10, 11, 16),
+                    Color.argb(148, 8, 9, 14),
+                    Color.argb(214, 8, 9, 14),
+                ),
+                floatArrayOf(0f, (barY / h).coerceIn(0.15f, 0.72f) * 0.75f, (barY / h).coerceIn(0.20f, 0.85f), 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        artCanvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), scrimPaint)
+
+        // Subtle tinted top sheen to tie the widget into the glass system.
+        val tintSheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, h.toFloat(),
+                withAlpha(accent, 0.16f), Color.TRANSPARENT,
+                Shader.TileMode.CLAMP,
+            )
+        }
+        artCanvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), tintSheen)
+
+        // Clip smoothly to rounded corners using an anti-aliased BitmapShader.
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        canvas.drawRoundRect(
+            rect,
+            cornerRadiusPx,
+            cornerRadiusPx,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = BitmapShader(composed, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            },
+        )
+        composed.recycle()
+
+        // 1dp thin specular glass border.
+        val inset = 1f
+        canvas.drawRoundRect(
+            RectF(inset, inset, w - inset, h - inset),
+            (cornerRadiusPx - inset).coerceAtLeast(0f),
+            (cornerRadiusPx - inset).coerceAtLeast(0f),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+                color = withAlpha(Color.WHITE, 0.16f)
+            },
+        )
+
         drawCometProgress(canvas, pad, w - pad, barY, 3.2f * d, snapshot.progressFraction, accent)
 
         // Mini rounded album thumbnail at bottom-left.

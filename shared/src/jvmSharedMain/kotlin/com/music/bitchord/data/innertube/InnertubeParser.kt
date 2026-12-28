@@ -56,16 +56,20 @@ object InnertubeParser {
      */
     fun parseSearch(response: JsonObject): List<SearchResult> = parseSearchPage(response).rows
 
-    fun parseSearchPage(response: JsonObject, includeVideos: Boolean = false): SearchPage {
+    fun parseSearchPage(
+        response: JsonObject,
+        includeVideos: Boolean = false,
+        includeAll: Boolean = false,
+    ): SearchPage {
         // The "All" tab spreads results across several shelf types (card shelf
         // for the top result, then one shelf per category). Its promoted top
         // result lives on the card itself, not in a responsive row, so read it
         // first before walking the ordinary result rows.
-        val topResults: List<SearchResult> = if (includeVideos) emptyList() else {
+        val topResults: List<SearchResult> = if (includeVideos && !includeAll) emptyList() else {
             collectRenderers(response, "musicCardShelfRenderer")
                 .mapNotNull { card ->
                     parseCardShelfSong(card)?.let(SearchResult::TopTrack)
-                        ?: parseCardShelfBrowse(card)?.let(SearchResult::Browse)
+                        ?: parseCardShelfBrowse(card, allowVideoWord = includeAll)?.let(SearchResult::Browse)
                 }
         }
         val rows = collectRenderers(response, "musicResponsiveListItemRenderer")
@@ -74,7 +78,7 @@ object InnertubeParser {
         // credit that card bills them to — see [cardShelfCredit]. Matched by
         // identity below, because these are the same renderer objects the walk
         // above already found; a card row is just a row that also sits here.
-        val cardCredits: List<Pair<JsonObject, Credits>> = if (includeVideos) emptyList() else {
+        val cardCredits: List<Pair<JsonObject, Credits>> = if (includeVideos && !includeAll) emptyList() else {
             collectRenderers(response, "musicCardShelfRenderer").flatMap { card ->
                 val credit = cardShelfCredit(card) ?: return@flatMap emptyList()
                 collectRenderers(card, "musicResponsiveListItemRenderer").map { it to credit }
@@ -86,9 +90,7 @@ object InnertubeParser {
             topResults.forEach { result ->
                 when (result) {
                     is SearchResult.TopTrack -> {
-                        // The mixed All page stays music-only; music-video uploads
-                        // belong exclusively to the dedicated Videos tab.
-                        if (!result.song.isVideo && seen.add("v:${result.song.videoId}")) add(result)
+                        if ((includeAll || !result.song.isVideo) && seen.add("v:${result.song.videoId}")) add(result)
                     }
                     is SearchResult.Browse -> {
                         if (seen.add("b:${result.item.browseId}")) add(result)
@@ -100,15 +102,14 @@ object InnertubeParser {
             // Browse rows are tested first: an album row also carries a
             // "play album" videoId in its overlay, so checking for a track
             // first would misread every album as a single song.
-                val browse = parseBrowseItem(renderer)
+                val browse = parseBrowseItem(renderer, allowVideoWord = includeAll)
                 if (browse != null) {
                     if (seen.add("b:${browse.browseId}")) add(SearchResult.Browse(browse))
                 } else {
                     val fallback = cardCredits.firstOrNull { it.first === renderer }?.second
                     parseResponsiveListItem(renderer, fallback ?: Credits())?.let { song ->
-                        // The mixed All page stays music-only; the dedicated Videos
-                        // filter is the one place music-video uploads belong.
-                        if (song.isVideo == includeVideos && seen.add("v:${song.videoId}")) {
+                        val wanted = includeAll || song.isVideo == includeVideos
+                        if (wanted && seen.add("v:${song.videoId}")) {
                             add(SearchResult.Track(song))
                         }
                     }
@@ -159,7 +160,7 @@ object InnertubeParser {
         return out
     }
 
-    private fun parseBrowseItem(renderer: JsonObject): BrowseItem? {
+    private fun parseBrowseItem(renderer: JsonObject, allowVideoWord: Boolean = false): BrowseItem? {
         val endpoint = renderer.o("navigationEndpoint").o("browseEndpoint") ?: return null
         val browseId = endpoint.s("browseId") ?: return null
         val pageType = endpoint.o("browseEndpointContextSupportedConfigs")
@@ -177,7 +178,7 @@ object InnertubeParser {
         // Music Videos" — would have every row dropped by
         // parseResponsiveListItem anyway, so skip the dead-end card rather
         // than link to an empty page.
-        if (VIDEO_WORD.containsMatchIn(title) || VIDEO_WORD.containsMatchIn(subtitle)) return null
+        if (!allowVideoWord && (VIDEO_WORD.containsMatchIn(title) || VIDEO_WORD.containsMatchIn(subtitle))) return null
 
         return BrowseItem(
             browseId = browseId,
@@ -1089,7 +1090,7 @@ object InnertubeParser {
     }
 
     /** Artist, album and playlist cards use the same promoted-search container as a song. */
-    private fun parseCardShelfBrowse(renderer: JsonObject): BrowseItem? {
+    private fun parseCardShelfBrowse(renderer: JsonObject, allowVideoWord: Boolean = false): BrowseItem? {
         val endpoint = renderer.o("onTap").o("browseEndpoint") ?: return null
         val browseId = endpoint.s("browseId") ?: return null
         val pageType = endpoint.o("browseEndpointContextSupportedConfigs")
@@ -1097,7 +1098,7 @@ object InnertubeParser {
         val title = renderer.o("title").runs()
         if (title.isBlank()) return null
         val subtitle = renderer.o("subtitle").runs()
-        if (VIDEO_WORD.containsMatchIn(title) || VIDEO_WORD.containsMatchIn(subtitle)) return null
+        if (!allowVideoWord && (VIDEO_WORD.containsMatchIn(title) || VIDEO_WORD.containsMatchIn(subtitle))) return null
 
         return BrowseItem(
             browseId = browseId,

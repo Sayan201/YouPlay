@@ -2021,6 +2021,10 @@
     <string name="lock_screen_seekbar">Seekbar style</string>
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
+    <string name="lock_screen_notifications">Show notifications</string>
+    <string name="lock_screen_notifications_subtitle">Displays compact notification pills above the album art when Notification access is granted</string>
+    <string name="lock_screen_notifications_permission">Allow notification access</string>
+    <string name="lock_screen_notifications_permission_subtitle">Tap to enable Notification access in Android settings</string>
 
     <string name="lossless_verified">Verified</string>
     <string name="lossless_verify_on_enable">Verifies when turned on</string>

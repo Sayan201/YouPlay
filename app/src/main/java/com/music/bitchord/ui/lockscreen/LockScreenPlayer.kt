@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.lockscreen
 
+import android.app.PendingIntent
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -39,7 +40,6 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.drawWithCache
-import com.music.bitchord.ui.player.lockScreenTrackSwipe
 import com.music.bitchord.ui.player.rememberLockScreenTrackSwipe
 import com.music.bitchord.ui.player.LockScreenTrackSwipe
 import androidx.compose.runtime.rememberUpdatedState
@@ -125,6 +125,7 @@ import coil3.compose.AsyncImage
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Notifications
 import com.music.bitchord.R
 import com.music.bitchord.BitChordApplication
 import com.music.bitchord.data.LikeState
@@ -212,10 +213,10 @@ private const val LIVE_BACKDROP_REFRESH_MS = 100L
 private const val LIVE_BACKDROP_CAPTURE_PX = 64
 
 /** The share of a lift the swipe has to cover before letting go unlocks. */
-private val UNLOCK_DISTANCE = 110.dp
+private val UNLOCK_DISTANCE = 80.dp
 
 /** A flick upward this fast unlocks however short it was, in dp per second. */
-private const val UNLOCK_FLING_DP_S = 900f
+private const val UNLOCK_FLING_DP_S = 650f
 
 private val CardShape = RoundedCornerShape(32.dp)
 private const val DOCK_GLASS_SCALE = 0.35f
@@ -242,8 +243,17 @@ internal fun LockScreenPlayer(
     torchOn: Boolean,
     onToggleTorch: () -> Unit,
     onOpenApp: () -> Unit,
+    onOpenNotification: (PendingIntent) -> Unit = {},
 ) {
     val largeClock by AppSettings.lockScreenLargeClock.collectAsStateWithLifecycle()
+    val showNotifications by AppSettings.lockScreenNotifications.collectAsStateWithLifecycle()
+    val notifications by LockScreenNotifications.items.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val visibleNotifications = if (showNotifications && LockScreenNotifications.hasAccess(context)) {
+        notifications
+    } else {
+        emptyList()
+    }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
     val song = player.song
@@ -309,7 +319,7 @@ internal fun LockScreenPlayer(
                         dx += delta.x
                         dy += delta.y
                         velocity.addPosition(change.uptimeMillis, change.position)
-                        if (!claimed && -dy > touchSlop && abs(dy) > abs(dx) * 1.2f) claimed = true
+                        if (!claimed && -dy > touchSlop && abs(dy) > abs(dx) * 0.8f) claimed = true
                         if (claimed) {
                             change.consume()
                             scope.launch { lift.snapTo(dy.coerceAtMost(0f)) }
@@ -342,17 +352,7 @@ internal fun LockScreenPlayer(
         ) {
             if (song != null) {
                 val swipe = rememberLockScreenTrackSwipe(song)
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .lockScreenTrackSwipe(
-                            swipe = swipe,
-                            hasPrevious = player.hasPrevious,
-                            hasNext = player.hasNext,
-                            onPrevious = { controller?.seekToPreviousMediaItem() },
-                            onNext = { controller?.seekToNextMediaItem() },
-                        ),
-                ) {
+                Box(Modifier.fillMaxSize()) {
                     LockScreenSleeve(
                         song = song,
                         isPlaying = player.isPlaying,
@@ -394,6 +394,8 @@ internal fun LockScreenPlayer(
                                 torchOn = torchOn,
                                 onToggleTorch = onToggleTorch,
                                 onOpenApp = onOpenApp,
+                                notifications = visibleNotifications,
+                                onOpenNotification = onOpenNotification,
                                 onCardTop = { cardTop = it },
                                 swipe = swipe,
                             )
@@ -845,6 +847,8 @@ private fun LockScreenChrome(
     torchOn: Boolean,
     onToggleTorch: () -> Unit,
     onOpenApp: () -> Unit,
+    notifications: List<LockScreenNotifItem>,
+    onOpenNotification: (PendingIntent) -> Unit,
     onCardTop: (Dp) -> Unit,
     swipe: LockScreenTrackSwipe,
 ) {
@@ -865,9 +869,35 @@ private fun LockScreenChrome(
                     visible = !lyricsOpen,
                     enter = fadeIn(tween(320)),
                     exit = fadeOut(tween(200)),
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
                 ) {
-                    LockScreenClock(largeClock, haze, Modifier.padding(top = clockTop()))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().padding(top = clockTop()),
+                    ) {
+                        LockScreenClock(largeClock, haze)
+                        if (notifications.isNotEmpty()) {
+                            Spacer(Modifier.height(14.dp))
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                            ) {
+                                notifications.forEach { item ->
+                                    LockScreenNotificationPill(
+                                        item = item,
+                                        haze = haze,
+                                        backdrop = backdrop,
+                                        palette = palette,
+                                        reduceDynamicBlur = reduceDynamicBlur,
+                                        freezeGlassGeometry = freezeGlassGeometry,
+                                        onClick = { item.contentIntent?.let(onOpenNotification) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
@@ -1287,6 +1317,77 @@ private fun QuickAction(
             tint = if (active) Color.Black else Color.White.copy(alpha = 0.90f),
             modifier = Modifier.size(iconSize),
         )
+    }
+}
+
+/** A compact frosted-glass notification pill shown above the album art when granted. */
+@Composable
+private fun LockScreenNotificationPill(
+    item: LockScreenNotifItem,
+    haze: HazeState,
+    backdrop: Backdrop,
+    palette: MeshPalette,
+    reduceDynamicBlur: Boolean,
+    freezeGlassGeometry: () -> Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .lockScreenArtworkGlass(
+                shape = shape,
+                palette = palette,
+                haze = haze,
+                backdrop = backdrop,
+                reduceDynamicBlur = reduceDynamicBlur,
+                freezeGeometry = freezeGlassGeometry,
+                blurRadiusDp = 14f,
+                isQuickAction = true,
+            )
+            .clickable(
+                enabled = item.contentIntent != null,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = Color.White),
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Notifications,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = Color.White.copy(alpha = 0.94f),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (item.text.isNotBlank()) {
+                Text(
+                    text = item.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (item.appLabel.isNotBlank() && !item.appLabel.equals(item.title, ignoreCase = true)) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = item.appLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.56f),
+                maxLines = 1,
+            )
+        }
     }
 }
 

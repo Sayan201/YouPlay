@@ -983,6 +983,8 @@ fun NowPlayingScreen(
                     onOpenPipeline = {
                         if (song.isVideo || effectiveIsLive) overlays.videoQuality = true else overlays.audioPipeline = true
                     },
+                    onOpenOutput = openAudioOutput,
+                    isVideoPlayback = song.isVideo || (isPodcastEpisode && videoMode),
                     likeBurstState = likeBurstState,
                     playerHaze = playerHaze,
                     dockHost = dockHost,

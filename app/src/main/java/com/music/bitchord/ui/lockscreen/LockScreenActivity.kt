@@ -11,6 +11,7 @@
 package com.music.bitchord.ui.lockscreen
 
 import android.app.KeyguardManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -123,6 +124,7 @@ class LockScreenActivity : ComponentActivity() {
                     torchOn = torchOn,
                     onToggleTorch = ::toggleTorch,
                     onOpenApp = ::openApp,
+                    onOpenNotification = ::openNotification,
                 )
             }
         }
@@ -163,6 +165,10 @@ class LockScreenActivity : ComponentActivity() {
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             ?: return
         requestUnlock(then = { runCatching { startActivity(launch) } })
+    }
+
+    private fun openNotification(intent: PendingIntent) {
+        requestUnlock(then = { runCatching { intent.send() } })
     }
 
     private fun requestUnlock(then: (() -> Unit)?) {

@@ -154,6 +154,7 @@ internal fun LandscapePlayerLayout(
     background: @Composable (Modifier) -> Unit,
     /** The sleeve/artwork container. Given full-bleed bounds. */
     artwork: @Composable (Modifier) -> Unit,
+    artworkLyrics: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     artworkActions: @Composable () -> Unit = {},
     topBar: @Composable () -> Unit = {},
@@ -189,6 +190,29 @@ internal fun LandscapePlayerLayout(
                     .align(Alignment.CenterStart),
             ) {
                 artwork(Modifier.fillMaxSize())
+
+                if (artworkLyrics != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.38f to Color.Black.copy(alpha = 0.28f),
+                                    1.0f to Color.Black.copy(alpha = 0.58f),
+                                ),
+                            )
+                            .padding(
+                                start = if (compact) 16.dp else 22.dp,
+                                end = if (compact) 20.dp else 36.dp,
+                                top = if (compact) 18.dp else 32.dp,
+                                bottom = if (compact) 68.dp else 76.dp,
+                            ),
+                    ) {
+                        artworkLyrics()
+                    }
+                }
 
                 // Frosted action capsule centered at bottom of album art area
                 Box(
@@ -621,10 +645,11 @@ internal fun LandscapeArtwork(
 internal fun LandscapeMainPane(
     compact: Boolean,
     credits: @Composable () -> Unit,
-    lyricStrip: (@Composable () -> Unit)?,
+    lyricStrip: (@Composable () -> Unit)? = null,
     scrubber: @Composable () -> Unit,
     transport: @Composable () -> Unit,
     volume: (@Composable () -> Unit)? = null,
+    audioOptions: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -637,8 +662,10 @@ internal fun LandscapeMainPane(
         credits()
         Spacer(Modifier.height(if (compact) 4.dp else 10.dp))
 
-        lyricStrip?.invoke()
-        Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
+        if (lyricStrip != null) {
+            lyricStrip()
+            Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
+        }
 
         scrubber()
         Spacer(Modifier.height(if (compact) 6.dp else 14.dp))
@@ -648,6 +675,16 @@ internal fun LandscapeMainPane(
         if (volume != null) {
             Spacer(Modifier.height(if (compact) 4.dp else 10.dp))
             volume()
+        }
+
+        if (audioOptions != null) {
+            Spacer(Modifier.height(if (compact) 8.dp else 28.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                audioOptions()
+            }
         }
     }
 }
