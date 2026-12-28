@@ -813,8 +813,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     .start()
             } else {
-                val (primary, secondary) = com.music.bitchord.ui.launch.resolveLaunchAuroraColors(this)
-                com.music.bitchord.ui.launch.ChordPlayLaunchIris(this, primary, secondary).runOver(
+                com.music.bitchord.ui.launch.YouPlaySplashView(this).runOver(
                     root = decor,
                     iconView = runCatching { splashProvider.iconView }.getOrNull(),
                     onCovered = { splashProvider.remove() },
