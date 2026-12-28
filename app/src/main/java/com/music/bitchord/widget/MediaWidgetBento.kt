@@ -46,6 +46,11 @@ class MediaWidgetBento : AppWidgetProvider() {
         for (id in ids) lastArt.remove(id)
     }
 
+    override fun onDisabled(context: Context) {
+        lastArt.clear()
+        MediaWidget.clearArtIfUnused(context)
+    }
+
     private fun renderAsync(context: Context, ids: IntArray) {
         val pending = goAsync()
         val app = context.applicationContext
@@ -61,6 +66,12 @@ class MediaWidgetBento : AppWidgetProvider() {
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+        @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
+
+        init {
+            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+        }
+
         private const val FALLBACK_W_DP = 280
         private const val FALLBACK_H_DP = 160
         private const val RENDER_TIMEOUT_MS = 8_000L
@@ -68,7 +79,8 @@ class MediaWidgetBento : AppWidgetProvider() {
 
         internal fun refresh(context: Context) {
             val app = context.applicationContext
-            scope.launch {
+            refreshJob?.cancel()
+            refreshJob = scope.launch {
                 val manager = runCatching { AppWidgetManager.getInstance(app) }.getOrNull() ?: return@launch
                 val ids = runCatching {
                     manager.getAppWidgetIds(ComponentName(app, MediaWidgetBento::class.java))

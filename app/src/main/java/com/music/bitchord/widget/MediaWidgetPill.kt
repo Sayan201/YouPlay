@@ -51,6 +51,12 @@ class MediaWidgetPill : AppWidgetProvider() {
         for (id in ids) lastBody.remove(id)
     }
 
+    override fun onDisabled(context: Context) {
+        lastBody.clear()
+        lastDisc = null
+        MediaWidget.clearArtIfUnused(context)
+    }
+
     private fun renderAsync(context: Context, ids: IntArray) {
         val pending = goAsync()
         val app = context.applicationContext
@@ -68,7 +74,8 @@ class MediaWidgetPill : AppWidgetProvider() {
         /** Redraws every placed 4×1 widget. Called from [MediaWidget.refresh]. */
         internal fun refresh(context: Context) {
             val app = context.applicationContext
-            scope.launch {
+            refreshJob?.cancel()
+            refreshJob = scope.launch {
                 val manager = runCatching { AppWidgetManager.getInstance(app) }.getOrNull() ?: return@launch
                 val ids = runCatching {
                     manager.getAppWidgetIds(ComponentName(app, MediaWidgetPill::class.java))
@@ -246,6 +253,14 @@ class MediaWidgetPill : AppWidgetProvider() {
 
         /** The body each instance currently shows. @see render */
         private val lastBody = ConcurrentHashMap<Int, Bitmap>()
+        @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
+
+        init {
+            com.music.bitchord.util.MemoryPressure.register {
+                lastBody.clear()
+                lastDisc = null
+            }
+        }
 
         /** Four cells by the launcher's 70n − 30 arithmetic, for a host that hasn't said. */
         private const val FALLBACK_WIDTH_DP = 250

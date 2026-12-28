@@ -29,7 +29,12 @@ import kotlin.math.roundToInt
  */
 class MediaWidgetLyric : AppWidgetProvider() {
 
+    override fun onEnabled(context: Context) {
+        placed = true
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        placed = ids.isNotEmpty()
         renderAsync(context, ids)
     }
 
@@ -44,6 +49,12 @@ class MediaWidgetLyric : AppWidgetProvider() {
 
     override fun onDeleted(context: Context, ids: IntArray) {
         for (id in ids) lastArt.remove(id)
+    }
+
+    override fun onDisabled(context: Context) {
+        placed = false
+        lastArt.clear()
+        MediaWidget.clearArtIfUnused(context)
     }
 
     private fun renderAsync(context: Context, ids: IntArray) {
@@ -61,6 +72,13 @@ class MediaWidgetLyric : AppWidgetProvider() {
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+        @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
+        @Volatile private var placed: Boolean? = null
+
+        init {
+            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+        }
+
         private const val FALLBACK_W_DP = 280
         private const val FALLBACK_H_DP = 148
         private const val RENDER_TIMEOUT_MS = 8_000L
@@ -70,22 +88,25 @@ class MediaWidgetLyric : AppWidgetProvider() {
 
         internal fun refresh(context: Context) {
             val app = context.applicationContext
-            scope.launch {
+            refreshJob?.cancel()
+            refreshJob = scope.launch {
                 val manager = runCatching { AppWidgetManager.getInstance(app) }.getOrNull() ?: return@launch
                 val ids = runCatching {
                     manager.getAppWidgetIds(ComponentName(app, MediaWidgetLyric::class.java))
                 }.getOrNull()
+                placed = ids != null && ids.isNotEmpty()
                 if (ids == null || ids.isEmpty()) return@launch
                 render(app, ids)
             }
         }
 
         internal fun hasPlacedWidgets(context: Context): Boolean {
+            placed?.let { return it }
             val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return false
             val ids = runCatching {
                 manager.getAppWidgetIds(ComponentName(context, MediaWidgetLyric::class.java))
             }.getOrNull()
-            return ids != null && ids.isNotEmpty()
+            return (ids != null && ids.isNotEmpty()).also { placed = it }
         }
 
         private suspend fun render(context: Context, ids: IntArray) {

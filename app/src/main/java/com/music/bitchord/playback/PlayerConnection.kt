@@ -504,6 +504,16 @@ private fun readLiveSnapshot(player: Player, song: Song?): LiveSnapshot {
     val live = song?.isLive == true ||
         player.isCurrentMediaItemLive ||
         StreamResolver.isKnownLive(song?.videoId)
+    if (!live) {
+        val rawDuration = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+        return LiveSnapshot(
+            durationMs = rawDuration,
+            isLive = false,
+            isSeekable = player.isCurrentMediaItemSeekable,
+            liveOffsetMs = 0L,
+            isAtLiveEdge = false,
+        )
+    }
     val timeline = player.currentTimeline
     val index = player.currentMediaItemIndex
     var defaultPosMs = C.TIME_UNSET

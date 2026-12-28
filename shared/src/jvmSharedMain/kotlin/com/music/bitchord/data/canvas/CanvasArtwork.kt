@@ -67,11 +67,15 @@ data class CanvasArtwork(
  */
 fun String.normalizeForMatch(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD)
-        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .replace(COMBINING_MARKS, "")
         .lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9\\s]"), " ")
-        .replace(Regex("\\s+"), " ")
+        .replace(NON_ALNUM_SPACE, " ")
+        .replace(WHITESPACE_RUN, " ")
         .trim()
+
+private val COMBINING_MARKS = Regex("\\p{InCombiningDiacriticalMarks}+")
+private val NON_ALNUM_SPACE = Regex("[^a-z0-9\\s]")
+private val WHITESPACE_RUN = Regex("\\s+")
 
 /**
  * One credit string into its individual artists. Every service picks its own

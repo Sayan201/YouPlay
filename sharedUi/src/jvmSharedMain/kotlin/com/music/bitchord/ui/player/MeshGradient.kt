@@ -168,20 +168,13 @@ fun MeshGradientBackground(
             .background(baseColor)
             .then(if (reduceDynamicBlur) Modifier else Modifier.blur(blurRadius)),
     ) {
-        val anchors = listOf(
-            Offset(0.20f, 0.25f),
-            Offset(0.80f, 0.20f),
-            Offset(0.75f, 0.80f),
-            Offset(0.25f, 0.75f),
-        )
-        val speeds = listOf(1f, -0.7f, 0.85f, -1.15f)
         val drift = phase.value
 
         animatedColors.forEachIndexed { index, color ->
-            val anchor = anchors[index]
+            val anchor = MESH_ANCHORS[index]
             val center = Offset(
-                x = (anchor.x + 0.16f * cos(drift * speeds[index] + index * 1.7f)) * size.width,
-                y = (anchor.y + 0.16f * sin(drift * speeds[index] * 0.9f + index * 2.3f)) * size.height,
+                x = (anchor.x + 0.16f * cos(drift * MESH_SPEEDS[index] + index * 1.7f)) * size.width,
+                y = (anchor.y + 0.16f * sin(drift * MESH_SPEEDS[index] * 0.9f + index * 2.3f)) * size.height,
             )
             val radius = size.maxDimension * 0.62f
             drawCircle(
@@ -230,7 +223,8 @@ fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): 
             .build()
         val result = SingletonImageLoader.get(context).execute(request)
         val bitmap = (result as? SuccessResult)?.image?.toImageBitmap() ?: return@LaunchedEffect
-        palette = MeshPalette(paletteOf(bitmap))
+        val colors = withContext(Dispatchers.Default) { paletteOf(bitmap) }
+        palette = MeshPalette(colors)
     }
 
     LaunchedEffect(canvasFrame) {
@@ -238,12 +232,21 @@ fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): 
         // Reject near-black frames (first read after surface recreation, before
         // ExoPlayer decodes real content).  A dark sleeve will still exceed the
         // threshold because compression noise pushes mean luminance above ~12.
-        if (isLikelyBlackFrame(frame)) return@LaunchedEffect
-        val colors = withContext(Dispatchers.Default) { paletteOf(frame) }
+        val colors = withContext(Dispatchers.Default) {
+            if (isLikelyBlackFrame(frame)) null else paletteOf(frame)
+        } ?: return@LaunchedEffect
         palette = MeshPalette(colors)
     }
     return palette
 }
+
+private val MESH_ANCHORS = arrayOf(
+    Offset(0.20f, 0.25f),
+    Offset(0.80f, 0.20f),
+    Offset(0.75f, 0.80f),
+    Offset(0.25f, 0.75f),
+)
+private val MESH_SPEEDS = floatArrayOf(1f, -0.7f, 0.85f, -1.15f)
 
 /**
  * How far the blobs travel in one settle. A shade under half a turn: enough

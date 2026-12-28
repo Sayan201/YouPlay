@@ -2173,7 +2173,14 @@ private fun BitChordApp(
             // Start radio in the mini-player; the user opens the full view by tapping it.
         }
     }
-    viewModel.playRadioHandler = playRadio
+    androidx.compose.runtime.DisposableEffect(viewModel, playRadio) {
+        viewModel.playRadioHandler = playRadio
+        onDispose {
+            if (viewModel.playRadioHandler === playRadio) {
+                viewModel.playRadioHandler = null
+            }
+        }
+    }
 
     /**
      * Starts the explicit station offered by every song overflow menu.
@@ -3552,7 +3559,14 @@ private fun BitChordApp(
     )
 
     val windowBackground = MaterialTheme.colorScheme.background
-    val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground, appBlurImage, darkTheme) {
+    val backdropScrimBrush = remember {
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.34f),
+            0.55f to Color.Black.copy(alpha = 0.48f),
+            1f to Color.Black.copy(alpha = 0.64f),
+        )
+    }
+    val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground, appBlurImage, darkTheme, backdropScrimBrush) {
         {
             try {
                 if (appBlurImage != null && appBlurImage.width > 0 && appBlurImage.height > 0 && size.width > 1f && size.height > 1f) {
@@ -3569,13 +3583,7 @@ private fun BitChordApp(
                             dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
                             dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
                         )
-                        drawRect(
-                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.34f),
-                                0.55f to Color.Black.copy(alpha = 0.48f),
-                                1f to Color.Black.copy(alpha = 0.64f),
-                            ),
-                        )
+                        drawRect(brush = backdropScrimBrush)
                         val overlayAlpha = if (darkTheme) 0.50f else 0.70f
                         drawRect(if (darkTheme) Color.Black.copy(alpha = overlayAlpha) else windowBackground.copy(alpha = overlayAlpha))
                     } else {
@@ -7604,7 +7612,11 @@ private fun <T : Any> AnimatedPlaylistOverlaySheet(
                             alpha = if (reduceMotion) p else (p * 1.8f).coerceIn(0f, 1f)
                         }
                         applyElasticMenuTouch(elasticTouch)
-                        compositingStrategy = CompositingStrategy.Offscreen
+                        compositingStrategy = if (alpha < 0.999f) {
+                            CompositingStrategy.Offscreen
+                        } else {
+                            CompositingStrategy.Auto
+                        }
                     }
                     .shadow(
                         elevation = 24.dp,

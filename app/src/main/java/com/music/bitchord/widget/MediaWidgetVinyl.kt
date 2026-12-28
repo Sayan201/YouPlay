@@ -50,6 +50,11 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
         for (id in ids) lastArt.remove(id)
     }
 
+    override fun onDisabled(context: Context) {
+        lastArt.clear()
+        MediaWidget.clearArtIfUnused(context)
+    }
+
     private fun renderAsync(context: Context, ids: IntArray) {
         val pending = goAsync()
         val app = context.applicationContext
@@ -67,6 +72,11 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+        @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
+
+        init {
+            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+        }
         private val PROVIDERS = listOf(
             MediaWidgetVinylSquare::class.java to (150 to 150),
             MediaWidgetVinylWide::class.java to (280 to 136),
@@ -79,7 +89,8 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
 
         internal fun refresh(context: Context) {
             val app = context.applicationContext
-            scope.launch {
+            refreshJob?.cancel()
+            refreshJob = scope.launch {
                 val manager = runCatching { AppWidgetManager.getInstance(app) }.getOrNull() ?: return@launch
                 for ((provider, dims) in PROVIDERS) {
                     val ids = runCatching {

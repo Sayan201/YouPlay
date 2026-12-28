@@ -71,8 +71,8 @@ abstract class MediaWidget : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        MediaWidgetArt.clear()
         lastArt.clear()
+        clearArtIfUnused(context)
     }
 
     /**
@@ -452,6 +452,29 @@ abstract class MediaWidget : AppWidgetProvider() {
          * is on screen, and dropped when the widget is.
          */
         private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+
+        init {
+            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+        }
+
+        private val ALL_WIDGET_PROVIDERS = listOf(
+            MediaWidgetSquare::class.java,
+            MediaWidgetWide::class.java,
+            MediaWidgetPill::class.java,
+            MediaWidgetVinylSquare::class.java,
+            MediaWidgetVinylWide::class.java,
+            MediaWidgetLyric::class.java,
+            MediaWidgetBento::class.java,
+        )
+
+        internal fun clearArtIfUnused(context: Context) {
+            val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
+            val anyLeft = ALL_WIDGET_PROVIDERS.any { cls ->
+                runCatching { manager.getAppWidgetIds(ComponentName(context, cls)) }
+                    .getOrNull()?.isNotEmpty() == true
+            }
+            if (!anyLeft) MediaWidgetArt.clear()
+        }
 
         private const val MAX_BITMAP_PX = 1_200f
 

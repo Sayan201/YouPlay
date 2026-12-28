@@ -65,6 +65,7 @@ class EqualizerProcessor : BaseAudioProcessor() {
 
     private val currentGainDb = FloatArray(EqLayout.SLOTS)
     private val currentQ = FloatArray(EqLayout.SLOTS) { 0.707f }
+    private val coefficientsDirty = BooleanArray(EqLayout.SLOTS) { true }
     private var currentPreampDb = 0f
     private var currentBalance = 0f
 
@@ -235,14 +236,22 @@ class EqualizerProcessor : BaseAudioProcessor() {
         val tuning = target
         tuning.curve.gainsDb.copyInto(currentGainDb)
         tuning.curve.qs.copyInto(currentQ)
+        coefficientsDirty.fill(true)
         currentPreampDb = tuning.curve.preampDb
         currentBalance = tuning.balance
     }
 
     private fun glideTowards(tuning: Tuning) {
         for (slot in 0 until EqLayout.SLOTS) {
-            currentGainDb[slot] = linearGlide(currentGainDb[slot], tuning.curve.gainsDb[slot])
-            currentQ[slot] = geometricGlide(currentQ[slot], tuning.curve.qs[slot])
+            val prevGain = currentGainDb[slot]
+            val prevQ = currentQ[slot]
+            val nextGain = linearGlide(prevGain, tuning.curve.gainsDb[slot])
+            val nextQ = geometricGlide(prevQ, tuning.curve.qs[slot])
+            if (nextGain != prevGain || nextQ != prevQ) {
+                currentGainDb[slot] = nextGain
+                currentQ[slot] = nextQ
+                coefficientsDirty[slot] = true
+            }
         }
         currentPreampDb = linearGlide(currentPreampDb, tuning.curve.preampDb)
         currentBalance = linearGlide(currentBalance, tuning.balance)
@@ -277,7 +286,10 @@ class EqualizerProcessor : BaseAudioProcessor() {
         var active = 0
         for (slot in 0 until EqLayout.SLOTS) {
             if (abs(currentGainDb[slot]) >= SETTLED_DB) {
-                updateCoefficients(slot)
+                if (coefficientsDirty[slot]) {
+                    updateCoefficients(slot)
+                    coefficientsDirty[slot] = false
+                }
                 activeSlots[active++] = slot
                 running[slot] = true
             } else if (running[slot]) {

@@ -56,7 +56,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -120,7 +119,7 @@ fun ReplayYearStories(
     var progress by remember { mutableFloatStateOf(0f) }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val onScreen by lifecycle.currentStateFlow.collectAsState()
+    val onScreen by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val hidden = !onScreen.isAtLeast(Lifecycle.State.STARTED)
 
     val player = remember { YearClipPlayer(context.applicationContext, scope) }

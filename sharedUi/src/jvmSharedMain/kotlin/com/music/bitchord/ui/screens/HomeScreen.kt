@@ -2257,10 +2257,7 @@ internal fun ShelfCard(
     onLongPress: (() -> Unit)? = null,
     isVideo: Boolean = false,
     isLive: Boolean = item.isLive,
-    modifier: Modifier = Modifier.width(
-        if ((isVideo && !AppUi.host.squareVideoThumbnails.collectAsStateWithLifecycle().value) || isLive) 240.dp
-        else SHELF_CARD_WIDTH
-    ),
+    modifier: Modifier = Modifier,
     /** Set on a Library playlist card that's in [AppSettings.pinnedPlaylists][com.music.bitchord.data.settings.AppSettings.pinnedPlaylists]. */
     isPinned: Boolean = false,
     isCurrent: Boolean = false,
@@ -2271,9 +2268,17 @@ internal fun ShelfCard(
     titleModifier: Modifier = Modifier,
 ) {
     val squareVideoThumbnails by AppUi.host.squareVideoThumbnails.collectAsStateWithLifecycle()
+    val effectiveModifier = if (modifier === Modifier) {
+        Modifier.width(
+            if ((isVideo && !squareVideoThumbnails) || isLive) 240.dp
+            else SHELF_CARD_WIDTH
+        )
+    } else {
+        modifier
+    }
     val specialTile = if (artwork == null) libraryTileStyle(item) else null
     Column(
-        modifier = modifier
+        modifier = effectiveModifier
             .press3D(enabled = enableTilt)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),

@@ -918,7 +918,7 @@ private fun PaletteCarousel(
         contentPadding = PaddingValues(horizontal = ROW_INSET),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(ChordPlayPalette.entries) { item ->
+        items(ChordPlayPalette.entries, key = { it.name }) { item ->
             val isSelected = item == selectedPalette
             val primaryColor = if (item == ChordPlayPalette.DYNAMIC_MONET && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MaterialTheme.colorScheme.primary
