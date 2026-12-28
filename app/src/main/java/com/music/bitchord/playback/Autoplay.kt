@@ -13,6 +13,8 @@ import com.music.bitchord.data.podcasts.KnownEpisodes
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.TrackMatcher
+import com.music.bitchord.data.spotify.SpotifyLibrary
+import com.music.bitchord.data.spotify.SpotifyRecommendations
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
 import kotlinx.coroutines.CancellationException
 
@@ -174,6 +176,44 @@ suspend fun loadAutoplayTracksPage(
                 },
             ),
         )
+    }
+
+    // When YouTube Music algorithm is turned off and Spotify is connected, prefer
+    // Spotify-driven Autoplay candidates matched onto playable YouTube tracks,
+    // falling back seamlessly to YouTube Music if Spotify yields nothing.
+    if (!useYtmAlgorithm && SpotifyLibrary.isConnected()) {
+        val spotifyTracks = runCatching {
+            SpotifyRecommendations.autoplayCandidates(
+                existing = existing,
+                seedSong = seedSong,
+                limit = limit,
+            )
+        }.getOrDefault(emptyList())
+        if (spotifyTracks.isNotEmpty()) {
+            val filtered = spotifyTracks.filterNot { it.isSpokenWord || KnownEpisodes.contains(it.videoId) }
+            val (head, remainder) = splitAutoplayBatch(
+                existing = existing,
+                candidates = filtered,
+                limit = limit,
+                useYtmAlgorithm = false,
+            )
+            if (head.isNotEmpty()) {
+                return Result.success(
+                    AutoplayBatch(
+                        tracks = head.map { song ->
+                            song.copy(
+                                radioName = seedSong.radioName ?: "Spotify Mix",
+                                playbackSource = seedSong.playbackSource ?: "Spotify",
+                                playbackSourceType = seedSong.playbackSourceType,
+                                playbackSourceId = seedSong.playbackSourceId,
+                            ).asQueueEntry(QueueTier.AUTOPLAY)
+                        },
+                        continuation = null,
+                        bufferedRemainder = remainder,
+                    ),
+                )
+            }
+        }
     }
 
     val page = if (useYtmAlgorithm && !continuation.isNullOrBlank()) {

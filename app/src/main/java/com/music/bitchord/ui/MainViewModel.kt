@@ -2351,6 +2351,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             AppSettings.ytmAlgorithmEnabled.drop(1).collect { loadHome() }
         }
         viewModelScope.launch {
+            AppSettings.spotifySpdcToken.drop(1).collect {
+                com.music.bitchord.data.spotify.SpotifyRecommendations.clearCache()
+                if (!AppSettings.ytmAlgorithmEnabled.value) loadHome()
+            }
+        }
+        viewModelScope.launch {
             com.music.bitchord.data.aimusic.AiMusicFilter.changes.drop(1).collectLatest {
                 delay(1_000)
                 publishHome()
@@ -2850,6 +2856,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         val generation = homeLoadGeneration.incrementAndGet()
         val ytmAlgo = AppSettings.ytmAlgorithmEnabled.value
+        val useSpotifyHome = !ytmAlgo && AppSettings.spotifySpdcToken.value.isNotBlank()
         _homeRaw.value = emptyList()
         _homeShelfTitles.value = emptyList()
         _home.value = UiState.Loading
@@ -2857,10 +2864,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeSeenTitles.clear()
         mergedHomeLiveIds.clear()
         _homeLoadingMore.value = false
-        _homeRecentlyPlayedLoading.value = if (ytmAlgo) false else _signedIn.value
-        // The core feed plus one browse per supplement (or just core FEmusic_home in pure YTM mode).
-        _homePendingShelves.value = if (ytmAlgo) 1 else (1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size)
+        _homeRecentlyPlayedLoading.value = if (ytmAlgo || useSpotifyHome) false else _signedIn.value
+        // The core feed plus one browse per supplement (or just core FEmusic_home / Spotify home).
+        _homePendingShelves.value = if (ytmAlgo || useSpotifyHome) 1 else (1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size)
         viewModelScope.launch {
+            if (useSpotifyHome) {
+                val spotifyShelves = runCatching {
+                    com.music.bitchord.data.spotify.SpotifyRecommendations.homeShelves()
+                }.getOrDefault(emptyList())
+                if (!isCurrentHomeLoad(identity, generation)) return@launch
+                if (spotifyShelves.isNotEmpty()) {
+                    homeShelfRequestSettled(identity, generation)
+                    publishHomeShelves(spotifyShelves)
+                    refreshMixesDial()
+                    return@launch
+                }
+                // Spotify returned empty/errored (e.g. expired cookie or 429) — fall back to YouTube.
+                _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
+                _homeRecentlyPlayedLoading.value = _signedIn.value
+            }
             launch {
                 try {
                     YtMusicRepository.home(applyAiFilter = !ytmAlgo)
@@ -3026,6 +3048,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Refreshes the core feed without blanking the current Play page first. */
     private suspend fun refreshHome(identity: String?) = coroutineScope {
         val ytmAlgo = AppSettings.ytmAlgorithmEnabled.value
+        if (!ytmAlgo && AppSettings.spotifySpdcToken.value.isNotBlank()) {
+            com.music.bitchord.data.spotify.SpotifyRecommendations.clearCache()
+            val spotifyShelves = runCatching {
+                com.music.bitchord.data.spotify.SpotifyRecommendations.homeShelves()
+            }.getOrDefault(emptyList())
+            if (identity != listenerKey()) return@coroutineScope
+            if (spotifyShelves.isNotEmpty()) {
+                homeContinuation = null
+                homeSeenTitles.clear()
+                _homeRaw.value = spotifyShelves
+                publishHome()
+                refreshMixesDial()
+                return@coroutineScope
+            }
+        }
         val quickPicks = if (ytmAlgo) null else async { YtMusicRepository.homeQuickPicksShelf() }
         val remixes = if (ytmAlgo) null else async { YtMusicRepository.homeRemixesShelf().getOrNull() }
         val videos = if (ytmAlgo) null else async { YtMusicRepository.homeMusicVideosShelf().getOrNull() }

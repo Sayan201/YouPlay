@@ -1970,7 +1970,7 @@
     <string name="csv_import_no_songs">No valid songs were found in this CSV file.</string>
     <string name="csv_import_failed">Couldn\'t import the CSV: %1$s</string>
     <string name="ytm_algorithm_title">YouTube Music algorithm</string>
-    <string name="ytm_algorithm_desc">Use official YouTube Music home shelves and Up Next radio suggestions</string>
+    <string name="ytm_algorithm_desc">On: YouTube Music home shelves &amp; Up Next radio. Off: Spotify home &amp; Autoplay (falls back to YouTube if signed out)</string>
     <string name="sponsor_block_title">SponsorBlock</string>
     <string name="sponsor_block_subtitle">Automatically skip crowdsourced segments on YouTube tracks &amp; videos</string>
     <string name="sponsor_block_choose_categories">Enabled — choose at least one category below to skip</string>
