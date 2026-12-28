@@ -76,9 +76,16 @@ import com.music.bitchord.ui.player.LockScreenNowPlaying
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -339,6 +346,7 @@ internal fun LockScreenPlayer(
     ) {
         val width = maxWidth
         val height = maxHeight
+        val isLandscape = width > height && width >= 560.dp
         val heightPx = constraints.maxHeight.toFloat()
         val liftShare = { (-lift.value / (heightPx * 0.35f)).coerceIn(0f, 1f) }
 
@@ -358,6 +366,7 @@ internal fun LockScreenPlayer(
                         isPlaying = player.isPlaying,
                         width = width,
                         height = height,
+                        isLandscape = isLandscape,
                         largeClock = largeClock,
                         lyricsOpen = lyricsOpen,
                         cardTop = cardTop,
@@ -387,6 +396,7 @@ internal fun LockScreenPlayer(
                                 seekbarStyle = effectiveSeekbarStyle,
                                 reduceDynamicBlur = reduceDynamicBlur,
                                 freezeGlassGeometry = { abs(lift.value) > 1f || audioOutputOpen || castOpen },
+                                isLandscape = isLandscape,
                                 spotify = spotify,
                                 largeClock = largeClock,
                                 quickActions = quickActions,
@@ -452,6 +462,7 @@ private fun LockScreenSleeve(
     isPlaying: Boolean,
     width: Dp,
     height: Dp,
+    isLandscape: Boolean = false,
     largeClock: Boolean,
     /** Lyrics are up: the whole sleeve goes behind a blur for them to sit on. */
     lyricsOpen: Boolean,
@@ -507,12 +518,28 @@ private fun LockScreenSleeve(
         ) {
             SleeveBackdrop(blur, backdropFrame, Modifier.fillMaxSize())
             if (stillAlpha > 0f && artworkUrl != null) {
-                AsyncImage(
-                    // The player's own request: its decode, not a second one.
-                    model = lockScreenCoverRequest(context, remoteArt).build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
+                val stillModifier = if (isLandscape) {
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.56f)
+                        .graphicsLayer {
+                            alpha = stillAlpha
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    0.0f to Color.Black,
+                                    0.45f to Color.Black,
+                                    0.98f to Color.Transparent,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                } else {
+                    Modifier
                         .offset(y = stillTop)
                         .fillMaxWidth()
                         .height(stillHeight)
@@ -520,16 +547,30 @@ private fun LockScreenSleeve(
                             alpha = stillAlpha
                             compositingStrategy = CompositingStrategy.Offscreen
                         }
-                        .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION),
+                        .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION)
+                }
+                AsyncImage(
+                    // The player's own request: its decode, not a second one.
+                    model = lockScreenCoverRequest(context, remoteArt).build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = stillModifier,
                 )
             }
             if (clip != null) {
                 // Same footprint as the still: full width, centred, the clip's own
                 // height. A Spotify Canvas is the whole screen instead.
-                val clipBox = if (spotify) Modifier.fillMaxSize() else Modifier
-                    .offset(y = clipTop)
-                    .fillMaxWidth()
-                    .height(clipHeight)
+                val clipBox = when {
+                    spotify -> Modifier.fillMaxSize()
+                    isLandscape -> Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.56f)
+                    else -> Modifier
+                        .offset(y = clipTop)
+                        .fillMaxWidth()
+                        .height(clipHeight)
+                }
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = isPlaying,
@@ -540,13 +581,13 @@ private fun LockScreenSleeve(
                     frameCapturePx = if (followClip) LIVE_BACKDROP_CAPTURE_PX else 0,
                     refreshFrameEveryMs = LIVE_BACKDROP_REFRESH_MS.takeIf { followClip && isPlaying },
                     onFrameCaptured = { if (followClip) liveFrame = it },
-                    bottomFade = if (spotify) 0f else ART_FADE_FRACTION * (width / clipHeight).coerceAtMost(1f),
+                    bottomFade = if (spotify || isLandscape) 0f else ART_FADE_FRACTION * (width / clipHeight).coerceAtMost(1f),
                     modifier = clipBox,
                 )
                 // The clip's top edge: a video surface won't take a fade from a
                 // layer round it, so the blurred cover is drawn back over it
                 // instead, solid above the clip and dissolving down into it.
-                if (!spotify && clipShowing) {
+                if (!spotify && !isLandscape && clipShowing) {
                     val clipTopPx = with(density) { clipTop.toPx() }
                     val fadePx = with(density) { (clipHeight * ART_TOP_FADE_FRACTION).toPx() }
                     SleeveBackdrop(
@@ -840,6 +881,7 @@ private fun LockScreenChrome(
     seekbarStyle: ProgressBarStyle,
     reduceDynamicBlur: Boolean,
     freezeGlassGeometry: () -> Boolean,
+    isLandscape: Boolean = false,
     spotify: Boolean,
     largeClock: Boolean,
     quickActions: Boolean,
@@ -853,6 +895,176 @@ private fun LockScreenChrome(
     swipe: LockScreenTrackSwipe,
 ) {
     val density = LocalDensity.current
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val lyricsView: @Composable () -> Unit = {
+        val lyrics = rememberLockScreenLyrics(song, durationMs)
+        LockScreenLyrics(
+            lines = lyrics.lines,
+            trackKey = song.videoId,
+            looking = !lyrics.checked,
+            position = position,
+            isPlaying = isPlaying,
+            onSeek = { controller?.seekTo(it) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = statusTop)
+                // Lines dissolve under the status bar and into the card.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // On a smootherstep each way, so the lines
+                    // melt in rather than meet a visible edge.
+                    val top = LYRICS_FADE_TOP.toPx().coerceAtMost(size.height / 2)
+                    val bottom = LYRICS_FADE_BOTTOM.toPx().coerceAtMost(size.height / 2)
+                    val stops = Array(FADE_CURVE_STOPS + 1) { i ->
+                        val t = i / FADE_CURVE_STOPS.toFloat()
+                        t to Color.Black.copy(alpha = smootherStep(t))
+                    }
+                    drawRect(
+                        Brush.verticalGradient(colorStops = stops, startY = 0f, endY = top),
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, top),
+                        blendMode = BlendMode.DstIn,
+                    )
+                    drawRect(
+                        Brush.verticalGradient(colorStops = stops, startY = size.height, endY = size.height - bottom),
+                        topLeft = Offset(0f, size.height - bottom),
+                        size = Size(size.width, bottom),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+                .padding(horizontal = LYRICS_SIDE_PADDING),
+        )
+    }
+
+    if (isLandscape) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = 28.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !lyricsOpen,
+                    enter = fadeIn(tween(320)),
+                    exit = fadeOut(tween(200)),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = statusTop + 28.dp),
+                ) {
+                    LockScreenClock(largeClock, haze)
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = lyricsOpen,
+                    enter = fadeIn(tween(320)),
+                    exit = fadeOut(tween(200)),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    lyricsView()
+                }
+            }
+            Spacer(Modifier.width(28.dp))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(bottom = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .widthIn(max = 460.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    if (notifications.isNotEmpty()) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(top = statusTop + 12.dp, bottom = 14.dp),
+                        ) {
+                            notifications.forEach { item ->
+                                LockScreenNotificationPill(
+                                    item = item,
+                                    haze = haze,
+                                    backdrop = backdrop,
+                                    palette = palette,
+                                    reduceDynamicBlur = reduceDynamicBlur,
+                                    freezeGlassGeometry = freezeGlassGeometry,
+                                    onClick = { item.contentIntent?.let(onOpenNotification) },
+                                )
+                            }
+                        }
+                    }
+                }
+                MediaCard(
+                    song = song,
+                    controller = controller,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    positionMs = { position.positionMs },
+                    durationMs = durationMs,
+                    hasNext = hasNext,
+                    lyricsOpen = lyricsOpen,
+                    onToggleLyrics = onToggleLyrics,
+                    onOpenAudioOutput = onOpenAudioOutput,
+                    palette = palette,
+                    seekbarStyle = seekbarStyle,
+                    swipe = swipe,
+                    haze = haze,
+                    backdrop = backdrop,
+                    reduceDynamicBlur = reduceDynamicBlur,
+                    freezeGlassGeometry = freezeGlassGeometry,
+                    modifier = Modifier
+                        .widthIn(max = 460.dp)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
+                )
+                Spacer(Modifier.height(16.dp))
+                if (!quickActions) Spacer(Modifier.height(QUICK_ACTION_SIZE)) else Row(
+                    Modifier
+                        .widthIn(max = 460.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    if (torchAvailable) {
+                        QuickAction(
+                            iconSize = DpSize(22.dp, 22.dp),
+                            icon = rememberVectorPainter(if (torchOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff),
+                            contentDescription = stringResource(R.string.lock_screen_flashlight),
+                            active = torchOn,
+                            haze = haze,
+                            backdrop = backdrop,
+                            palette = palette,
+                            reduceDynamicBlur = reduceDynamicBlur,
+                            freezeGlassGeometry = freezeGlassGeometry,
+                            onClick = onToggleTorch,
+                        )
+                    } else {
+                        Spacer(Modifier.size(QUICK_ACTION_SIZE))
+                    }
+                    QuickAction(
+                        icon = painterResource(R.drawable.ic_logo),
+                        iconSize = DpSize(28.dp, 18.dp),
+                        contentDescription = stringResource(R.string.lock_screen_open_app),
+                        active = false,
+                        haze = haze,
+                        backdrop = backdrop,
+                        palette = palette,
+                        reduceDynamicBlur = reduceDynamicBlur,
+                        freezeGlassGeometry = freezeGlassGeometry,
+                        onClick = onOpenApp,
+                    )
+                }
+            }
+        }
+        return
+    }
+
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -863,7 +1075,6 @@ private fun LockScreenChrome(
         ) {
             // Above the card: the clock over the artwork, or, with the lyrics
             // up, the lyrics in its place over the blurred screen.
-            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !lyricsOpen,
@@ -905,44 +1116,7 @@ private fun LockScreenChrome(
                     exit = fadeOut(tween(200)),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    val lyrics = rememberLockScreenLyrics(song, durationMs)
-                    LockScreenLyrics(
-                        lines = lyrics.lines,
-                        trackKey = song.videoId,
-                        looking = !lyrics.checked,
-                        position = position,
-                        isPlaying = isPlaying,
-                        onSeek = { controller?.seekTo(it) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = statusTop)
-                            // Lines dissolve under the status bar and into the card.
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                // On a smootherstep each way, so the lines
-                                // melt in rather than meet a visible edge.
-                                val top = LYRICS_FADE_TOP.toPx().coerceAtMost(size.height / 2)
-                                val bottom = LYRICS_FADE_BOTTOM.toPx().coerceAtMost(size.height / 2)
-                                val stops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                    val t = i / FADE_CURVE_STOPS.toFloat()
-                                    t to Color.Black.copy(alpha = smootherStep(t))
-                                }
-                                drawRect(
-                                    Brush.verticalGradient(colorStops = stops, startY = 0f, endY = top),
-                                    topLeft = Offset.Zero,
-                                    size = Size(size.width, top),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                                drawRect(
-                                    Brush.verticalGradient(colorStops = stops, startY = size.height, endY = size.height - bottom),
-                                    topLeft = Offset(0f, size.height - bottom),
-                                    size = Size(size.width, bottom),
-                                    blendMode = BlendMode.DstIn,
-                                )
-                            }
-                            .padding(horizontal = LYRICS_SIDE_PADDING),
-                    )
+                    lyricsView()
                 }
             }
             Spacer(Modifier.height(12.dp))

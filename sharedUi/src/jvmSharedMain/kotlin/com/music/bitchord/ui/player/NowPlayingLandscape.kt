@@ -483,8 +483,9 @@ internal fun LandscapeAndVideoNowPlaying(
                     )
                 },
                 artworkLyrics = if (syncedLyricsEnabled && !hideLyricsPreview && !isLive && !panels.lyricsOpen) {
-                    {
-                        val overlayFontSize = (16.5f * landscapeFontScale.scaleFactor).sp
+                    { compact ->
+                        val baseSp = if (compact) 15.5f else 19.5f
+                        val overlayFontSize = (baseSp * landscapeFontScale.scaleFactor).sp
                         LandscapeArtworkLyricsOverlay(
                             lines = lyricsTranslation.displayedLyrics,
                             trackKey = song.videoId,
@@ -495,8 +496,12 @@ internal fun LandscapeAndVideoNowPlaying(
                             onClick = panels.openLyrics,
                             textStyle = MaterialTheme.typography.titleMedium.copy(
                                 fontSize = overlayFontSize,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = if (compact) FontWeight.SemiBold else FontWeight.Bold,
+                                letterSpacing = if (compact) 0.sp else (-0.2).sp,
                             ),
+                            lineSpacing = if (compact) 4.dp else 10.dp,
+                            sideFontWeight = if (compact) FontWeight.Medium else FontWeight.SemiBold,
+                            sideFontScale = if (compact) 0.86f else 0.89f,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .graphicsLayer { alpha = dockFade() },
@@ -504,6 +509,16 @@ internal fun LandscapeAndVideoNowPlaying(
                     }
                 } else {
                     null
+                },
+                audioOptions = {
+                    ChordPlayPipelineBottomPill(
+                        song = song,
+                        isLoading = isLoading || audioVersionSwitching,
+                        onOpenPipeline = onOpenPipeline,
+                        onOpenOutput = onOpenOutput,
+                        palette = synesthesiaPalette,
+                        isVideoPlayback = isVideoPlayback,
+                    )
                 },
                 artworkActions = {
                     val isPodcastEpisode = song.isEpisode && !song.isAudiobook
@@ -718,16 +733,7 @@ internal fun LandscapeAndVideoNowPlaying(
                                 )
                             }
                         },
-                        audioOptions = {
-                            ChordPlayPipelineBottomPill(
-                                song = song,
-                                isLoading = isLoading || audioVersionSwitching,
-                                onOpenPipeline = onOpenPipeline,
-                                onOpenOutput = onOpenOutput,
-                                palette = synesthesiaPalette,
-                                isVideoPlayback = isVideoPlayback,
-                            )
-                        },
+                        audioOptions = null,
                     )
                 },
                 lyricsPane = {

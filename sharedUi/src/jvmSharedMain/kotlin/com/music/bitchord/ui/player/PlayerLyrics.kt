@@ -588,6 +588,9 @@ internal fun LandscapeArtworkLyricsOverlay(
     loadingText: String,
     onClick: () -> Unit,
     textStyle: TextStyle,
+    lineSpacing: Dp = 6.dp,
+    sideFontWeight: FontWeight = FontWeight.Medium,
+    sideFontScale: Float = 0.86f,
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -601,10 +604,10 @@ internal fun LandscapeArtworkLyricsOverlay(
     val activeStyle = remember(textStyle, shadow) {
         textStyle.copy(shadow = shadow)
     }
-    val sideStyle = remember(textStyle, shadow) {
+    val sideStyle = remember(textStyle, shadow, sideFontWeight, sideFontScale) {
         textStyle.copy(
-            fontSize = (textStyle.fontSize.value * 0.86f).sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = (textStyle.fontSize.value * sideFontScale).sp,
+            fontWeight = sideFontWeight,
             shadow = shadow,
         )
     }
@@ -667,7 +670,7 @@ internal fun LandscapeArtworkLyricsOverlay(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(lineSpacing),
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)

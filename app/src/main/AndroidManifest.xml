@@ -116,7 +116,6 @@
             android:launchMode="singleInstance"
             android:taskAffinity=""
             android:showWhenLocked="true"
-            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.BitChord" />
 

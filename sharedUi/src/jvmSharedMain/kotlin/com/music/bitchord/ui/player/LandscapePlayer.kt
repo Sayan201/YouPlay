@@ -154,9 +154,10 @@ internal fun LandscapePlayerLayout(
     background: @Composable (Modifier) -> Unit,
     /** The sleeve/artwork container. Given full-bleed bounds. */
     artwork: @Composable (Modifier) -> Unit,
-    artworkLyrics: (@Composable () -> Unit)? = null,
+    artworkLyrics: (@Composable (compact: Boolean) -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     artworkActions: @Composable () -> Unit = {},
+    audioOptions: (@Composable () -> Unit)? = null,
     topBar: @Composable () -> Unit = {},
     mainPane: @Composable (compact: Boolean) -> Unit,
     lyricsPane: @Composable () -> Unit,
@@ -199,18 +200,19 @@ internal fun LandscapePlayerLayout(
                             .background(
                                 Brush.verticalGradient(
                                     0.0f to Color.Transparent,
-                                    0.38f to Color.Black.copy(alpha = 0.28f),
-                                    1.0f to Color.Black.copy(alpha = 0.58f),
+                                    0.28f to Color.Black.copy(alpha = 0.24f),
+                                    0.72f to Color.Black.copy(alpha = 0.48f),
+                                    1.0f to Color.Black.copy(alpha = 0.62f),
                                 ),
                             )
                             .padding(
-                                start = if (compact) 16.dp else 22.dp,
-                                end = if (compact) 20.dp else 36.dp,
-                                top = if (compact) 18.dp else 32.dp,
-                                bottom = if (compact) 68.dp else 76.dp,
+                                start = if (compact) 16.dp else 20.dp,
+                                end = if (compact) 16.dp else 10.dp,
+                                top = if (compact) 20.dp else 40.dp,
+                                bottom = if (compact) 72.dp else 132.dp,
                             ),
                     ) {
-                        artworkLyrics()
+                        artworkLyrics(compact)
                     }
                 }
 
@@ -218,7 +220,9 @@ internal fun LandscapePlayerLayout(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 20.dp),
+                        .padding(bottom = 20.dp)
+                        .defaultMinSize(minHeight = 44.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     artworkActions()
                 }
@@ -305,7 +309,9 @@ internal fun LandscapePlayerLayout(
                     ) { shown ->
                         when (shown) {
                             PlayerPane.Main -> Box(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = if (audioOptions != null) (if (compact) 40.dp else 48.dp) else 0.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 mainPane(compact)
@@ -337,6 +343,36 @@ internal fun LandscapePlayerLayout(
                     palette = palette,
                     compact = compact,
                 )
+            }
+
+            // 3b. Bottom-aligned Audio options pill leveled with left artwork action capsule
+            if (audioOptions != null) {
+                val railReserve = if (compact) 58.dp else 68.dp
+                AnimatedVisibility(
+                    visible = pane == PlayerPane.Main,
+                    enter = fadeIn(tween(220, easing = DreamyEaseOutEasing)),
+                    exit = fadeOut(tween(140, easing = DreamyEaseOutEasing)),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .fillMaxWidth(0.52f)
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.End),
+                        )
+                        .padding(
+                            start = if (compact) 8.dp else 16.dp,
+                            end = (if (compact) 10.dp else 18.dp) + railReserve,
+                            bottom = 20.dp,
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 44.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        audioOptions()
+                    }
+                }
             }
 
             // 4. Top Bar: Left Minimize Button
