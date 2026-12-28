@@ -52,4 +52,23 @@ class YouPlaySplashPhysicsTest {
         assertTrue("expected concentric ring pulse", maxRing > 0.5f)
         assertTrue("expected specular glint flash", maxGlint > 0.3f)
     }
+
+    @Test
+    fun `cold launch guard plays once per process and blocks warm or deep link launches`() {
+        val fresh = ColdLaunchSplashGuard()
+        assertTrue(fresh.tryClaim(hasSavedState = false, reducedMotion = false, isShortcutOrDeepLink = false))
+        assertFalse(fresh.tryClaim(hasSavedState = false, reducedMotion = false, isShortcutOrDeepLink = false))
+        assertTrue(fresh.markStarted())
+        assertFalse(fresh.markStarted())
+
+        val deepLink = ColdLaunchSplashGuard()
+        assertFalse(deepLink.tryClaim(hasSavedState = false, reducedMotion = false, isShortcutOrDeepLink = true))
+        assertFalse(deepLink.tryClaim(hasSavedState = false, reducedMotion = false, isShortcutOrDeepLink = false))
+
+        val restored = ColdLaunchSplashGuard()
+        assertFalse(restored.tryClaim(hasSavedState = true, reducedMotion = false, isShortcutOrDeepLink = false))
+
+        val reduced = ColdLaunchSplashGuard()
+        assertFalse(reduced.tryClaim(hasSavedState = false, reducedMotion = true, isShortcutOrDeepLink = false))
+    }
 }

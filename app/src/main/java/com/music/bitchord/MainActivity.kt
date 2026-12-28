@@ -538,6 +538,8 @@ private fun KeepScreenOnEffect(
     }
 }
 
+private val coldLaunchSplashGuard = com.music.bitchord.ui.launch.ColdLaunchSplashGuard()
+
 class MainActivity : AppCompatActivity() {
 
     private val lastUserInteractionAt = MutableStateFlow(SystemClock.elapsedRealtime())
@@ -574,6 +576,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        splashFallbackRunnable?.let { runnable ->
+            window.decorView.removeCallbacks(runnable)
+        }
+        splashFallbackRunnable = null
         super.onDestroy()
         AndroidPlayerHost.setInPipMode(false)
         AndroidPlayerHost.onEnterPip = null
@@ -581,6 +587,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var handledNativeSplashTransition = false
+    private var splashFallbackRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -737,12 +744,6 @@ class MainActivity : AppCompatActivity() {
                 var launchAnimDone by rememberSaveable {
                     mutableStateOf(handledNativeSplashTransition || savedInstanceState != null)
                 }
-                LaunchedEffect(showOnboarding) {
-                    if (showOnboarding) {
-                        com.music.bitchord.ui.launch.LaunchRevealState.markIrisSettled()
-                        launchAnimDone = true
-                    }
-                }
                 LaunchedEffect(onboardingReplay) {
                     if (onboardingReplay) {
                         OnboardingState.replayHandled()
@@ -777,7 +778,8 @@ class MainActivity : AppCompatActivity() {
                             onFinished = { showOnboarding = false },
                             onReveal = { onboardingReveal = it },
                         )
-                    } else if (!launchAnimDone) {
+                    }
+                    if (!launchAnimDone) {
                         com.music.bitchord.ui.components.ChordPlayLaunchOverlay(
                             onFinished = { launchAnimDone = true },
                         )
@@ -792,18 +794,30 @@ class MainActivity : AppCompatActivity() {
         splashScreen: androidx.core.splashscreen.SplashScreen,
         savedInstanceState: Bundle?,
     ): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            return false
-        }
-        val showOnboarding = OnboardingState.shouldShow(this)
         val reducedMotion = AppSettings.reduceAnimation.value ||
             AppSettings.disableInfiniteLoops.value ||
             !android.animation.ValueAnimator.areAnimatorsEnabled()
-        val nativeIrisEligible = savedInstanceState == null && !showOnboarding && !reducedMotion
+        val isShortcutOrDeepLink =
+            intent?.getBooleanExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER, false) == true ||
+                intent?.getStringExtra(PlayerDeepLink.EXTRA_WIDGET_DESTINATION) != null ||
+                intent?.data != null
+        val coldLaunchEligible = coldLaunchSplashGuard.tryClaim(
+            hasSavedState = savedInstanceState != null,
+            reducedMotion = reducedMotion,
+            isShortcutOrDeepLink = isShortcutOrDeepLink,
+        )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return !coldLaunchEligible
+        }
 
         splashScreen.setOnExitAnimationListener { splashProvider ->
             val decor = window.decorView as? android.view.ViewGroup
-            if (decor == null || !nativeIrisEligible) {
+            splashFallbackRunnable?.let { runnable ->
+                decor?.removeCallbacks(runnable)
+            }
+            splashFallbackRunnable = null
+
+            if (decor == null || !coldLaunchEligible) {
                 splashProvider.view.animate()
                     .alpha(0f)
                     .setDuration(com.music.bitchord.ui.launch.ChordPlayLaunchTimings.REDUCED_FADE_MS)
@@ -812,12 +826,39 @@ class MainActivity : AppCompatActivity() {
                         com.music.bitchord.ui.launch.LaunchRevealState.markIrisSettled()
                     }
                     .start()
-            } else {
+            } else if (coldLaunchSplashGuard.markStarted()) {
                 com.music.bitchord.ui.launch.YouPlaySplashView(this).runOver(
                     root = decor,
                     iconView = runCatching { splashProvider.iconView }.getOrNull(),
                     onCovered = { splashProvider.remove() },
                     onSettled = { com.music.bitchord.ui.launch.LaunchRevealState.markIrisSettled() },
+                )
+            } else {
+                // Fallback already started YouPlaySplashView; drop the system splash surface.
+                splashProvider.remove()
+            }
+        }
+
+        if (coldLaunchEligible) {
+            // Some OEMs/PackageInstaller skip setOnExitAnimationListener on genuine cold starts
+            // (including first launch after install). Run the splash once if the listener never fires.
+            val decor = window.decorView as? android.view.ViewGroup
+            if (decor != null) {
+                val fallback = Runnable {
+                    splashFallbackRunnable = null
+                    if (!isFinishing && !isDestroyed && coldLaunchSplashGuard.markStarted()) {
+                        com.music.bitchord.ui.launch.YouPlaySplashView(this).runOver(
+                            root = decor,
+                            iconView = null,
+                            onCovered = {},
+                            onSettled = { com.music.bitchord.ui.launch.LaunchRevealState.markIrisSettled() },
+                        )
+                    }
+                }
+                splashFallbackRunnable = fallback
+                decor.postDelayed(
+                    fallback,
+                    com.music.bitchord.ui.launch.YouPlaySplashTimings.COLD_LAUNCH_FALLBACK_DELAY_MS,
                 )
             }
         }

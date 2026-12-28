@@ -55,6 +55,8 @@ object YouPlaySplashTimings {
     /** Total splash sequence duration (seconds). */
     const val TOTAL_SEC: Float = HOLD_END_SEC + EXIT_DUR_SEC
     const val FIRST_DRAW_WAIT_MS: Long = 400L
+    /** Wait briefly for Android 12+ `setOnExitAnimationListener` before running cold-launch fallback. */
+    const val COLD_LAUNCH_FALLBACK_DELAY_MS: Long = 220L
 
     fun clamp01(v: Float): Float = v.coerceIn(0f, 1f)
     fun easeOutCubic(x: Float): Float {
@@ -64,6 +66,34 @@ object YouPlaySplashTimings {
     fun easeInOutCubic(x: Float): Float {
         val c = clamp01(x)
         return if (c < 0.5f) 4f * c * c * c else 1f - (-2f * c + 2f).pow(3) / 2f
+    }
+}
+
+/**
+ * Process-lifetime gate ensuring the cold-launch splash runs at most once per app process —
+ * including the very first launch into onboarding — and never replays when reopening the app
+ * while it is already running (changing songs, tapping notifications/widgets, or rotating).
+ */
+class ColdLaunchSplashGuard {
+    private var claimed = false
+    private var started = false
+
+    @Synchronized
+    fun tryClaim(
+        hasSavedState: Boolean,
+        reducedMotion: Boolean,
+        isShortcutOrDeepLink: Boolean,
+    ): Boolean {
+        if (claimed) return false
+        claimed = true
+        return !hasSavedState && !reducedMotion && !isShortcutOrDeepLink
+    }
+
+    @Synchronized
+    fun markStarted(): Boolean {
+        if (started) return false
+        started = true
+        return true
     }
 }
 
