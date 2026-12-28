@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.70"
+        android:scaleY="0.70"
+        android:translateX="13.5"
+        android:translateY="12.0">
+
+        <!-- Y mark with a clean CCW nonZero cutout halo around the nested Play triangle -->
+        <group>
+            <clip-path
+                android:pathData="M0,0 L120,0 L120,120 L0,120 Z M64.77,72.43 C64.77,76.93 69.66,79.71 73.5,77.46 L96.52,64.23 C100.36,61.98 100.36,56.42 96.52,54.17 L73.5,40.94 C69.66,38.69 64.77,41.47 64.77,45.97 Z" />
+            <path
+                android:pathData="M31,33 L50,61 L50,87"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="15"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M69,33 L50,61"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="15"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+
+        <!-- Nested rounded Play triangle -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M68,49.2 C68,45.8 71.7,43.7 74.6,45.4 L92.0,55.4 C94.9,57.1 94.9,61.3 92.0,63.0 L74.6,73.0 C71.7,74.7 68,72.6 68,69.2 Z" />
+    </group>
+</vector>
