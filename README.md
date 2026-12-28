@@ -12,7 +12,7 @@
 
 A modern, open-source YouTube Music client for Android — an actively maintained fork & alternative to **BitChord** and **ChordPlay**.
 
-*Crystal Liquid Glass UI · Lock Screen Player · YouTube Comments · Synced Lyrics · SponsorBlock · Multi-Source & Lossless Audio*
+*Crystal Liquid Glass UI · Home Widgets · Lock Screen Player · YouTube Comments · Synced Lyrics · SponsorBlock · Lossless Multi-Source Audio*
 
 <br/>
 
@@ -49,9 +49,10 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 
 | Area | What YouPlay Adds & Improves |
 | --- | --- |
+| **Home-Screen Widgets** | Adaptive glass **Vinyl Sleeve** (2×2 & 4×2), **Lyric Peek** (live synced lyrics + quality badge), and **Listening Bento** (7-day sparkline & quick-mix shortcuts) |
 | **Lock Screen Player** | Opt-in full-screen player over the keyguard with an album-art liquid glass dock, clock styles, lyrics, quick actions, tactile play/pause feedback, and in-window Audio Output/Cast overlays |
 | **YouTube Comments** | Modernized read-only in-player comments sheet with frosted-glass cards, shimmer loading, reply thread rails, `Top` / `Newest` sorting, pagination & *"Comments are turned off"* state |
-| **Smarter Quality Upgrades** | Waits up to **2.5 s** on cold start for higher-ranked sources (JioSaavn / addon FLAC), then shelves late finds behind a manual **`Switch to HQ`** pill with a **320 ms** equal-power crossfade |
+| **Smarter Quality Upgrades** | Built-in opt-in **lossless** sources with verification timer, patient upcoming read-ahead, **auto-switch HQ** toggle (`320 ms` crossfade), and direct **Audio sources** access |
 | **Crystal & Premium Glass** | Default frosted **Liquid Glass** with `Haze` + opt-in **Premium Glass** (Android 13+) featuring prism refraction, glass-droplet switches, interactive touch sheen, and predictive back gestures |
 | **Live Audio Pipeline Stats** | Accurate real-time **Stats for Nerds** telemetry tracking active source, decoder, sample rate, bitrate, and DSP output across upgrades and downgrades |
 | **Opt-In SponsorBlock** | Choose **Auto Skip** or **Manual Skip** for `intro`, `outro`, `sponsor`, `selfpromo`, `interaction`, `preview`, `filler`, and `music_offtopic` segments via hash-prefix lookups |
@@ -71,7 +72,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 - **Opt-in Premium Glass** (Android 13+): rainbow prism refraction & refracting glass switches (off by default)
 - **Opt-in Lock Screen Player** with album-art liquid glass dock, clock modes, lyrics, quick actions & Audio Output/Cast overlays (available in Settings & onboarding)
 - Dynamic artwork palette tinting, optional **Pure Black (AMOLED)** mode (off by default), and *Preserve Style* saved palettes
-- **App-wide predictive back** card-lift gestures & modular live-preview Settings
+- **App-wide predictive back** card-lift gestures, crisp **vector Material 3 themed icon**, cold-launch splash screen, and modular live-preview Settings
 
 </td>
 <td width="50%" valign="top">
@@ -88,10 +89,10 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 <td width="50%" valign="top">
 
 ### 🔊 Multi-Source & Audio Engine
-- Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional **JioSaavn**, local files, **SMB** & **WebDAV**
-- **2.5 s wait-and-start** source prioritization + tappable **`Switch to HQ`** crossfade pill (`320 ms`)
+- Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), opt-in built-in **Tidal / Qobuz lossless**, HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional **JioSaavn**, local files, **SMB** & **WebDAV**
+- Patient next-track read-ahead, **auto-switch HQ** toggle (on by default) or manual **`Switch to HQ`** crossfade pill (`320 ms`), and **6 s** default crossfade alongside Automix
 - Gapless playback, configurable crossfade curves, **Smart & Advanced Automix** with organic cover reveal, skip silence, multiband EQ, loudness normalization, `PrecisionAudioSink` & USB DAC preference
-- Accurate live **Audio Pipeline / Stats for Nerds** sheet & offline downloads
+- Accurate live **Audio Pipeline / Stats for Nerds** dialog & offline downloads
 
 </td>
 <td width="50%" valign="top">
@@ -100,7 +101,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 - Personalized Home & Explore, **Your Space**, **Live Stations**, **Lucky Radio**, **Replay** recap, **Melody / Tuner**, and AI-music filtering
 - Opt-in **SponsorBlock** skipping with **Auto Skip / Manual Skip** modes (hash-prefix API, 8 categories)
 - **Spotify** connect, playlist import & Canvas loops
-- **Discord** Rich Presence, **Listen Together** rooms, **Last.fm** & **ListenBrainz**, Chromecast, **Google Drive** hidden app-data backup & **18 languages**
+- **Discord** Rich Presence, **Listen Together** rooms, **Last.fm** & **ListenBrainz**, Chromecast, **Google Drive** hidden app-data backup (incl. first-run welcome restore), glass home-screen widgets & **18 languages**
 
 </td>
 </tr>

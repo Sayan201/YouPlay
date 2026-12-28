@@ -1,3 +1,38 @@
+# YouPlay v1.4.0
+
+Major feature, widget, audio, and reliability release following **v1.3.0**, adding three adaptive glass home-screen widgets, a monochrome cold-launch splash, a vector Material 3 themed launcher icon, built-in lossless & keyed addon streaming, upgraded Audio options defaults, first-run Drive backup restore, and a full-repo optimization & hardening pass.
+
+---
+
+### What's New
+
+- **New Adaptive Glass Home-Screen Widgets**
+  - **Vinyl Sleeve Glass Card (2×2 & 4×2 resizable):** Cover sleeve with peeking glossy vinyl disc, verified audio quality badge (moved inline beside the artist on 2×2 to clear transport controls), and progress bar.
+  - **Lyric Peek Glass (4×2):** Live synced lyric trio (`prev` / active / `next`), verified audio quality badge, mini cover thumbnail, progress bar, and heart/transport controls.
+  - **Listening Bento & Quick Mixes (4×2):** Real 7-day listening sparkline, one-tap **Supermix / Liked / Replay** shortcut tiles, and a bottom Resume bar.
+  - Added render coalescing, `MemoryPressure` bitmap eviction, and cached placed-widget checks for lighter battery and memory usage.
+
+- **Kinetic Punch Splash & Vector Themed Icon**
+  - Added the ~1.36 s monochrome **YouPlay** cold-launch splash (`#07080B` OLED) driven at full refresh rate on Android 12+ with an identical Compose fallback on Android 8–11.
+  - Plays strictly once per app process (including the very first launch into onboarding) with a 220 ms cold-launch fallback and never replays on warm reopens, song changes, or deep links.
+  - Replaced the raster monochrome launcher icon with a crisp vector drawable for clean Material 3 themed icon rendering.
+
+- **Lossless Audio, Smarter Prefetch & Audio Options**
+  - Added built-in **Tidal / Qobuz** lossless sources (opt-in, off by default) with one-time browser verification, live remaining-time indicator / `Re-verification needed` prompt, auto-renewal, and optional release-build **HiRes-Nightly** keyed addon support with mirror failover.
+  - Fixed upcoming lossless read-ahead & preload handoff (patient lookup wait, atomic pinning, DASH `.mpd` pre-declaration, and `#alt` cache-key length handling) so transitions switch seamlessly.
+  - Updated defaults & **Audio options**: **Auto-switch HQ audio** ON by default, **6 s Crossfade** ON by default alongside Automix, direct **Audio sources** shortcut, and **Stats for nerds** toggle inside the Audio Pipeline dialog.
+
+- **Onboarding Google Drive Restore**
+  - Added a 1-tap **Google Drive backup & restore** card directly on the first-launch welcome screen.
+
+### Optimizations, Security & Reliability
+
+- **Crash, Race & Leak Fixes:** Fixed a `ConcurrentHashMap` NPE in `YtMusicRepository.resolveVideo()`, bounded `AddonClient.flacInfo()` reads to 42 bytes with origin-scoped API headers, fixed a `QuickJsExecutor.unload()` native race, synchronized `SourceRegistry.publish()` and fixed in-place `seedNightly()`, guarded `DriveBackup.disconnect()` against in-flight syncs, fixed `PoTokenWebView` cancellation leaks & removed process-wide `clearCache(true)`, fixed `CanvasArtworkPlayer` `PixelCopy` surface release on cancel, routed `DesktopArtwork` off the default `CookieHandler`, and properly rethrew `CancellationException` across async paths.
+- **Privacy & Build Hardening:** Excluded `bitchord_lossless*` encrypted prefs from Android cloud backup/transfer, stripped `android.util.Log` `v`/`d`/`i` in release via R8, dropped unused `navigation-compose` & dead assets/files, enabled Gradle parallel/build cache, and added tag/version/test gates to release CI (without persisting secrets to `local.properties`).
+- **DSP & Compose Performance:** Dirty-flagged `EqualizerProcessor` trig/pow recomputation, freed `TransitionFilterProcessor` echo ring buffers on reset, fast-pathed `PlayerConnection` for non-live tracks, moved `MeshGradient` quantization off the main thread, hoisted hot-path regexes, added missing `LazyColumn` keys, and tightened `MainActivity` backdrop/overlay layer allocation.
+
+---
+
 # YouPlay v1.3.0
 
 Feature and polish release following **v1.2.0**, introducing the opt-in **Lock Screen Player**, expanded animated seekbar customization, a refreshed **Comments** experience, organic **AutoMix** visuals, **SponsorBlock** auto/manual skip modes, and play/pause pop-wave fixes.
