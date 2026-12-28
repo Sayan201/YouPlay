@@ -27,7 +27,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 
 **[⬇️ Download Latest APK](https://github.com/Sayan201/YouPlay/releases/latest)** &nbsp;·&nbsp; **[🌐 Website](https://sayan201.github.io/YouPlay/)** &nbsp;·&nbsp; **[📝 Release Notes](RELEASE_NOTES.md)** &nbsp;·&nbsp; **[☕ Support](#support-youplay)**
 
-[Overview](#overview) · [Why YouPlay?](#why-youplay-bitchord--chordplay-alternative) · [Features](#features) · [Downloads](#downloads) · [Acknowledgments](#acknowledgments) · [License](#license)
+[Overview](#overview) · [Highlights](#highlights-v140) · [Why YouPlay?](#why-youplay-bitchord--chordplay-alternative) · [Features](#features) · [Downloads](#downloads) · [Acknowledgments](#acknowledgments) · [License](#license)
 
 </div>
 
@@ -38,10 +38,21 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 > [!IMPORTANT]
 > YouPlay is an independent third-party client and is **not affiliated with, endorsed by, or connected to YouTube, Google, or Spotify**. Use it at your own discretion.
 
-**YouPlay** is a fast, privacy-conscious **YouTube Music client for Android** built with Jetpack Compose and Kotlin Multiplatform. If you are looking for an actively maintained **BitChord fork**, **BitChord alternative**, **ChordPlay fork**, or **ChordPlay alternative**, YouPlay builds directly on both open-source foundations and adds regular fixes, an opt-in Lock Screen Player, modernized YouTube comments, opt-in SponsorBlock with auto/manual skipping, Premium Glass visuals, customizable animated seekbars, and smarter multi-source audio switching.
+**YouPlay** is a fast, privacy-conscious **YouTube Music client for Android** built with Jetpack Compose and Kotlin Multiplatform. If you are looking for an actively maintained **BitChord fork**, **BitChord alternative**, **ChordPlay fork**, or **ChordPlay alternative**, YouPlay builds directly on both open-source foundations and adds adaptive glass home-screen widgets, built-in opt-in lossless audio with seamless prefetching, an opt-in Lock Screen Player, modernized YouTube comments, opt-in SponsorBlock with auto/manual skipping, Premium Glass visuals, customizable animated seekbars, a monochrome cold-launch splash, a vector Material 3 themed icon, and 1-tap first-run Google Drive restore.
 
 > [!NOTE]
 > **Lineage:** YouPlay (`com.music.youplay`) is a downstream fork of **[ChordPlay](https://github.com/code4nigel/ChordPlay)** by **Shivanshu ([@code4nigel](https://github.com/code4nigel))**, which builds on the open-source audio & streaming core of **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **Kushagra Singh ([@kushagrasinghx](https://github.com/kushagrasinghx))**.
+
+---
+
+## Highlights (v1.4.0)
+
+- **Adaptive Glass Home-Screen Widgets** — Choose from **Vinyl Sleeve** (2×2 & 4×2 resizable with a peeking vinyl disc, inline audio quality badge & progress bar), **Lyric Peek** (4×2 with live synced lyrics trio & quality badge), and **Listening Bento** (4×2 with a 7-day listening sparkline, quick-mix shortcuts & Resume bar), tuned with render coalescing and automatic bitmap cleanup.
+- **Built-In Opt-In Lossless & Seamless Upgrades** — Enable built-in **Tidal / Qobuz** lossless sources (off by default) with one-time browser verification, live remaining-time status, automatic renewal, and patient upcoming-track read-ahead. **Auto-switch HQ audio** is on by default (`320 ms` equal-power crossfade), with a direct **Audio sources** shortcut in Audio options.
+- **Refined Audio Options & Live Stats** — **6 s Crossfade** is now on by default right alongside Automix inside **Audio options**, and the **Stats for nerds** toggle sits directly inside the Audio Pipeline dialog (opened from the codec badge).
+- **Kinetic Punch Splash & Material 3 Themed Icon** — A monochrome OLED cold-launch splash plays once per process (including first launch into onboarding, never repeating on warm reopens or song changes), paired with a crisp vector Material 3 themed launcher icon.
+- **1-Tap First-Run Google Drive Restore** — Restore your settings and playlists directly from the welcome screen on first install via private hidden `drive.appdata` storage.
+- **Hardening, Privacy & Performance** — Lossless encrypted preferences excluded from cloud backup, origin-scoped API headers & bounded metadata reads, async leak/race fixes, lighter DSP/Compose/widget memory usage, and release CI verification gates.
 
 ---
 
@@ -52,12 +63,13 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 | **Home-Screen Widgets** | Adaptive glass **Vinyl Sleeve** (2×2 & 4×2), **Lyric Peek** (live synced lyrics + quality badge), and **Listening Bento** (7-day sparkline & quick-mix shortcuts) |
 | **Lock Screen Player** | Opt-in full-screen player over the keyguard with an album-art liquid glass dock, clock styles, lyrics, quick actions, tactile play/pause feedback, and in-window Audio Output/Cast overlays |
 | **YouTube Comments** | Modernized read-only in-player comments sheet with frosted-glass cards, shimmer loading, reply thread rails, `Top` / `Newest` sorting, pagination & *"Comments are turned off"* state |
-| **Smarter Quality Upgrades** | Built-in opt-in **lossless** sources with verification timer, patient upcoming read-ahead, **auto-switch HQ** toggle (`320 ms` crossfade), and direct **Audio sources** access |
+| **Smarter Quality Upgrades** | Built-in opt-in **Tidal / Qobuz lossless** with verification timer, patient upcoming read-ahead, **auto-switch HQ** toggle (`320 ms` crossfade), **6 s** default crossfade alongside Automix, and direct **Audio sources** access |
 | **Crystal & Premium Glass** | Default frosted **Liquid Glass** with `Haze` + opt-in **Premium Glass** (Android 13+) featuring prism refraction, glass-droplet switches, interactive touch sheen, and predictive back gestures |
-| **Live Audio Pipeline Stats** | Accurate real-time **Stats for Nerds** telemetry tracking active source, decoder, sample rate, bitrate, and DSP output across upgrades and downgrades |
+| **Splash & Themed Icon** | Process-scoped monochrome OLED cold-launch splash (plays once, including first install) and a crisp vector Material 3 themed launcher icon |
+| **Live Audio Pipeline Stats** | Accurate real-time **Stats for Nerds** telemetry (toggled inside the codec badge dialog) tracking active source, decoder, sample rate, bitrate, and DSP output across upgrades and downgrades |
 | **Opt-In SponsorBlock** | Choose **Auto Skip** or **Manual Skip** for `intro`, `outro`, `sponsor`, `selfpromo`, `interaction`, `preview`, `filler`, and `music_offtopic` segments via hash-prefix lookups |
-| **Algorithm & Backup** | Optional original **YouTube Music algorithm** toggle for Up Next queues + private **Google Drive (`drive.appdata`)** settings & playlist backup |
-| **Playback Reliability** | Latest **Kotlin `2.4.21`**, **InnerTubeX `v0.14.0`**, IPv4 fallback, connection-pool resilience, and regular stable releases with in-app ABI-matched updates |
+| **Algorithm & Backup** | Optional original **YouTube Music algorithm** toggle for Up Next queues + private **Google Drive (`drive.appdata`)** backup with 1-tap first-run welcome restore |
+| **Playback Reliability** | Latest **Kotlin `2.4.21`**, **InnerTubeX `v0.14.0`**, IPv4 fallback, connection-pool resilience, privacy/backup hardening, and regular stable releases with in-app ABI-matched updates |
 
 ---
 
