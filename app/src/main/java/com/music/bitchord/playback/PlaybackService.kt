@@ -5863,7 +5863,7 @@ class PlaybackService : MediaLibraryService() {
                 Pair(null, TelemetryProvenance.UNKNOWN)
         }
 
-        NerdStats.current.value = NerdStats.Snapshot(
+        val snapshot = NerdStats.Snapshot(
             mimeType = dsd?.let { "audio/$it" } ?: format?.sampleMimeType,
             bitrateKbps = bitrate,
             bitrateProvenance = provenance,
@@ -5879,6 +5879,13 @@ class PlaybackService : MediaLibraryService() {
                 else -> null
             },
         )
+        NerdStats.current.value = snapshot
+        if (mediaId != null) {
+            val badge = MediaWidgetSnapshot.formatQualityBadge(snapshot)
+            if (MediaWidgetSnapshot.updateQuality(this, mediaId, badge, snapshot.isLossless)) {
+                MediaWidget.refresh(this)
+            }
+        }
     }
 
     /** Serialize only the bounded window needed for a future cold-start resume. */
@@ -5998,6 +6005,9 @@ class PlaybackService : MediaLibraryService() {
         val liked = LikeState.overrides.value[song.videoId]?.let { it == LikeStatus.LIKE }
             ?: MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked
             ?: false
+        val stats = NerdStats.current.value
+        val qualityBadge = MediaWidgetSnapshot.formatQualityBadge(stats)
+        val (lyricPrev, lyricCurrent, lyricNext) = currentLyricTrio(exoPlayer.currentPosition)
         MediaWidgetSnapshot.save(
             this,
             MediaWidgetSnapshot(
@@ -6011,6 +6021,13 @@ class PlaybackService : MediaLibraryService() {
                 hasNext = exoPlayer.hasNextMediaItem(),
                 isLiked = liked,
                 shuffleEnabled = QueueShuffle.enabled.value,
+                qualityBadge = qualityBadge,
+                isLossless = stats?.isLossless == true,
+                positionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                durationMs = exoPlayer.duration.takeIf { it > 0L } ?: 0L,
+                lyricPrev = lyricPrev,
+                lyricCurrent = lyricCurrent,
+                lyricNext = lyricNext,
             ),
         )
         MediaWidget.refresh(this)
@@ -7600,7 +7617,30 @@ class PlaybackService : MediaLibraryService() {
                 .buildUpon()
                 .setSubtitle(subtitleText)
                 .build()
+            if (com.music.bitchord.widget.MediaWidgetLyric.hasPlacedWidgets(this)) {
+                val (prev, curr, next) = currentLyricTrio(pos)
+                MediaWidgetSnapshot.updateLyricsAndProgress(
+                    this,
+                    mediaId = currentSong.videoId,
+                    prev = prev,
+                    current = curr,
+                    next = next,
+                    positionMs = pos,
+                    durationMs = exoPlayer.duration.takeIf { it > 0L } ?: 0L,
+                )
+                com.music.bitchord.widget.MediaWidgetLyric.refresh(this)
+            }
         }
+    }
+
+    private fun currentLyricTrio(positionMs: Long): Triple<String, String, String> {
+        val lines = serviceLyrics ?: return Triple("", "", "")
+        if (lines.isEmpty() || !AppSettings.syncedLyrics.value) return Triple("", "", "")
+        val idx = lines.indexOfLast { it.timeMs <= positionMs }
+        if (idx < 0) return Triple("", "", "")
+        fun lineText(i: Int): String =
+            lines.getOrNull(i)?.takeIf { !it.isGap && it.text.isNotBlank() }?.text.orEmpty()
+        return Triple(lineText(idx - 1), lineText(idx), lineText(idx + 1))
     }
 
     /**

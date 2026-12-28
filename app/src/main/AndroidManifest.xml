@@ -348,6 +348,57 @@
                 android:resource="@xml/widget_media_pill" />
         </receiver>
 
+        <!-- Vinyl Sleeve Glass Card (2×2 & 4×2) -->
+        <receiver
+            android:name=".widget.MediaWidgetVinylSquare"
+            android:exported="false"
+            android:label="@string/widget_vinyl_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vinyl_square" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MediaWidgetVinylWide"
+            android:exported="false"
+            android:label="@string/widget_vinyl_wide_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vinyl_wide" />
+        </receiver>
+
+        <!-- Lyric Peek Glass (4×2) -->
+        <receiver
+            android:name=".widget.MediaWidgetLyric"
+            android:exported="false"
+            android:label="@string/widget_lyric_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lyric_peek" />
+        </receiver>
+
+        <!-- Listening Bento & Quick Mixes (4×2) -->
+        <receiver
+            android:name=".widget.MediaWidgetBento"
+            android:exported="false"
+            android:label="@string/widget_bento_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bento" />
+        </receiver>
+
         <!-- The transport buttons. Reached only by this app's own PendingIntents. -->
         <receiver
             android:name=".widget.MediaWidgetActions"

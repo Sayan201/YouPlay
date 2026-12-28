@@ -23,21 +23,40 @@ object PlayerDeepLink {
     /** Set on the widget's artwork intent. Nothing else sets it. */
     const val EXTRA_OPEN_PLAYER = "bitchord.openPlayer"
 
+    /** Optional destination for Quick Mixes / Bento widget shortcuts. */
+    const val EXTRA_WIDGET_DESTINATION = "bitchord.widgetDestination"
+    const val DEST_REPLAY = "replay"
+    const val DEST_LIKED = "liked"
+    const val DEST_SUPERMIX = "supermix"
+
     private val _pending = MutableStateFlow(false)
 
     /** Whether a request is outstanding. Cleared by [handled]. */
     val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
-    /** Reads an incoming intent, and reports whether it asked for the player. */
+    private val _destination = MutableStateFlow<String?>(null)
+    val destination: StateFlow<String?> = _destination.asStateFlow()
+
+    /** Reads an incoming intent, and reports whether it asked for the player or a shortcut. */
     fun consume(intent: Intent?): Boolean {
-        if (intent == null || !intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) return false
-        // Cleared off the intent as well. A singleTask activity keeps the intent
-        // that launched it, and getIntent() returns the same one after every
-        // configuration change — left in place, a widget tap would reopen the
-        // sheet each time the device changed theme or font size.
-        intent.removeExtra(EXTRA_OPEN_PLAYER)
-        _pending.value = true
-        return true
+        if (intent == null) return false
+        var handled = false
+        val dest = intent.getStringExtra(EXTRA_WIDGET_DESTINATION)
+        if (!dest.isNullOrBlank()) {
+            intent.removeExtra(EXTRA_WIDGET_DESTINATION)
+            _destination.value = dest
+            handled = true
+        }
+        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) {
+            // Cleared off the intent as well. A singleTask activity keeps the intent
+            // that launched it, and getIntent() returns the same one after every
+            // configuration change — left in place, a widget tap would reopen the
+            // sheet each time the device changed theme or font size.
+            intent.removeExtra(EXTRA_OPEN_PLAYER)
+            _pending.value = true
+            handled = true
+        }
+        return handled
     }
 
     /**
@@ -51,5 +70,9 @@ object PlayerDeepLink {
      */
     fun handled() {
         _pending.value = false
+    }
+
+    fun destinationHandled() {
+        _destination.value = null
     }
 }

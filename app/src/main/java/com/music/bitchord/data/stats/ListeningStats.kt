@@ -352,6 +352,25 @@ object ListeningStats {
         cached = null
     }
 
+    /**
+     * Real daily listening milliseconds for the last 7 days ending on [today], oldest first.
+     * Reads on-disk monthly buckets plus any unsaved time in the open bucket.
+     */
+    suspend fun recentWeekDailyMs(today: LocalDate = LocalDate.now()): List<Long> = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext List(7) { 0L }
+        val dates = (6 downTo 0).map { today.minusDays(it.toLong()) }
+        val byMonth = HashMap<String, List<StoredBucket>>()
+        val openSnap = synchronized(lock) { open?.let { it.key to it.snapshot() } }
+        dates.map { date ->
+            val ym = YearMonth.from(date).toString()
+            val buckets = byMonth.getOrPut(ym) {
+                val disk = if (openSnap?.first == ym) listOf(openSnap.second) else listOfNotNull(read(ym))
+                disk + PeerListening.buckets(ym)
+            }
+            buckets.sumOf { it.days[date.dayOfMonth] ?: 0L }
+        }
+    }
+
     private fun allMonths(): List<YearMonth> = (months() + PeerListening.months()).distinct().sorted()
 
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =

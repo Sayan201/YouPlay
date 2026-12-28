@@ -1002,6 +1002,27 @@ private fun BitChordApp(
     var replayLandingPage by rememberSaveable { mutableStateOf(ReplayStoryPage.INTRO) }
     var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var showReplayShare by rememberSaveable { mutableStateOf(false) }
+    val widgetDestination by PlayerDeepLink.destination.collectAsStateWithLifecycle()
+    LaunchedEffect(widgetDestination) {
+        when (widgetDestination) {
+            PlayerDeepLink.DEST_REPLAY -> {
+                replayLandingPage = ReplayStoryPage.INTRO
+                showReplay = true
+                PlayerDeepLink.destinationHandled()
+            }
+            PlayerDeepLink.DEST_LIKED -> {
+                selectedTab = TAB_LIBRARY
+                viewModel.openDetail("LM", title = "Liked Music", type = BrowseType.PLAYLIST)
+                PlayerDeepLink.destinationHandled()
+            }
+            PlayerDeepLink.DEST_SUPERMIX -> {
+                selectedTab = TAB_HOME
+                PlayerDeepLink.destinationHandled()
+            }
+            null -> Unit
+            else -> PlayerDeepLink.destinationHandled()
+        }
+    }
     /** Which story card the share sheet is for, or null for the whole Replay. */
     var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var yearStoryOpen by rememberSaveable { mutableStateOf(false) }

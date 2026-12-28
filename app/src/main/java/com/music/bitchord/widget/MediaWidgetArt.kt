@@ -277,6 +277,9 @@ internal object MediaWidgetArt {
 
     // ---- artwork ----
 
+    internal suspend fun loadArtworkBitmap(context: Context, url: String?, longestSidePx: Int): Bitmap? =
+        loadArtwork(context, url, longestSidePx)
+
     private suspend fun loadArtwork(context: Context, url: String?, longestSidePx: Int): Bitmap? {
         if (url.isNullOrBlank()) return null
         val px = artPxFor(longestSidePx)
