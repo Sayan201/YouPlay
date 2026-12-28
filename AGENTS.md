@@ -19,7 +19,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 | `:desktopApp` (`desktopApp/`) | Compose JVM desktop app (`Main.kt`, `DesktopApp.kt`, `DesktopAudioEngine.kt`, `DesktopPoTokenWebView.kt`, `DesktopMpris.kt`, `DesktopWindowsMedia.kt`, `DesktopDiscordRpc.kt`, `DesktopListenTogether.kt`). Uses JavaFX `21.0.10`, JavaCPP FFmpeg `7.1.1`, Ktor `3.0.3`, serialization `1.7.3`, GraalJS `24.1.2`, `sqlite-jdbc`. |
 | `backend/` | Standalone Go `1.27` WebSocket Listen Together server (`gorilla/websocket v1.5.3`, no DB; time-anchor sync). |
 | `native/` & `models/` | C/C++ DSP/analyzer, FFmpeg JNI (`librempeg`), vendored `lame`. Int8 ONNX models (`beat_this`, `chord_recognition`, `vocals_umxhq`) bundled into `:desktopApp` only, not `:app`. |
-| `tools/` & `version/` | `tools/sync_translations.py` (`--check`, `--export-missing`, `--import-translations`); `RELEASE_NOTES.md` (canonical YouPlay release notes); `site/` (GitHub Pages landing, Privacy Policy, ToS); build history JSONs in `version/`. |
+| `tools/` & `version/` | `tools/sync_translations.py` (`--check`, `--export-missing`, `--import-translations`); `RELEASE_NOTES.md` (canonical YouPlay release notes); `site/` (GitHub Pages landing, Privacy Policy, ToS; slogan `YouPlay - YouTube Music Reimagined`, `?v=2` social preview); build history JSONs in `version/`. |
 | `.agents/` & `docs/` | `.agents/rules/chordplay-design-system.md` (summarized below), `docs/CHORDPLAY_DESIGN_SYSTEM.md`, `docs/LOCALIZATION.md`, `docs/LYRICS_TRANSLATION.md`, `docs/adr/`. |
 
 ## Architecture & Design Rules

@@ -8,7 +8,9 @@
 
 # YouPlay
 
-**A modern, open-source YouTube Music client for Android — an actively maintained fork & alternative to BitChord and ChordPlay.**
+**YouTube Music Reimagined**
+
+A modern, open-source YouTube Music client for Android — an actively maintained fork & alternative to **BitChord** and **ChordPlay**.
 
 *Crystal Liquid Glass UI · Lock Screen Player · YouTube Comments · Synced Lyrics · SponsorBlock · Multi-Source & Lossless Audio*
 
