@@ -100,9 +100,42 @@ internal object MediaWidgetGlass {
         return "$mins:${secs.toString().padStart(2, '0')}"
     }
 
+    private const val COMPACT_PAD_DP = 12f
+    private const val COMPACT_BOTTOM_STACK_DP = 72f
+    // Matches widget_vinyl_compact.xml: paddingRight (10) + next (28) + margins (4+4) + toggle (30) + prev (28) + glow gap (8).
+    internal const val COMPACT_BUTTON_RESERVE_DP = 112f
+    // Matches widget_vinyl_compact.xml: paddingBottom (10) + half of 30dp toggle height (15).
+    internal const val COMPACT_BUTTON_CENTER_FROM_BOTTOM_DP = 25f
+    private const val COMPACT_MIN_BAR_DP = 24f
+
+    /**
+     * Computes `(leftPx, rightPx, centerYPx)` for the 2×2 Vinyl Glass Comet bar so it
+     * stays vertically centered with the transport buttons and clears the previous button
+     * plus its tip glow. Returns `null` when the widget is too narrow to fit both.
+     */
+    internal fun compactCometBarBounds(widthPx: Int, heightPx: Int, density: Float): Triple<Float, Float, Float>? {
+        val left = COMPACT_PAD_DP * density
+        val right = widthPx - COMPACT_BUTTON_RESERVE_DP * density
+        if (right - left < COMPACT_MIN_BAR_DP * density) return null
+        val centerY = heightPx - COMPACT_BUTTON_CENTER_FROM_BOTTOM_DP * density
+        return Triple(left, right, centerY)
+    }
+
+    /**
+     * Computes the 2×2 Vinyl Glass album sleeve side length while reserving clear space
+     * below for the title, artist + inline quality pill row, and transport controls.
+     */
+    internal fun compactSleeveSize(widthPx: Int, heightPx: Int, density: Float): Float {
+        val pad = COMPACT_PAD_DP * density
+        val maxFromBottom = (heightPx - pad - COMPACT_BOTTOM_STACK_DP * density).coerceAtLeast(36f * density)
+        val cap = min(heightPx * 0.50f, widthPx * 0.58f)
+        return min(maxFromBottom, cap).coerceAtLeast(36f * density)
+    }
+
     /**
      * Widget #1: **Vinyl Sleeve Glass Card** background + vinyl disc + cover +
-     * optional audio quality pill + Comet progress bar.
+     * optional audio quality pill (wide only; compact 2×2 uses a native RemoteViews pill) +
+     * Comet progress bar.
      */
     fun renderVinyl(
         context: Context,
@@ -112,10 +145,11 @@ internal object MediaWidgetGlass {
         cornerRadiusPx: Float,
         isWide: Boolean,
         artwork: Bitmap?,
+        density: Float = context.resources.displayMetrics.density,
     ): Bitmap {
         val w = widthPx.coerceAtLeast(1)
         val h = heightPx.coerceAtLeast(1)
-        val d = context.resources.displayMetrics.density
+        val d = density
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val accent = extractAccentColor(artwork)
@@ -130,7 +164,7 @@ internal object MediaWidgetGlass {
             borderAlpha = 0.14f,
         )
 
-        val pad = if (isWide) 14f * d else 12f * d
+        val pad = if (isWide) 14f * d else COMPACT_PAD_DP * d
         if (isWide) {
             // Square album sleeve on the left, glossy vinyl record peeking out the right.
             val sleeveSize = (h - pad * 2f - 22f * d).coerceIn(56f * d, h * 0.70f)
@@ -158,8 +192,8 @@ internal object MediaWidgetGlass {
                 canvas.drawText(totalStr, barRight - totalW, baseline, timePaint)
             }
         } else {
-            // Compact 2×2: cover sleeve + peeking vinyl on top half, bar along bottom edge.
-            val sleeveSize = (h * 0.50f).coerceIn(48f * d, w * 0.58f)
+            // Compact 2×2: cover sleeve + peeking vinyl on top half, bar aligned with transport buttons.
+            val sleeveSize = compactSleeveSize(w, h, d)
             val sleeveLeft = pad
             val sleeveTop = pad
             val discRadius = sleeveSize * 0.44f
@@ -168,27 +202,27 @@ internal object MediaWidgetGlass {
             drawVinylDisc(canvas, discCx, discCy, discRadius, accent)
             drawRoundedArtwork(canvas, artwork, sleeveLeft, sleeveTop, sleeveSize, 10f * d, accent)
 
-            // Thin Comet progress bar near bottom-left of compact card.
-            val barY = h - pad - 6f * d
-            drawCometProgress(canvas, pad, w * 0.52f, barY, 3f * d, snapshot.progressFraction, accent)
+            // Comet progress bar vertically centered with buttons, ending cleanly before previous icon.
+            compactCometBarBounds(w, h, d)?.let { (barLeft, barRight, barY) ->
+                drawCometProgress(canvas, barLeft, barRight, barY, 3f * d, snapshot.progressFraction, accent)
+            }
         }
 
-        // Crisp audio quality badge when verified decoder stats exist.
-        snapshot.qualityBadge?.takeIf { it.isNotBlank() }?.let { badge ->
-            val pillH = if (isWide) 18f * d else 15f * d
-            val textSize = if (isWide) 9.5f * d else 8f * d
-            val top = if (isWide) pad else h - pad - 34f * d
-            val rightEdge = w - pad
-            drawQualityPillRightAligned(
-                canvas = canvas,
-                text = badge,
-                right = rightEdge,
-                top = top,
-                height = pillH,
-                textSize = textSize,
-                accentColor = accent,
-                highlightLossless = snapshot.isLossless,
-            )
+        // Wide card bakes the quality pill in the top-right corner; 2×2 renders it as a native
+        // RemoteViews TextView inline with the artist line so it never overlaps controls.
+        if (isWide) {
+            snapshot.qualityBadge?.takeIf { it.isNotBlank() }?.let { badge ->
+                drawQualityPillRightAligned(
+                    canvas = canvas,
+                    text = badge,
+                    right = w - pad,
+                    top = pad,
+                    height = 18f * d,
+                    textSize = 9.5f * d,
+                    accentColor = accent,
+                    highlightLossless = snapshot.isLossless,
+                )
+            }
         }
 
         return out

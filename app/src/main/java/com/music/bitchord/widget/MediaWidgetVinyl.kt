@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
 import com.music.bitchord.R
@@ -106,7 +107,7 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
 
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
                     val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, minOf(wPx, hPx))
-                    MediaWidgetGlass.renderVinyl(context, snapshot, wPx, hPx, cornerPx, isWide, cover)
+                    MediaWidgetGlass.renderVinyl(context, snapshot, wPx, hPx, cornerPx, isWide, cover, density * scale)
                 }
                 val art = drawn ?: lastArt[id]
                 if (drawn != null) lastArt[id] = drawn
@@ -148,6 +149,19 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
                 if (isWide) {
                     setInt(R.id.widget_shuffle, "setImageAlpha", if (snapshot.shuffleEnabled) ALPHA_ENABLED else ALPHA_DISABLED)
                     setOnClickPendingIntent(R.id.widget_shuffle, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_SHUFFLE))
+                } else {
+                    val badge = snapshot.qualityBadge?.takeIf { it.isNotBlank() }
+                    if (badge != null) {
+                        setViewVisibility(R.id.widget_quality_pill, View.VISIBLE)
+                        setTextViewText(R.id.widget_quality_pill, badge)
+                        setInt(
+                            R.id.widget_quality_pill,
+                            "setBackgroundResource",
+                            if (snapshot.isLossless) R.drawable.widget_quality_pill_lossless else R.drawable.widget_quality_pill,
+                        )
+                    } else {
+                        setViewVisibility(R.id.widget_quality_pill, View.GONE)
+                    }
                 }
                 val open = PendingIntent.getActivity(
                     context,

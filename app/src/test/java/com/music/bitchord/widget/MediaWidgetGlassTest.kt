@@ -2,7 +2,9 @@ package com.music.bitchord.widget
 
 import com.music.bitchord.data.NerdStats
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MediaWidgetGlassTest {
@@ -44,5 +46,28 @@ class MediaWidgetGlassTest {
         assertEquals("4h 22m listened", MediaWidgetGlass.formatDurationSummary((4 * 60 + 22) * 60_000L))
         assertEquals("0:05", MediaWidgetGlass.formatClock(5_000L))
         assertEquals("3:42", MediaWidgetGlass.formatClock(222_000L))
+    }
+
+    @Test
+    fun `compact 2x2 vinyl layout avoids overlapping transport controls and metadata`() {
+        val density = 3f
+        val w = (180 * density).toInt()
+        val h = (176 * density).toInt()
+        val bar = MediaWidgetGlass.compactCometBarBounds(w, h, density)
+        assertNotNull(bar)
+        val (left, right, centerY) = bar!!
+        assertEquals(12f * density, left, 0.01f)
+        // Must clear the 104dp transport cluster + 8dp tip glow margin.
+        assertTrue(right <= w - MediaWidgetGlass.COMPACT_BUTTON_RESERVE_DP * density + 0.01f)
+        // Must align vertically with the 30dp play/pause button center (10dp bottom pad + 15dp).
+        assertEquals(h - 25f * density, centerY, 0.01f)
+
+        // Ultra-narrow widget omits the bar rather than colliding with the previous button.
+        assertNull(MediaWidgetGlass.compactCometBarBounds((120 * density).toInt(), h, density))
+
+        // Shorter 2x2 card reserves room below the sleeve for title, artist+pill row, and buttons.
+        val shortH = (150 * density).toInt()
+        val sleeve = MediaWidgetGlass.compactSleeveSize(w, shortH, density)
+        assertTrue(12f * density + sleeve <= shortH - 72f * density + 0.01f)
     }
 }
