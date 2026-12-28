@@ -1,11 +1,11 @@
-# ChordPlay
+# YouPlay
 
-ChordPlay is a cross-platform music player and instrument practice companion built around artwork-reactive frosted glass surfaces and synchronized musical experiences.
+YouPlay is a cross-platform music player and instrument practice companion built around artwork-reactive frosted glass surfaces and synchronized musical experiences.
 
 ## Play Along
 
 **Play Along**:
-The interactive instrument companion experience integrated into ChordPlay's Now Playing screen that displays playback-synchronized chords and playable guitar fingerings.
+The interactive instrument companion experience integrated into YouPlay's Now Playing screen that displays playback-synchronized chords and playable guitar fingerings.
 _Avoid_: Guitar Mode, Strum Mode
 
 **Chord Timeline**:

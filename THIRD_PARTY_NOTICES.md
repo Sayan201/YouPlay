@@ -1,6 +1,6 @@
 # Third-Party Notices & Attributions
 
-ChordPlay (`Copyright (C) 2026 Shivanshu (code4nigel)`) is licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full GPLv3 text and [LICENSES/](LICENSES/) for third-party license texts included with this repository:
+YouPlay (`Copyright (C) 2026 Sayan (@Sayan201)`) — downstream fork of ChordPlay (`Copyright (C) 2026 Shivanshu (code4nigel)`) and BitChord (`Copyright (C) 2024-2026 Kushagra Singh and BitChord contributors`) — is licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full GPLv3 text and [LICENSES/](LICENSES/) for third-party license texts included with this repository:
 
 - [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) — Apache License, Version 2.0
 - [LICENSES/MIT.txt](LICENSES/MIT.txt) — MIT License
@@ -12,6 +12,11 @@ ChordPlay (`Copyright (C) 2026 Shivanshu (code4nigel)`) is licensed under the **
 ---
 
 ## 1. Upstream Baseline
+
+- **ChordPlay** (`Copyright (C) 2026 Shivanshu (code4nigel)`)  
+  Repository: https://github.com/code4nigel/ChordPlay  
+  License: GNU General Public License v3.0 (GPLv3)  
+  Role: Direct upstream project (Liquid Glass design system, Replay Year, Live Stations, Melody / Tuner, Automix Studio, Onboarding, Your Space, and modular live-preview settings).
 
 - **BitChord** (`Copyright (C) 2024-2026 Kushagra Singh and BitChord contributors`)  
   Repository: https://github.com/kushagrasinghx/BitChord  
@@ -97,7 +102,7 @@ ChordPlay (`Copyright (C) 2026 Shivanshu (code4nigel)`) is licensed under the **
 
 ## 6. Lyrics & Canvas Providers
 
-ChordPlay queries third-party lyrics and community canvas providers directly from the user's device when enabled:
+YouPlay queries third-party lyrics and community canvas providers directly from the user's device when enabled:
 
 - **Active Lyrics Providers** (`shared/src/jvmSharedMain/kotlin/com/music/bitchord/data/lyrics/LyricsSource.kt`):
   - **lrc.red** (`https://lrc.red`)
@@ -125,4 +130,4 @@ ChordPlay queries third-party lyrics and community canvas providers directly fro
 - **Spotify** and the Spotify logo (`spotify_logo.webp`) are trademarks of Spotify AB.
 - **YouTube**, **YouTube Music**, and **Google Drive** are trademarks of Google LLC.
 - **Discord**, **Last.fm**, and **ListenBrainz** are trademarks of their respective owners.
-- ChordPlay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by any of the above companies.
+- YouPlay is an independent open-source project and is not affiliated with, endorsed by, or sponsored by any of the above companies.

@@ -1,6 +1,6 @@
-# Contributing to ChordPlay
+# Contributing to YouPlay
 
-Thank you for contributing to ChordPlay (https://github.com/code4nigel/ChordPlay). Follow these guidelines to ensure an efficient development and review process.
+Thank you for contributing to YouPlay (https://github.com/Sayan201/YouPlay). Follow these guidelines to ensure an efficient development and review process.
 
 ## Proposing Contributions
 - Substantial features, refactors, or UI redesigns should normally be discussed before implementation. Open an issue on GitHub to outline your proposal.
@@ -9,7 +9,7 @@ Thank you for contributing to ChordPlay (https://github.com/code4nigel/ChordPlay
 ## Branch and Pull Request Workflow
 Always check the repository for the current active version or development branch before starting work.
 
-New work should normally be based on the latest active development or release branch indicated in the repository rather than `main`, unless maintainers explicitly instruct otherwise.
+New work should normally be based on `main`, unless maintainers explicitly instruct otherwise.
 
 When contributing:
 - Fork the repository and create a descriptive branch (e.g., `fix/streaming-buffer`, `docs/translation-guide`).
@@ -21,10 +21,10 @@ When contributing:
 
 ## Development Setup
 The project requires the following tools:
-- **JDK**: Java Development Kit 17 (Eclipse Temurin 17 recommended).
-- **Android SDK**: `compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`.
+- **JDK**: Java Development Kit 21 (Eclipse Temurin 21 recommended; `:app`, `:shared`, and `:sharedUi` target JVM 17, `:desktopApp` uses JDK 21).
+- **Android SDK**: `:app` `compileSdk = 37`, `targetSdk = 36`, `minSdk = 26` (`:shared`/`:sharedUi` `compileSdk = 36`).
 - **C/C++ NDK & CMake**: CMake 3.22.1+ and Android NDK (for native audio DSP components configured under `app/src/main/cpp`).
-- **Listen Together Backend (Optional)**: Go 1.22+ if developing or testing the party server (`backend/`).
+- **Listen Together Backend (Optional)**: Go 1.27+ if developing or testing the party server (`backend/`).
 
 ## Build and Test Commands
 Run Gradle commands from the repository root.
@@ -62,7 +62,7 @@ Run a specific test:
 - Keep diffs focused and minimal. Avoid unnecessary third-party dependencies.
 
 ## Localization and Translations
-ChordPlay officially supports 18 languages across both the Android application and Compose Multiplatform shared UI modules.
+YouPlay officially supports 18 languages across both the Android application and Compose Multiplatform shared UI modules.
 
 When adding new settings, renaming UI labels, or introducing new screens:
 1. Always add the English base key to `app/src/main/res/values/strings.xml` or `sharedUi/src/commonMain/composeResources/values/strings.xml`.
@@ -91,6 +91,6 @@ Distinguish clearly between source metadata, decoder format, internal DSP format
 All pull requests require review and approval by repository maintainers before merging. Maintainers review changes for correctness, architecture fit, and maintainability.
 
 ## Dependencies and Licensing
-ChordPlay is licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSES/](LICENSES/) for licensing and attribution details.
+YouPlay is licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSES/](LICENSES/) for licensing and attribution details.
 
 All contributed code and dependencies must be strictly compatible with GPLv3. Avoid introducing external dependencies unless strictly necessary; any new dependency must be evaluated for necessity, binary size, and license compliance.

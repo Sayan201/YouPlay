@@ -43,7 +43,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **Do NOT drop R8 `8.13.23` override**: Prevents `NowPlayingScreen` debug `VerifyError` and Kotlin 2.3 metadata warnings while AGP bundles older R8.
 - **NewPipeExtractor pinned to `v0.26.3`**: `v0.26.4` breaks player-JS parsing. `:app` strips upstream `Utils*.class` (`stripNewPipeExtractorUtils`) and declares transitive deps manually — re-derive on bump.
 - **Dual Ktor/serialization**: `:app`/`:shared` use Ktor `3.5.2` + serialization `1.11.0`; `:desktopApp` uses Ktor `3.0.3` + serialization `1.7.3`. Keep `CMP_DESKTOP` aligned with `:desktopApp` (Linux `1.12.0` vs Windows `1.10.3`).
-- **Stale upstream docs/scripts**: `CONTRIBUTING.md`, `ADDITIONAL.md`, `version/Android/README.md`, `scripts/publish-release.ps1` still reference ChordPlay; `DESKTOP.md` and `backend/go.mod` still reference BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
+- **Stale upstream docs/scripts**: `scripts/publish-release.ps1` still references ChordPlay; `DESKTOP.md` and `backend/go.mod` still reference BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
 - **Compose stability**: `compose_stability.conf` marks `kotlin.collections.*`, `data.model.*`, and perf policy classes stable (must remain immutable). Enable compiler reports with `-Pchordplay.composeReports=true`.
 - **IPv4 forced**: `gradle.properties` sets `-Djava.net.preferIPv4Stack=true`.
 - **FFmpeg `.so` rebuild**: Checked-in under `app/src/main/jniLibs/`; rebuild via `native/ffmpeg/build.sh` (NDK + `librempeg`).
