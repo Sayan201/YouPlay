@@ -190,30 +190,42 @@ object SpotifyRecommendations {
             return seedArtists.any { hay.contains(it) }
         }
 
-        // Put playlists containing the seed artist first so recommendations match mood/genre.
-        val prioritizedPlaylists = playlistTracks.sortedByDescending { tracks ->
+        // Partition so playlists containing the seed artist are drained completely before
+        // unrelated playlists (a skipped duplicate at index 0 shouldn't demote a matching playlist).
+        val (matchingPlaylists, unrelatedPlaylists) = playlistTracks.partition { tracks ->
             tracks.any(::matchesSeedArtist)
         }
 
-        val ordered = mutableListOf<SpotifyTrack>()
+        val otherFromMatching = mutableListOf<SpotifyTrack>()
+        val otherFromUnrelated = mutableListOf<SpotifyTrack>()
         val sameArtist = mutableListOf<SpotifyTrack>()
-        val otherTracks = mutableListOf<SpotifyTrack>()
 
-        val longest = prioritizedPlaylists.maxOfOrNull { it.size } ?: 0
-        for (idx in 0 until longest) {
-            for (tracks in prioritizedPlaylists) {
-                val track = tracks.getOrNull(idx) ?: continue
-                if (track.title.isBlank()) continue
-                val key = normalizedTrackKey(track.title, track.artist)
-                if (!seenKeys.add(key)) continue
-                if (matchesSeedArtist(track)) sameArtist += track else otherTracks += track
+        fun drain(
+            group: List<List<SpotifyTrack>>,
+            otherBucket: MutableList<SpotifyTrack>,
+        ) {
+            val longest = group.maxOfOrNull { it.size } ?: 0
+            for (idx in 0 until longest) {
+                for (tracks in group) {
+                    val track = tracks.getOrNull(idx) ?: continue
+                    if (track.title.isBlank()) continue
+                    val key = normalizedTrackKey(track.title, track.artist)
+                    if (!seenKeys.add(key)) continue
+                    if (matchesSeedArtist(track)) sameArtist += track else otherBucket += track
+                }
             }
         }
 
-        // Mix affinity tracks with neighboring playlist discoveries for smooth radio feel.
-        ordered.addAll(otherTracks.take(limit))
-        if (ordered.size < limit) ordered.addAll(sameArtist.take(limit - ordered.size))
-        return ordered.take(limit)
+        drain(matchingPlaylists, otherFromMatching)
+        drain(unrelatedPlaylists, otherFromUnrelated)
+
+        // Prioritize neighbor discoveries from matching-artist playlists, then other playlists,
+        // and finally additional same-artist tracks so radio stays varied yet on-mood.
+        return buildList {
+            addAll(otherFromMatching)
+            addAll(otherFromUnrelated)
+            addAll(sameArtist)
+        }.take(limit)
     }
 
     /**
