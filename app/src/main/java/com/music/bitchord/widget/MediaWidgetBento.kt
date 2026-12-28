@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 /**
  * Widget #4: **Listening Bento & Quick Mixes** (4×2).
  * Real 7-day listening sparkline from [ListeningStats], 1-tap shortcuts to
- * Supermix / Liked / Replay, and a Resume pill at the bottom.
+ * Supermix / Liked / Library (tapping the listening bars opens Replay), and a Resume pill at the bottom.
  */
 class MediaWidgetBento : AppWidgetProvider() {
 
@@ -137,7 +137,7 @@ class MediaWidgetBento : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_toggle, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_TOGGLE))
                 setOnClickPendingIntent(R.id.widget_bento_supermix, shortcutIntent(context, 31, PlayerDeepLink.DEST_SUPERMIX))
                 setOnClickPendingIntent(R.id.widget_bento_liked, shortcutIntent(context, 32, PlayerDeepLink.DEST_LIKED))
-                setOnClickPendingIntent(R.id.widget_bento_replay, shortcutIntent(context, 33, PlayerDeepLink.DEST_REPLAY))
+                setOnClickPendingIntent(R.id.widget_bento_replay, shortcutIntent(context, 33, PlayerDeepLink.DEST_LIBRARY))
                 val open = PendingIntent.getActivity(
                     context,
                     30,

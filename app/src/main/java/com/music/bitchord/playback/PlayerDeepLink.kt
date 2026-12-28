@@ -28,6 +28,7 @@ object PlayerDeepLink {
     const val DEST_REPLAY = "replay"
     const val DEST_LIKED = "liked"
     const val DEST_SUPERMIX = "supermix"
+    const val DEST_LIBRARY = "library"
 
     private val _pending = MutableStateFlow(false)
 

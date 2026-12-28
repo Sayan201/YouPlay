@@ -1060,6 +1060,10 @@ private fun BitChordApp(
                 selectedTab = TAB_HOME
                 PlayerDeepLink.destinationHandled()
             }
+            PlayerDeepLink.DEST_LIBRARY -> {
+                selectedTab = TAB_LIBRARY
+                PlayerDeepLink.destinationHandled()
+            }
             null -> Unit
             else -> PlayerDeepLink.destinationHandled()
         }
@@ -1945,7 +1949,7 @@ private fun BitChordApp(
             // The same line in the finally is the catch-all for every path
             // that never got this far, where nothing else would release it.
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
-            c.swapToVersion(target)
+            c.swapToVersion(target, resume = resumeAfterResolution)
         } finally {
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
             switchingAudioVersion = false
@@ -2014,7 +2018,7 @@ private fun BitChordApp(
             // music-only path above: the service owns the flag from here, and
             // the finally only exists for the paths that never send.
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
-            c.swapToVersion(target)
+            c.swapToVersion(target, resume = resumeAfterResolution)
         } finally {
             if (holdUntilAligned) AppSettings.versionAlignmentInProgress.value = false
             switchingAudioVersion = false

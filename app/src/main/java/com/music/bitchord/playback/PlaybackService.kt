@@ -204,6 +204,7 @@ object QualityUpgradeBridge {
 /** Session command used to smoothly swap the current track's version (film vs release). */
 const val ACTION_SWAP_VERSION = "com.music.bitchord.action.SWAP_VERSION"
 const val EXTRA_SWAP_MEDIA_ITEM = "bitchord.swap.media_item"
+const val EXTRA_SWAP_RESUME = "bitchord.swap.resume"
 
 /** Session command used by the media notification's and the 4×1 widget's Favorite button. */
 const val ACTION_TOGGLE_FAVORITE = "com.music.bitchord.action.TOGGLE_FAVORITE"
@@ -2189,6 +2190,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun smoothSwapCurrentTrackVersion(
         targetMediaItem: MediaItem,
+        forceResume: Boolean = false,
         onSwapCommitted: (() -> Unit)? = null,
     ) {
         val activePlayer = player ?: return
@@ -2243,15 +2245,18 @@ class PlaybackService : MediaLibraryService() {
                 }
 
                 val standbyPlayer = spare
-                // Crossfade is unconditional: the setting that used to gate it
-                // is gone, so the only thing that can decline the fade is having
-                // no standby player to fade with.
+                // Crossfade is unconditional while playing: the only things
+                // that decline the fade are having no standby player to fade
+                // with, or a swap that paused the outgoing track up front
+                // (`forceResume = true`) where fading against silence only
+                // adds delay.
                 val canCrossfade = standbyPlayer != null &&
+                    !forceResume &&
                     (activePlayer.isPlaying || activePlayer.playbackState == Player.STATE_READY)
 
                 if (!canCrossfade || standbyPlayer == null) {
                     val pos = (activePlayer.currentPosition + alignmentOffsetMs).coerceAtLeast(0L)
-                    val wasPlaying = activePlayer.playWhenReady
+                    val wasPlaying = forceResume || activePlayer.playWhenReady
                     activePlayer.replaceMediaItem(currentIndex, targetMediaItem)
                     activePlayer.seekTo(currentIndex, pos)
                     if (wasPlaying) activePlayer.play()
@@ -2265,7 +2270,7 @@ class PlaybackService : MediaLibraryService() {
                 val newItems = (0 until activePlayer.mediaItemCount).map { i ->
                     if (i == currentIndex) targetMediaItem else activePlayer.getMediaItemAt(i)
                 }
-                val wasPlaying = activePlayer.playWhenReady
+                val wasPlaying = forceResume || activePlayer.playWhenReady
                 val alignedStartPos = (activePlayer.currentPosition + alignmentOffsetMs).coerceAtLeast(0L)
 
             // Reset and configure standby player
@@ -2335,7 +2340,7 @@ class PlaybackService : MediaLibraryService() {
             val targetLivePos = (livePos + alignmentOffsetMs).coerceAtLeast(0L)
             standbyPlayer.seekTo(currentIndex, targetLivePos)
 
-            val willPlay = wasPlaying && activePlayer.playWhenReady
+            val willPlay = wasPlaying
             if (willPlay) {
                 // Start it right away rather than waiting the seek out first:
                 // the outgoing player keeps running through every one of these
@@ -2394,7 +2399,7 @@ class PlaybackService : MediaLibraryService() {
                         return@launch
                     }
 
-                    if (standbyPlayer.playWhenReady != activePlayer.playWhenReady) {
+                    if (!forceResume && standbyPlayer.playWhenReady != activePlayer.playWhenReady) {
                         standbyPlayer.playWhenReady = activePlayer.playWhenReady
                     }
 
@@ -8360,7 +8365,8 @@ class PlaybackService : MediaLibraryService() {
                             val bundle = args.getBundle(EXTRA_SWAP_MEDIA_ITEM)
                             if (bundle != null) {
                                 val targetSong = songFromBundle(bundle)
-                                smoothSwapCurrentTrackVersion(targetSong.toMediaItem())
+                                val forceResume = args.getBoolean(EXTRA_SWAP_RESUME, false)
+                                smoothSwapCurrentTrackVersion(targetSong.toMediaItem(), forceResume = forceResume)
                             }
                         }
                         ACTION_REORDER_QUEUE -> player?.let { QueueShuffle.reorderFromCommand(it, args) }

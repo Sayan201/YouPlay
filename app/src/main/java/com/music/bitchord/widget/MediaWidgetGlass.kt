@@ -340,7 +340,7 @@ internal object MediaWidgetGlass {
 
     /**
      * Widget #4: **Listening Bento & Quick Mixes** modular glass grid with real
-     * 7-day sparkline and 3 shortcut tiles (`Supermix`, `Liked`, `Replay`).
+     * 7-day sparkline and 3 shortcut tiles (`Supermix`, `Liked`, `Library`).
      */
     fun renderBento(
         context: Context,
@@ -435,7 +435,7 @@ internal object MediaWidgetGlass {
             canvas.drawRoundRect(RectF(cx - r, top, cx + r, sparkBottom), r, r, fillPaint)
         }
 
-        // Top-right tile: Quick Mixes (3 colorful tiles: Supermix / Liked / Replay).
+        // Top-right tile: Quick Mixes (3 colorful tiles: Supermix / Liked / Library).
         val rightRect = RectF(rightLeft, gridTop, rightLeft + rightW, gridBottom)
         drawInnerGlassTile(canvas, rightRect, 14f * d)
         canvas.drawText("Quick Mixes", rightRect.left + 10f * d, rightRect.top + 15f * d, labelPaint)
@@ -456,7 +456,7 @@ internal object MediaWidgetGlass {
         val mixes = listOf(
             Triple("Supermix", Color.rgb(122, 92, 255), Color.rgb(255, 112, 166)),
             Triple("Liked", Color.rgb(255, 64, 112), Color.rgb(132, 92, 255)),
-            Triple("Replay", Color.rgb(48, 178, 255), Color.rgb(168, 86, 255)),
+            Triple("Library", Color.rgb(48, 178, 255), Color.rgb(168, 86, 255)),
         )
         mixes.forEachIndexed { idx, (name, c1, c2) ->
             val x = rowStart + idx * (tileSize + tileGap)
@@ -515,11 +515,16 @@ internal object MediaWidgetGlass {
                 canvas.drawPath(path, p)
             }
             else -> {
-                // Bar chart glyph for Replay
-                val barW = r * 0.42f
-                canvas.drawRoundRect(RectF(cx - r * 0.95f, cy + r * 0.05f, cx - r * 0.95f + barW, cy + r * 0.85f), barW / 2f, barW / 2f, p)
-                canvas.drawRoundRect(RectF(cx - barW / 2f, cy - r * 0.85f, cx + barW / 2f, cy + r * 0.85f), barW / 2f, barW / 2f, p)
-                canvas.drawRoundRect(RectF(cx + r * 0.95f - barW, cy - r * 0.3f, cx + r * 0.95f, cy + r * 0.85f), barW / 2f, barW / 2f, p)
+                // Stacked shelves glyph for Library
+                val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.argb(235, 255, 255, 255)
+                    style = Paint.Style.STROKE
+                    strokeWidth = r * 0.28f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                canvas.drawLine(cx - r * 0.72f, cy - r * 0.75f, cx - r * 0.72f, cy + r * 0.75f, stroke)
+                canvas.drawLine(cx - r * 0.14f, cy - r * 0.75f, cx - r * 0.14f, cy + r * 0.75f, stroke)
+                canvas.drawLine(cx + r * 0.36f, cy - r * 0.65f, cx + r * 0.85f, cy + r * 0.72f, stroke)
             }
         }
     }
@@ -538,8 +543,9 @@ internal object MediaWidgetGlass {
         canvas.save()
         canvas.clipPath(clip)
 
-        // Base dark obsidian glass
-        canvas.drawColor(Color.rgb(18, 20, 26))
+        // Translucent dark obsidian glass so launchers with native widget blur
+        // (e.g. One UI 7+ via @android:id/background) frost the wallpaper behind it.
+        canvas.drawColor(Color.argb(138, 18, 20, 26))
 
         // Primary adaptive tint glow (left/top)
         val p1 = Paint(Paint.ANTI_ALIAS_FLAG).apply {

@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_glass_placeholder">
+    android:layout_height="match_parent">
+
+    <!-- @android:id/background with translucent alpha triggers native wallpaper blur on One UI 7+. -->
+    <FrameLayout
+        android:id="@android:id/background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_glass_placeholder" />
 
     <ImageView
         android:id="@+id/widget_bento_bg"
@@ -64,7 +70,7 @@
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:contentDescription="@string/widget_bento_replay" />
+                    android:contentDescription="@string/library" />
             </LinearLayout>
         </LinearLayout>
 
