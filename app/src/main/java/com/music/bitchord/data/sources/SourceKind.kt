@@ -152,6 +152,17 @@ enum class SourceKind(
         rank = 1,
     ),
 
+    /** Built-in Apple Music ALAC lossless (Beta); same broker and verification as [TIDAL]. */
+    APPLE_MUSIC(
+        label = "Apple Music",
+        detail = "Lossless ALAC (Beta) from Apple Music. Verifies each time it is turned on.",
+        labels = listOf("ALAC", "Lossless", "Beta"),
+        needsServer = false,
+        canServeLossless = true,
+        worthPrefetching = true,
+        rank = 1,
+    ),
+
     JIOSAAVN(
         label = "JioSaavn",
         detail = "Optional JioSaavn streams up to 320kbps AAC/MP4. Catalogue matching can select the wrong song.",
@@ -180,7 +191,7 @@ enum class SourceKind(
     ;
 
     /** The built-in broker-backed lossless sources, which every platform can build. */
-    val isLossless: Boolean get() = this == TIDAL || this == QOBUZ
+    val isLossless: Boolean get() = this == TIDAL || this == QOBUZ || this == APPLE_MUSIC
 
     /** Whether this is a source the user configured, rather than one that ships. */
     val isUserAdded: Boolean get() = rank == USER_ADDED

@@ -53,13 +53,17 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
     abstract suspend fun stream(trackId: String): LosslessStream?
 
     /** One-use ticket the broker wants before a stream call, bound to the track being asked for. */
-    protected suspend fun ticket(provider: String, resource: String): String {
+    protected suspend fun ticket(
+        provider: String,
+        resource: String,
+        hashPrefix: String = provider,
+    ): String {
         val payload = session.post(
             "/tickets",
             buildJsonObject {
                 put("capability", "download_ticket")
                 put("provider", provider)
-                put("resource_hash", ZarzSession.sha256Hex("$provider:track:${resource.lowercase()}"))
+                put("resource_hash", ZarzSession.sha256Hex("$hashPrefix:track:${resource.lowercase()}"))
             },
         )
         return (payload.str("ticket_id").ifBlank { payload.str("ticket") }).ifBlank {
@@ -231,6 +235,208 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
         }
     }
 
+    /**
+     * Built-in Apple Music ALAC lossless source (Beta): catalogue search via Apple Music's
+     * public web developer token (`amp-api.music.apple.com`), direct ALAC stream URLs via the
+     * shared `api.zarz.moe/v2` broker. Ported from Mornye-Extension `apple-music` (LGPL-3.0).
+     */
+    data object AppleMusic : LosslessProvider("apple", "Apple Music", "apple-music@1.5.2") {
+        private const val STOREFRONT = "us"
+        private const val CATALOG_API = "https://amp-api.music.apple.com/v1/catalog/$STOREFRONT"
+        private const val WEB_PAGE = "https://music.apple.com/us/browse"
+        private const val WEB_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        private const val MAX_URL_CACHE = 256
+        private const val MAX_TEXT_BYTES = 4 * 1024 * 1024
+        private val DEV_TOKEN_PARAM = Regex("""devToken=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)""")
+        private val BUNDLE_INDEX_SRC = Regex("""src="(/assets/index[^"]*\.js)"""")
+        private val BUNDLE_ANY_SRC = Regex("""src="(/assets/[^"]*\.js)"""")
+        private val JWT_HEADERS = listOf(
+            "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IldlYlBsYXlLaWQifQ.",
+            "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6IldlYlBsYXlLaWQifQ.",
+        )
+        private val APPLE_MEDIA_URL = Regex(
+            """^https://(?:api\.zarz\.moe/v2/media/app/[A-Za-z0-9_-]{16,80}|media\.zarz\.moe/m/[a-f0-9]{48})\?token=[A-Za-z0-9_.-]+$""",
+        )
+
+        private val tokenLock = Mutex()
+        private var token = ""
+        private var tokenExpires: Instant = Instant.EPOCH
+
+        private val trackUrlCache = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+                size > MAX_URL_CACHE
+        }
+
+        private suspend fun accessToken(): String = tokenLock.withLock {
+            if (token.isNotBlank() && Instant.now() < tokenExpires) return token
+            val page = httpText(WEB_PAGE, overrideUserAgent = WEB_USER_AGENT, maxBytes = MAX_TEXT_BYTES)
+                ?: throw ZarzException("Failed to fetch music.apple.com developer token page")
+            var found = extractDevToken(page)
+            if (found == null) {
+                val matches = BUNDLE_INDEX_SRC.findAll(page).toList()
+                    .ifEmpty { BUNDLE_ANY_SRC.findAll(page).toList() }
+                for (match in matches.take(6)) {
+                    val path = match.groupValues.getOrNull(1) ?: continue
+                    if ("-legacy" in path) continue
+                    val bundle = httpText("https://music.apple.com$path", overrideUserAgent = WEB_USER_AGENT, maxBytes = MAX_TEXT_BYTES)
+                        ?: continue
+                    found = extractJwt(bundle)
+                    if (found != null) break
+                }
+            }
+            val resolved = found ?: throw ZarzException("Could not find Apple Music developer token")
+            token = resolved
+            tokenExpires = Instant.ofEpochMilli(tokenExpiryMs(resolved, System.currentTimeMillis()))
+            resolved
+        }
+
+        override suspend fun search(query: String, limit: Int): List<LosslessTrack> {
+            val clampedLimit = limit.coerceIn(1, 25)
+            val url = "$CATALOG_API/search?term=${encode(query)}&types=songs&limit=$clampedLimit"
+            var body: JsonElement? = null
+            var lastCode = 0
+            for (attempt in 0..1) {
+                val devToken = accessToken()
+                val (code, parsed) = http(
+                    url,
+                    headers = mapOf(
+                        "Authorization" to "Bearer $devToken",
+                        "Origin" to "https://music.apple.com",
+                        "Referer" to "https://music.apple.com/",
+                    ),
+                    overrideUserAgent = WEB_USER_AGENT,
+                )
+                lastCode = code
+                if (code == 401 && attempt == 0) {
+                    tokenLock.withLock {
+                        token = ""
+                        tokenExpires = Instant.EPOCH
+                    }
+                    continue
+                }
+                body = parsed
+                break
+            }
+            val items = body?.jsonObject
+                ?.get("results")?.jsonObject
+                ?.get("songs")?.jsonObject
+                ?.get("data")?.jsonArray
+                ?: throw ZarzException("Apple Music search failed (HTTP $lastCode)")
+            return items.mapNotNull { element ->
+                val track = element.jsonObject
+                val id = track.str("id").ifBlank { return@mapNotNull null }
+                val attr = track["attributes"] as? JsonObject ?: return@mapNotNull null
+                val trackUrl = attr.str("url")
+                if (trackUrl.startsWith("https://music.apple.com/", ignoreCase = true)) {
+                    synchronized(trackUrlCache) { trackUrlCache[id] = trackUrl }
+                }
+                val artwork = (attr["artwork"] as? JsonObject)?.str("url")
+                    ?.takeIf { it.isNotBlank() }
+                    ?.replace("{w}", "640")
+                    ?.replace("{h}", "640")
+                LosslessTrack(
+                    id = id,
+                    title = attr.str("name"),
+                    artist = attr.str("artistName"),
+                    album = attr.str("albumName").ifBlank { null },
+                    durationSec = attr["durationInMillis"]?.jsonPrimitive?.intOrNull?.div(1000),
+                    coverUrl = artwork,
+                    explicit = attr.str("contentRating").equals("explicit", ignoreCase = true),
+                )
+            }
+        }
+
+        // Direct ALAC stream only: Atmos/AC-3/AAC256 use async broker job polling which is too
+        // slow for instant playback.
+        override suspend fun stream(trackId: String): LosslessStream? {
+            val cachedUrl = synchronized(trackUrlCache) { trackUrlCache[trackId] }
+            val trackUrl = appleTrackUrl(trackId, cachedUrl, STOREFRONT)
+            val startedAt = Instant.now()
+            var ticketAt = startedAt
+            val payload = session.post(
+                "/dl/app/download",
+                buildJsonObject {
+                    put("url", trackUrl)
+                    put("codec", "alac")
+                },
+            ) {
+                mapOf("X-Zarz-Ticket" to ticket("app", trackUrl, hashPrefix = "apple"))
+                    .also { ticketAt = Instant.now() }
+            }
+            slowBroker("Apple Music", trackId, startedAt, ticketAt)
+            val codec = payload.str("codec")
+            val requested = payload.str("requested_codec")
+            val delivery = payload.str("delivery")
+            val url = payload.str("download_url")
+            if (codec != "alac" || (requested.isNotBlank() && requested != "alac") ||
+                delivery != "direct_stream" || !isValidAppleMediaUrl(url)
+            ) {
+                TrackLog.w(TAG, "Apple Music: rejected unexpected ALAC stream payload for $trackId (codec=$codec, delivery=$delivery)")
+                return null
+            }
+            val sampleRate = (payload["sampleRate"] ?: payload["sample_rate"])
+                ?.jsonPrimitive?.intOrNull
+            val bitDepth = (payload["bitDepth"] ?: payload["bit_depth"])
+                ?.jsonPrimitive?.intOrNull
+            return LosslessStream(
+                url = url,
+                format = StreamFormat(
+                    codec = "alac",
+                    sampleRateHz = sampleRate,
+                    bitDepth = bitDepth,
+                ),
+            )
+        }
+
+        internal fun extractDevToken(html: String): String? =
+            DEV_TOKEN_PARAM.find(html)?.groupValues?.getOrNull(1) ?: extractJwt(html)
+
+        internal fun extractJwt(text: String): String? {
+            var idx = -1
+            for (prefix in JWT_HEADERS) {
+                idx = text.indexOf(prefix)
+                if (idx >= 0) break
+            }
+            if (idx < 0) return null
+            var end = idx
+            while (end < text.length) {
+                val c = text[end]
+                val ok = (c in 'A'..'Z') || (c in 'a'..'z') || (c in '0'..'9') ||
+                    c == '_' || c == '-' || c == '.'
+                if (!ok) break
+                end++
+            }
+            val candidate = text.substring(idx, end)
+            val parts = candidate.split('.')
+            return candidate.takeIf { parts.size == 3 && parts.all(String::isNotEmpty) }
+        }
+
+        internal fun tokenExpiryMs(jwt: String, nowMs: Long): Long {
+            val fallback = nowMs + 12L * 60L * 60L * 1000L
+            return runCatching {
+                val payloadB64 = jwt.split('.').getOrNull(1) ?: return fallback
+                val decoded = Base64.getUrlDecoder().decode(payloadB64).toString(StandardCharsets.UTF_8)
+                val exp = json.parseToJsonElement(decoded).jsonObject["exp"]
+                    ?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                    ?: return fallback
+                (exp * 1000L) - 300_000L
+            }.getOrDefault(fallback)
+        }
+
+        internal fun appleTrackUrl(trackId: String, directUrl: String?, storefront: String = STOREFRONT): String {
+            val trimmed = directUrl?.trim().orEmpty()
+            return if (trimmed.startsWith("https://music.apple.com/", ignoreCase = true)) {
+                trimmed
+            } else {
+                "https://music.apple.com/$storefront/song/$trackId"
+            }
+        }
+
+        internal fun isValidAppleMediaUrl(value: String): Boolean =
+            APPLE_MEDIA_URL.matches(value)
+    }
+
     companion object {
         private const val TAG = "YouPlay"
         private val json = Json { ignoreUnknownKeys = true }
@@ -242,7 +448,7 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
          */
         const val userAgent: String = LOSSLESS_USER_AGENT
 
-        val all: List<LosslessProvider> = listOf(Tidal, Qobuz)
+        val all: List<LosslessProvider> = listOf(Tidal, Qobuz, AppleMusic)
 
         private val timedClient by lazy {
             Http.transportClient.newBuilder()
@@ -276,10 +482,11 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
             headers: Map<String, String> = emptyMap(),
             body: String? = null,
             contentType: String? = null,
+            overrideUserAgent: String? = null,
         ): Pair<Int, JsonElement?> = withContext(Dispatchers.IO) {
             val requestBuilder = Request.Builder().url(url)
                 .header("Accept", "application/json")
-                .header("User-Agent", userAgent)
+                .header("User-Agent", overrideUserAgent ?: userAgent)
             headers.forEach { (key, value) -> requestBuilder.header(key, value) }
             if (method.equals("POST", ignoreCase = true)) {
                 requestBuilder.post((body.orEmpty()).toRequestBody((contentType ?: "application/json").toMediaType()))
@@ -289,6 +496,31 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
                 val code = it.code
                 val text = it.body?.string().orEmpty()
                 code to if (code in 200..299) runCatching { json.parseToJsonElement(text) }.getOrNull() else null
+            }
+        }
+
+        private suspend fun httpText(
+            url: String,
+            overrideUserAgent: String? = null,
+            maxBytes: Int = 4 * 1024 * 1024,
+        ): String? = withContext(Dispatchers.IO) {
+            val request = Request.Builder().url(url)
+                .header("User-Agent", overrideUserAgent ?: userAgent)
+                .build()
+            val response = timedClient.newCall(request).execute()
+            response.use {
+                if (it.code !in 200..299) return@withContext null
+                val stream = it.body?.byteStream() ?: return@withContext null
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (total < maxBytes) {
+                    val read = stream.read(buf, 0, minOf(buf.size, maxBytes - total))
+                    if (read <= 0) break
+                    out.write(buf, 0, read)
+                    total += read
+                }
+                out.toString(StandardCharsets.UTF_8.name())
             }
         }
     }

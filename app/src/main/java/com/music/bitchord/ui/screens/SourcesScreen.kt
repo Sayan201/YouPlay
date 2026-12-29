@@ -144,10 +144,13 @@ fun SourcesScreen(
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
     val tidalVerified by LosslessProvider.Tidal.session.verified.collectAsStateWithLifecycle()
     val qobuzVerified by LosslessProvider.Qobuz.session.verified.collectAsStateWithLifecycle()
+    val appleVerified by LosslessProvider.AppleMusic.session.verified.collectAsStateWithLifecycle()
     val tidalExpired by LosslessProvider.Tidal.session.expired.collectAsStateWithLifecycle()
     val qobuzExpired by LosslessProvider.Qobuz.session.expired.collectAsStateWithLifecycle()
+    val appleExpired by LosslessProvider.AppleMusic.session.expired.collectAsStateWithLifecycle()
     val tidalUntil by LosslessProvider.Tidal.session.expiresAtMs.collectAsStateWithLifecycle()
     val qobuzUntil by LosslessProvider.Qobuz.session.expiresAtMs.collectAsStateWithLifecycle()
+    val appleUntil by LosslessProvider.AppleMusic.session.expiresAtMs.collectAsStateWithLifecycle()
     // The source being verified, and its row: closed without a session, the switch goes back off.
     var verifying by remember { mutableStateOf<Pair<LosslessProvider, String>?>(null) }
     verifying?.let { (provider, configId) ->
@@ -246,7 +249,19 @@ fun SourcesScreen(
             val addons = configs.filter { it.isReorderable }
             val nightly = configs.firstOrNull { it.id == SourceRegistry.NIGHTLY_ID }
             val lossless = configs.filter { it.kind.isLossless }
-                .sortedWith(compareBy({ it.kind.rank }, { if (it.kind == SourceKind.QOBUZ) 0 else 1 }))
+                .sortedWith(
+                    compareBy(
+                        { it.kind.rank },
+                        {
+                            when (it.kind) {
+                                SourceKind.QOBUZ -> 0
+                                SourceKind.TIDAL -> 1
+                                SourceKind.APPLE_MUSIC -> 2
+                                else -> 3
+                            }
+                        },
+                    ),
+                )
             val rest = configs.filter { !it.kind.isUserAdded && !it.kind.isLossless }.sortedBy { it.kind.rank }
             val fixed = lossless + listOfNotNull(nightly) + rest
 
@@ -256,14 +271,28 @@ fun SourcesScreen(
                         position = position,
                         config = config,
                         health = if (config.kind.isLossless) {
-                            val qobuz = config.kind == SourceKind.QOBUZ
+                            val isVerified = when (config.kind) {
+                                SourceKind.QOBUZ -> qobuzVerified
+                                SourceKind.APPLE_MUSIC -> appleVerified
+                                else -> tidalVerified
+                            }
+                            val isExpired = when (config.kind) {
+                                SourceKind.QOBUZ -> qobuzExpired
+                                SourceKind.APPLE_MUSIC -> appleExpired
+                                else -> tidalExpired
+                            }
+                            val until = when (config.kind) {
+                                SourceKind.QOBUZ -> qobuzUntil
+                                SourceKind.APPLE_MUSIC -> appleUntil
+                                else -> tidalUntil
+                            }
                             when {
-                                config.enabled && (if (qobuz) qobuzVerified else tidalVerified) -> SourceHealth.Ok(
-                                    (if (qobuz) qobuzUntil else tidalUntil)
+                                config.enabled && isVerified -> SourceHealth.Ok(
+                                    until
                                         ?.let { stringResource(R.string.lossless_verified_until, localDateTime(it)) }
                                         ?: stringResource(R.string.lossless_verified),
                                 )
-                                (if (qobuz) qobuzExpired else tidalExpired) ->
+                                isExpired ->
                                     SourceHealth.Rejected(stringResource(R.string.lossless_verify_expired))
                                 else -> SourceHealth.Rejected(stringResource(R.string.lossless_verify_on_enable))
                             }
@@ -833,7 +862,7 @@ private fun SourceRow(
                 SourceKind.CUSTOM_MODULE -> Icons.Rounded.Extension
                 SourceKind.MODULE -> Icons.Rounded.Extension
                 SourceKind.JIOSAAVN -> Icons.Rounded.GraphicEq // or some other icon
-                SourceKind.TIDAL, SourceKind.QOBUZ -> Icons.Rounded.GraphicEq
+                SourceKind.TIDAL, SourceKind.QOBUZ, SourceKind.APPLE_MUSIC -> Icons.Rounded.GraphicEq
                 SourceKind.YOUTUBE -> Icons.Rounded.PlayCircle
             },
             contentDescription = null,

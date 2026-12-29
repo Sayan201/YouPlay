@@ -1062,10 +1062,15 @@ private fun AudioSourcesRow(
     val qobuzVerified by LosslessProvider.Qobuz.session.verified.collectAsStateWithLifecycle()
     val qobuzExpired by LosslessProvider.Qobuz.session.expired.collectAsStateWithLifecycle()
     val qobuzUntil by LosslessProvider.Qobuz.session.expiresAtMs.collectAsStateWithLifecycle()
+    val appleVerified by LosslessProvider.AppleMusic.session.verified.collectAsStateWithLifecycle()
+    val appleExpired by LosslessProvider.AppleMusic.session.expired.collectAsStateWithLifecycle()
+    val appleUntil by LosslessProvider.AppleMusic.session.expiresAtMs.collectAsStateWithLifecycle()
 
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val hasActiveCountdown = (tidalVerified && tidalUntil != null) || (qobuzVerified && qobuzUntil != null)
-    LaunchedEffect(hasActiveCountdown, tidalUntil, qobuzUntil) {
+    val hasActiveCountdown = (tidalVerified && tidalUntil != null) ||
+        (qobuzVerified && qobuzUntil != null) ||
+        (appleVerified && appleUntil != null)
+    LaunchedEffect(hasActiveCountdown, tidalUntil, qobuzUntil, appleUntil) {
         if (!hasActiveCountdown) return@LaunchedEffect
         while (true) {
             nowMs = System.currentTimeMillis()
@@ -1075,28 +1080,38 @@ private fun AudioSourcesRow(
 
     val tidalNeedsReverify = tidalExpired || (tidalVerified && tidalUntil != null && tidalUntil!! <= nowMs)
     val qobuzNeedsReverify = qobuzExpired || (qobuzVerified && qobuzUntil != null && qobuzUntil!! <= nowMs)
-    val anyNeedsReverify = tidalNeedsReverify || qobuzNeedsReverify
+    val appleNeedsReverify = appleExpired || (appleVerified && appleUntil != null && appleUntil!! <= nowMs)
+    val anyNeedsReverify = tidalNeedsReverify || qobuzNeedsReverify || appleNeedsReverify
 
     val defaultSubtitle = stringResource(Res.string.audio_sources_row_subtitle)
     val reverifyLabel = stringResource(Res.string.audio_sources_reverify_needed)
     val statusSubtitle = remember(
         tidalVerified, tidalUntil, tidalNeedsReverify,
         qobuzVerified, qobuzUntil, qobuzNeedsReverify,
+        appleVerified, appleUntil, appleNeedsReverify,
         nowMs, defaultSubtitle, reverifyLabel,
     ) {
-        val parts = mutableListOf<String>()
-        when {
-            tidalNeedsReverify && qobuzNeedsReverify -> return@remember "Tidal & Qobuz · $reverifyLabel"
-            tidalNeedsReverify -> parts += "Tidal · $reverifyLabel"
-            tidalVerified -> parts += tidalUntil?.let { "Tidal ${formatRemainingShort(it - nowMs)}" } ?: "Tidal OK"
+        val entries = listOf(
+            Triple("Tidal", tidalVerified, tidalNeedsReverify) to tidalUntil,
+            Triple("Qobuz", qobuzVerified, qobuzNeedsReverify) to qobuzUntil,
+            Triple("Apple", appleVerified, appleNeedsReverify) to appleUntil,
+        )
+        val expiredNames = entries.filter { it.first.third }.map { it.first.first }
+        if (expiredNames.isNotEmpty() && entries.none { it.first.second && !it.first.third }) {
+            return@remember "${expiredNames.joinToString(" & ")} · $reverifyLabel"
         }
-        when {
-            qobuzNeedsReverify -> parts += "Qobuz · $reverifyLabel"
-            qobuzVerified -> parts += qobuzUntil?.let { "Qobuz ${formatRemainingShort(it - nowMs)}" } ?: "Qobuz OK"
+        val parts = entries.mapNotNull { (info, until) ->
+            val (name, verified, needsReverify) = info
+            when {
+                needsReverify -> "$name · $reverifyLabel"
+                verified -> until?.let { "$name ${formatRemainingShort(it - nowMs)}" } ?: "$name OK"
+                else -> null
+            }
         }
+        val anyUntil = entries.any { (info, until) -> info.second && !info.third && until != null }
         when {
             parts.isEmpty() -> defaultSubtitle
-            parts.size == 1 && !anyNeedsReverify && (tidalUntil != null || qobuzUntil != null) -> "${parts[0]} left"
+            parts.size == 1 && !anyNeedsReverify && anyUntil -> "${parts[0]} left"
             else -> parts.joinToString(" · ")
         }
     }

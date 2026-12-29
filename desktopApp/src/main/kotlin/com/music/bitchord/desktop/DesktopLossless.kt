@@ -49,8 +49,11 @@ internal object DesktopLossless {
         return java.io.File(dir, name).apply { writeText(mpd); deleteOnExit() }.absolutePath
     }
 
-    fun provider(kind: DesktopSourceKind): LosslessProvider =
-        if (kind == DesktopSourceKind.QOBUZ) LosslessProvider.Qobuz else LosslessProvider.Tidal
+    fun provider(kind: DesktopSourceKind): LosslessProvider = when (kind) {
+        DesktopSourceKind.QOBUZ -> LosslessProvider.Qobuz
+        DesktopSourceKind.APPLE_MUSIC -> LosslessProvider.AppleMusic
+        else -> LosslessProvider.Tidal
+    }
 
     fun verified(kind: DesktopSourceKind): Boolean = provider(kind).session.verified.value
 

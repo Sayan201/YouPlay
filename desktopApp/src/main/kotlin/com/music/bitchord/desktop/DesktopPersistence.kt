@@ -145,6 +145,7 @@ class DesktopPersistence {
             // Off until the listener turns them on and passes the broker's check.
             if (none { it.kind == DesktopSourceKind.QOBUZ }) add(DesktopSourceConfig("qobuz", DesktopSourceKind.QOBUZ, enabled = false))
             if (none { it.kind == DesktopSourceKind.TIDAL }) add(DesktopSourceConfig("tidal", DesktopSourceKind.TIDAL, enabled = false))
+            if (none { it.kind == DesktopSourceKind.APPLE_MUSIC }) add(DesktopSourceConfig("apple", DesktopSourceKind.APPLE_MUSIC, enabled = false))
         }
 
         val nightlyUrl = System.getProperty("bitchord.nightly.url").orEmpty().trim().trimEnd('/')

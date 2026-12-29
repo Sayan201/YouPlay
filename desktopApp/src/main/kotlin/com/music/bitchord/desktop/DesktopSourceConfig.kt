@@ -60,6 +60,14 @@ internal enum class DesktopSourceKind(
         supportsLossless = true,
         rank = 1,
     ),
+    APPLE_MUSIC(
+        label = "Apple Music",
+        detail = "Lossless ALAC (Beta) from Apple Music",
+        labels = listOf("ALAC", "Lossless", "Beta"),
+        needsServer = false,
+        supportsLossless = true,
+        rank = 1,
+    ),
     JIOSAAVN(
         label = "JioSaavn",
         detail = "High Quality · 320kbps",
@@ -159,9 +167,21 @@ internal const val NIGHTLY_SOURCE_ID = "__build_nightly__"
 internal fun List<DesktopSourceConfig>.inSourceOrder(): List<DesktopSourceConfig> {
     val userAddons = filter(DesktopSourceConfig::isReorderable)
     val nightly = firstOrNull { it.id == NIGHTLY_SOURCE_ID }
-    val lossless = filter { it.kind == DesktopSourceKind.QOBUZ || it.kind == DesktopSourceKind.TIDAL }
-        .sortedWith(compareBy({ it.kind.rank }, { if (it.kind == DesktopSourceKind.QOBUZ) 0 else 1 }))
-    val rest = filter { !it.isUserAdded && it.kind != DesktopSourceKind.QOBUZ && it.kind != DesktopSourceKind.TIDAL }
+    val lossless = filter { it.kind == DesktopSourceKind.QOBUZ || it.kind == DesktopSourceKind.TIDAL || it.kind == DesktopSourceKind.APPLE_MUSIC }
+        .sortedWith(
+            compareBy(
+                { it.kind.rank },
+                {
+                    when (it.kind) {
+                        DesktopSourceKind.QOBUZ -> 0
+                        DesktopSourceKind.TIDAL -> 1
+                        DesktopSourceKind.APPLE_MUSIC -> 2
+                        else -> 3
+                    }
+                },
+            ),
+        )
+    val rest = filter { !it.isUserAdded && it.kind != DesktopSourceKind.QOBUZ && it.kind != DesktopSourceKind.TIDAL && it.kind != DesktopSourceKind.APPLE_MUSIC }
         .sortedBy { it.kind.rank }
     return userAddons + lossless + listOfNotNull(nightly) + rest
 }

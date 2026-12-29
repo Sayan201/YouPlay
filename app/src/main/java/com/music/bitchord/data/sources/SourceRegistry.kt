@@ -493,7 +493,7 @@ object SourceRegistry {
         // Same protocol, same implementation — the kinds differ only in rank.
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)
-        SourceKind.TIDAL, SourceKind.QOBUZ -> LosslessSource(config)
+        SourceKind.TIDAL, SourceKind.QOBUZ, SourceKind.APPLE_MUSIC -> LosslessSource(config)
         SourceKind.JIOSAAVN -> JioSaavnSource(config)
         SourceKind.YOUTUBE -> YouTubeSource(config)
     }
@@ -542,6 +542,7 @@ object SourceRegistry {
     private val BUILT_IN_KINDS = listOf(
         SourceKind.QOBUZ,
         SourceKind.TIDAL,
+        SourceKind.APPLE_MUSIC,
         SourceKind.JIOSAAVN,
         SourceKind.YOUTUBE,
     )

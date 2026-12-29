@@ -12271,7 +12271,11 @@ fun BitChordDesktopApp() {
             scope = this,
             inUse = snapshotFlow { audioQuality == DesktopAudioQuality.LOSSLESS },
             switchOff = { provider ->
-                val kind = if (provider == DesktopLossless.provider(DesktopSourceKind.QOBUZ)) DesktopSourceKind.QOBUZ else DesktopSourceKind.TIDAL
+                val kind = when (provider) {
+                    DesktopLossless.provider(DesktopSourceKind.QOBUZ) -> DesktopSourceKind.QOBUZ
+                    DesktopLossless.provider(DesktopSourceKind.APPLE_MUSIC) -> DesktopSourceKind.APPLE_MUSIC
+                    else -> DesktopSourceKind.TIDAL
+                }
                 val current = persistence.sourceConfigs()
                 current.any { it.kind == kind && it.enabled }.also { wasOn ->
                     if (wasOn) {
@@ -78866,13 +78870,28 @@ private fun DesktopSettingsScreen(
 
     val tidalVerified by DesktopLossless.provider(DesktopSourceKind.TIDAL).session.verified.collectAsState()
     val qobuzVerified by DesktopLossless.provider(DesktopSourceKind.QOBUZ).session.verified.collectAsState()
-    val losslessVerified = mapOf(DesktopSourceKind.TIDAL to tidalVerified, DesktopSourceKind.QOBUZ to qobuzVerified)
+    val appleVerified by DesktopLossless.provider(DesktopSourceKind.APPLE_MUSIC).session.verified.collectAsState()
+    val losslessVerified = mapOf(
+        DesktopSourceKind.TIDAL to tidalVerified,
+        DesktopSourceKind.QOBUZ to qobuzVerified,
+        DesktopSourceKind.APPLE_MUSIC to appleVerified,
+    )
     val tidalExpired by DesktopLossless.provider(DesktopSourceKind.TIDAL).session.expired.collectAsState()
     val qobuzExpired by DesktopLossless.provider(DesktopSourceKind.QOBUZ).session.expired.collectAsState()
-    val losslessExpired = mapOf(DesktopSourceKind.TIDAL to tidalExpired, DesktopSourceKind.QOBUZ to qobuzExpired)
+    val appleExpired by DesktopLossless.provider(DesktopSourceKind.APPLE_MUSIC).session.expired.collectAsState()
+    val losslessExpired = mapOf(
+        DesktopSourceKind.TIDAL to tidalExpired,
+        DesktopSourceKind.QOBUZ to qobuzExpired,
+        DesktopSourceKind.APPLE_MUSIC to appleExpired,
+    )
     val tidalUntil by DesktopLossless.provider(DesktopSourceKind.TIDAL).session.expiresAtMs.collectAsState()
     val qobuzUntil by DesktopLossless.provider(DesktopSourceKind.QOBUZ).session.expiresAtMs.collectAsState()
-    val losslessUntil = mapOf(DesktopSourceKind.TIDAL to tidalUntil, DesktopSourceKind.QOBUZ to qobuzUntil)
+    val appleUntil by DesktopLossless.provider(DesktopSourceKind.APPLE_MUSIC).session.expiresAtMs.collectAsState()
+    val losslessUntil = mapOf(
+        DesktopSourceKind.TIDAL to tidalUntil,
+        DesktopSourceKind.QOBUZ to qobuzUntil,
+        DesktopSourceKind.APPLE_MUSIC to appleUntil,
+    )
     val verifyScope = rememberCoroutineScope()
     // The row being verified: cancelled without a session, its switch goes back off. The switch is the only
     // control, as on the phones: on always verifies afresh, off drops the session.
@@ -87988,7 +88007,7 @@ private fun DesktopSettingsScreen(
 
 
 
-                            status = if (config.kind == DesktopSourceKind.TIDAL || config.kind == DesktopSourceKind.QOBUZ) {
+                            status = if (config.kind == DesktopSourceKind.TIDAL || config.kind == DesktopSourceKind.QOBUZ || config.kind == DesktopSourceKind.APPLE_MUSIC) {
                                         when {
                                             config.enabled && losslessVerified[config.kind] == true ->
                                                 (losslessUntil[config.kind]?.let { until ->
@@ -88119,7 +88138,7 @@ private fun DesktopSettingsScreen(
                             } else {
                                 {
                                     onSourceEnabledChange(config, it)
-                                    if (config.kind == DesktopSourceKind.TIDAL || config.kind == DesktopSourceKind.QOBUZ) {
+                                    if (config.kind == DesktopSourceKind.TIDAL || config.kind == DesktopSourceKind.QOBUZ || config.kind == DesktopSourceKind.APPLE_MUSIC) {
                                         if (it) verifyLossless(config) else DesktopLossless.provider(config.kind).session.forget()
                                     }
                                 }
