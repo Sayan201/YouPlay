@@ -150,6 +150,10 @@ internal object LanPartyTransport {
     class LanWebSocket(private val socket: Socket, private val input: BufferedInputStream, private val output: BufferedOutputStream) : AutoCloseable {
         private val writeLock = Any()
 
+        fun setReadTimeout(timeoutMs: Int) {
+            socket.soTimeout = timeoutMs
+        }
+
         fun sendText(text: String) {
             val payload = text.toByteArray(StandardCharsets.UTF_8)
             sendFrame(opcode = 0x1, payload = payload)

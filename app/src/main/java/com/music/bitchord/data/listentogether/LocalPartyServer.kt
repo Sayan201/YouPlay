@@ -51,7 +51,7 @@ class LocalPartyServer(
     private val running = AtomicBoolean(false)
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
-    private val pool = Executors.newCachedThreadPool()
+    private var pool: java.util.concurrent.ExecutorService? = null
     private var heartbeatExec: ScheduledExecutorService? = null
 
     @Volatile
@@ -86,12 +86,14 @@ class LocalPartyServer(
             .getOrElse { ServerSocket(0, 32, InetAddress.getByName("0.0.0.0")) }
         serverSocket = socket
         port = socket.localPort
+        val executor = Executors.newCachedThreadPool()
+        pool = executor
         running.set(true)
 
         acceptThread = Thread({
             while (running.get()) {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
-                pool.execute { handleClient(client) }
+                runCatching { executor.execute { handleClient(client) } }
             }
         }, "YouPlay-LocalPartyAccept").apply {
             isDaemon = true
@@ -119,6 +121,8 @@ class LocalPartyServer(
         runCatching { serverSocket?.close() }
         serverSocket = null
         acceptThread = null
+        pool?.shutdownNow()
+        pool = null
         port = 0
     }
 

@@ -34,7 +34,7 @@ class LocalPartyTest {
         assertFalse(LanAddressRules.isPrivateLanUrl("http://example.com:8934"))
     }
 
-    @Test
+    @Test(timeout = 15_000)
     fun `LocalPartyServer and LanPartyTransport support guest create preview join ws sync and leave`() {
         var fakeClock = 1_000_000L
         val server = LocalPartyServer(nowMs = { fakeClock })
@@ -67,6 +67,8 @@ class LocalPartyTest {
 
             LanPartyTransport.openWebSocket("$wsBase/ws/parties/${hostMember.code}", hostMember.token).use { hostWs ->
                 LanPartyTransport.openWebSocket("$wsBase/ws/parties/${hostMember.code}", guestMember.token).use { guestWs ->
+                    hostWs.setReadTimeout(4_000)
+                    guestWs.setReadTimeout(4_000)
                     val hostWelcome = json.parseToJsonElement(hostWs.readText()!!).jsonObject
                     assertEquals("welcome", hostWelcome["type"]?.jsonPrimitive?.content)
 
@@ -111,8 +113,21 @@ class LocalPartyTest {
                     }
                     assertTrue(guestSawTrack)
 
-                    // Verify hostOnlyControl blocks guest control
+                    // Verify hostOnlyControl blocks guest control: wait for the server to broadcast
+                    // hostOnlyControl=true before the guest sends pause so threads cannot race.
                     hostWs.sendText("""{"type":"control","action":"setHostOnlyControl","enabled":true}""")
+                    var guestSawHostOnly = false
+                    repeat(8) {
+                        if (guestSawHostOnly) return@repeat
+                        val msg = json.parseToJsonElement(guestWs.readText()!!).jsonObject
+                        if (msg["type"]?.jsonPrimitive?.content == "members" &&
+                            msg["hostOnlyControl"]?.jsonPrimitive?.content == "true"
+                        ) {
+                            guestSawHostOnly = true
+                        }
+                    }
+                    assertTrue(guestSawHostOnly)
+
                     guestWs.sendText("""{"type":"control","action":"pause"}""")
                     var guestSawLockError = false
                     repeat(8) {
