@@ -85,7 +85,7 @@ dependencies {
     }
 
     // The shared player loads artwork through Coil, as the phone does.
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
 
     // Automix runs the same two models the Android build does.
     implementation("com.microsoft.onnxruntime:onnxruntime:1.29.0")
