@@ -5,8 +5,8 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
 - **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.4.0"`, `versionCode = 184` (`app/build.gradle.kts`)
 - **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "YouPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
-- **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.11.1` · AGP `8.10.1` + overridden R8 `8.13.23` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
-- **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.0`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.0.4`, Haze `1.3.1`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.28.0`, SMBJ `0.15.0`, Cast `22.2.0`.
+- **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.14.9` · AGP `8.10.1` + overridden R8 `8.13.25` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
+- **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.2`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.0.4`, Haze `1.3.1`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.28.0`, SMBJ `0.15.0`, Cast `22.2.0`.
 
 ## Module Map (`settings.gradle.kts`)
 
@@ -40,7 +40,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 ## Critical Gotchas
 
 - **Release signing fails hard**: Missing `keystore.properties` or env vars (`ANDROID_KEYSTORE_PATH`/`KEYSTORE_FILE`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) throws `GradleException` for `*Release` tasks. `benchmark` is `initWith(release)` (debug-signed, `.benchmark` suffix).
-- **Do NOT drop R8 `8.13.23` override**: Prevents `NowPlayingScreen` debug `VerifyError` and Kotlin 2.3 metadata warnings while AGP bundles older R8.
+- **Do NOT drop R8 `8.13.25` override**: Prevents `NowPlayingScreen` debug `VerifyError` and Kotlin 2.3 metadata warnings while AGP bundles older R8.
 - **NewPipeExtractor pinned to `v0.26.3`**: `v0.26.4` breaks player-JS parsing. `:app` strips upstream `Utils*.class` (`stripNewPipeExtractorUtils`) and declares transitive deps manually — re-derive on bump.
 - **Dual Ktor/serialization**: `:app`/`:shared` use Ktor `3.5.2` + serialization `1.11.0`; `:desktopApp` uses Ktor `3.0.3` + serialization `1.7.3`. Keep `CMP_DESKTOP` aligned with `:desktopApp` (Linux `1.12.0` vs Windows `1.10.3`).
 - **Stale upstream docs/scripts**: `backend/go.mod` still references BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
@@ -60,7 +60,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
   ./gradlew :desktopApp:test                       # JDK 21
   cd backend && go test -v ./...                   # Go 1.27+
   ```
-- **Active CI (`.github/workflows/`)**: (all actions on Node 24: `checkout@v7`, `setup-java@v5`, `setup-gradle@v6`, `upload-artifact@v7`, `action-gh-release@v3`, Pages `configure-pages@v6`/`upload-pages-artifact@v5`/`deploy-pages@v5`)
+- **Active CI (`.github/workflows/`)**: (all actions on Node 24: `checkout@v7`, `setup-java@v6`, `setup-gradle@v6`, `upload-artifact@v7`, `action-gh-release@v3`, Pages `configure-pages@v6`/`upload-pages-artifact@v5`/`deploy-pages@v5`)
   - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`, `--parallel --build-cache`, env-var secrets, no disk `local.properties` write).
   - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`, env-var secrets).
   - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> tag/version/`betaSuffix` gate + unit tests + signed `:app:assembleProdRelease` + GitHub Release (auto-flags prerelease on `-` tags; extracts matching tag section from `RELEASE_NOTES.md`, falling back to GitHub generated notes).
