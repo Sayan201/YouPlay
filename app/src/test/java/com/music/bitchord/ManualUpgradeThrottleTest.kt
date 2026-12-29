@@ -24,4 +24,16 @@ class ManualUpgradeThrottleTest {
         // app has been playing, the first explicit request is accepted.
         assertEquals(0L, throttle.tryAcquire(nowMs = 9_000_000L))
     }
+
+    @Test
+    fun `releasing an unused acquisition clears the cooldown`() {
+        val throttle = ManualUpgradeThrottle(cooldownMs = 30_000L)
+
+        assertEquals(0L, throttle.tryAcquire(nowMs = 5_000L))
+        throttle.release(acquiredAtMs = 5_000L)
+        assertEquals(0L, throttle.tryAcquire(nowMs = 5_100L))
+        // Stale release for an earlier acquisition does not clear a newer one.
+        throttle.release(acquiredAtMs = 5_000L)
+        assertEquals(29_900L, throttle.tryAcquire(nowMs = 5_200L))
+    }
 }
