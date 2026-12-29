@@ -2185,4 +2185,28 @@
     <string name="lock_screen_notifications_subtitle">नोटिफ़िकेशन एक्सेस मिलने पर एल्बम आर्ट के ऊपर संक्षिप्त सूचना पिल्स दिखाता है</string>
     <string name="lock_screen_notifications_permission">नोटिफ़िकेशन एक्सेस की अनुमति दें</string>
     <string name="lock_screen_notifications_permission_subtitle">Android सेटिंग्स में नोटिफ़िकेशन एक्सेस चालू करने के लिए टैप करें</string>
+
+    <string name="download_options_title">डाउनलोड विकल्प</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="one">%1$d गाना · %2$s</item>
+        <item quantity="other">%1$d गाने · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="one">%1$d गाना डाउनलोड करें</item>
+        <item quantity="other">%1$d गाने डाउनलोड करें</item>
+    </plurals>
+    <string name="download_source">स्रोत</string>
+    <string name="download_source_auto">ऑटो (प्राथमिकता क्रम)</string>
+    <string name="download_source_strict_hint">सख्त · न मिलने पर विफल</string>
+    <string name="download_source_verify_needed">स्रोत स्क्रीन पर सत्यापित करें</string>
+    <string name="download_auto_quality_fallback">ऑटो क्वालिटी फ़ॉलबैक</string>
+    <string name="download_auto_quality_fallback_source">Lossless न होने पर %1$s से कम क्वालिटी सहेजें</string>
+    <string name="download_auto_quality_fallback_auto">Lossless न मिलने पर लॉसी स्रोत या YouTube का उपयोग करें</string>
+    <string name="download_quality_mp3_standard">ID3 टैग के साथ 192 kbps CBR MP3 में परिवर्तित</string>
+    <string name="download_quality_mp3_high">ID3 टैग के साथ 320 kbps CBR MP3 में परिवर्तित</string>
+    <string name="download_quality_youtube_high">YouTube Music से उपलब्ध सर्वश्रेष्ठ Opus/AAC</string>
+    <string name="download_quality_qobuz_flac">Qobuz से Lossless / Hi-Res FLAC</string>
+    <string name="download_quality_tidal_flac">Tidal से Lossless 16-बिट FLAC</string>
+    <string name="download_quality_apple_alac">Apple Music से Lossless ALAC (बीटा)</string>
+    <string name="download_quality_jiosaavn_high">JioSaavn से 320 kbps तक AAC/MP4</string>
 </resources>

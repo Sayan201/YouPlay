@@ -2120,4 +2120,26 @@
     <string name="lock_screen_notifications_subtitle">授予通知使用权后，在专辑封面上方显示精简通知胶囊</string>
     <string name="lock_screen_notifications_permission">允许通知访问权限</string>
     <string name="lock_screen_notifications_permission_subtitle">轻点以在 Android 设置中开启通知使用权</string>
+
+    <string name="download_options_title">下载选项</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="other">%1$d 首歌曲 · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="other">下载 %1$d 首歌曲</item>
+    </plurals>
+    <string name="download_source">来源</string>
+    <string name="download_source_auto">自动（按优先级）</string>
+    <string name="download_source_strict_hint">严格 · 缺失时报错</string>
+    <string name="download_source_verify_needed">请在来源页面完成验证</string>
+    <string name="download_auto_quality_fallback">自动降级音质</string>
+    <string name="download_auto_quality_fallback_source">无无损音质时保存 %1$s 的较低音质</string>
+    <string name="download_auto_quality_fallback_auto">未找到无损音质时回退到有损来源或 YouTube</string>
+    <string name="download_quality_mp3_standard">转码为带 ID3 标签的 192 kbps CBR MP3</string>
+    <string name="download_quality_mp3_high">转码为带 ID3 标签的 320 kbps CBR MP3</string>
+    <string name="download_quality_youtube_high">来自 YouTube Music 的最高音质 Opus/AAC</string>
+    <string name="download_quality_qobuz_flac">来自 Qobuz 的无损 / 高解析度 FLAC</string>
+    <string name="download_quality_tidal_flac">来自 Tidal 的 16-bit 无损 FLAC</string>
+    <string name="download_quality_apple_alac">来自 Apple Music 的无损 ALAC（测试版）</string>
+    <string name="download_quality_jiosaavn_high">来自 JioSaavn 的最高 320 kbps AAC/MP4</string>
 </resources>

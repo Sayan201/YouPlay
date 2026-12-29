@@ -2141,4 +2141,28 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="lock_screen_notifications_subtitle">Zeigt kompakte Benachrichtigungen über dem Albumcover an, sobald Benachrichtigungszugriff erteilt ist</string>
     <string name="lock_screen_notifications_permission">Benachrichtigungszugriff erlauben</string>
     <string name="lock_screen_notifications_permission_subtitle">Tippen, um den Benachrichtigungszugriff in den Android-Einstellungen zu aktivieren</string>
+
+    <string name="download_options_title">Download-Optionen</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="one">%1$d Song · %2$s</item>
+        <item quantity="other">%1$d Songs · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="one">%1$d Song herunterladen</item>
+        <item quantity="other">%1$d Songs herunterladen</item>
+    </plurals>
+    <string name="download_source">Quelle</string>
+    <string name="download_source_auto">Auto (Prioritätsreihenfolge)</string>
+    <string name="download_source_strict_hint">Strikt · schlägt fehl, falls nicht vorhanden</string>
+    <string name="download_source_verify_needed">Auf dem Quellen-Bildschirm verifizieren</string>
+    <string name="download_auto_quality_fallback">Automatischer Qualitäts-Fallback</string>
+    <string name="download_auto_quality_fallback_source">Niedrigere Qualität von %1$s speichern, falls Lossless fehlt</string>
+    <string name="download_auto_quality_fallback_auto">Auf verlustbehaftete Quellen oder YouTube ausweichen, falls Lossless fehlt</string>
+    <string name="download_quality_mp3_standard">Transkodierte 192 kbps CBR MP3 mit ID3-Tags</string>
+    <string name="download_quality_mp3_high">Transkodierte 320 kbps CBR MP3 mit ID3-Tags</string>
+    <string name="download_quality_youtube_high">Bestes verfügbares Opus/AAC von YouTube Music</string>
+    <string name="download_quality_qobuz_flac">Lossless / Hi-Res FLAC von Qobuz</string>
+    <string name="download_quality_tidal_flac">Lossless 16-Bit-FLAC von Tidal</string>
+    <string name="download_quality_apple_alac">Lossless ALAC (Beta) von Apple Music</string>
+    <string name="download_quality_jiosaavn_high">Bis zu 320 kbps AAC/MP4 von JioSaavn</string>
 </resources>

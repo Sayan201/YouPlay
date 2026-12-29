@@ -2173,4 +2173,32 @@
     <string name="lock_screen_notifications_subtitle">Отображает компактные уведомления над обложкой альбома при наличии доступа к уведомлениям</string>
     <string name="lock_screen_notifications_permission">Разрешить доступ к уведомлениям</string>
     <string name="lock_screen_notifications_permission_subtitle">Нажмите, чтобы включить доступ к уведомлениям в настройках Android</string>
+
+    <string name="download_options_title">Параметры загрузки</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="one">%1$d трек · %2$s</item>
+        <item quantity="few">%1$d трека · %2$s</item>
+        <item quantity="many">%1$d треков · %2$s</item>
+        <item quantity="other">%1$d трека · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="one">Скачать %1$d трек</item>
+        <item quantity="few">Скачать %1$d трека</item>
+        <item quantity="many">Скачать %1$d треков</item>
+        <item quantity="other">Скачать %1$d трека</item>
+    </plurals>
+    <string name="download_source">Источник</string>
+    <string name="download_source_auto">Авто (по приоритету)</string>
+    <string name="download_source_strict_hint">Строго · ошибка, если нет</string>
+    <string name="download_source_verify_needed">Пройдите проверку в «Источниках»</string>
+    <string name="download_auto_quality_fallback">Автоснижение качества</string>
+    <string name="download_auto_quality_fallback_source">Сохранять более низкое качество из %1$s, если нет Lossless</string>
+    <string name="download_auto_quality_fallback_auto">Переходить на источники с потерями или YouTube, если нет Lossless</string>
+    <string name="download_quality_mp3_standard">Конвертация в MP3 CBR 192 кбит/с с тегами ID3</string>
+    <string name="download_quality_mp3_high">Конвертация в MP3 CBR 320 кбит/с с тегами ID3</string>
+    <string name="download_quality_youtube_high">Лучший доступный Opus/AAC с YouTube Music</string>
+    <string name="download_quality_qobuz_flac">Lossless / Hi-Res FLAC из Qobuz</string>
+    <string name="download_quality_tidal_flac">Lossless 16-бит FLAC из Tidal</string>
+    <string name="download_quality_apple_alac">Lossless ALAC (бета) из Apple Music</string>
+    <string name="download_quality_jiosaavn_high">До 320 кбит/с AAC/MP4 из JioSaavn</string>
 </resources>

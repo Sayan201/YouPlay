@@ -2119,4 +2119,26 @@
     <string name="lock_screen_notifications_subtitle">通知へのアクセスが許可されている場合、アルバムアートの上にコンパクトな通知ピルを表示します</string>
     <string name="lock_screen_notifications_permission">通知へのアクセスを許可</string>
     <string name="lock_screen_notifications_permission_subtitle">タップして Android の設定で通知へのアクセスを有効にします</string>
+
+    <string name="download_options_title">ダウンロード設定</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="other">%1$d曲 · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="other">%1$d曲をダウンロード</item>
+    </plurals>
+    <string name="download_source">ソース</string>
+    <string name="download_source_auto">自動（優先順位順）</string>
+    <string name="download_source_strict_hint">厳密・見つからない場合は失敗</string>
+    <string name="download_source_verify_needed">ソース画面で認証してください</string>
+    <string name="download_auto_quality_fallback">音質の自動フォールバック</string>
+    <string name="download_auto_quality_fallback_source">ロスレスがない場合は %1$s の低音質で保存</string>
+    <string name="download_auto_quality_fallback_auto">ロスレスがない場合はロッシーソースまたは YouTube を使用</string>
+    <string name="download_quality_mp3_standard">ID3タグ付き 192 kbps CBR MP3 に変換</string>
+    <string name="download_quality_mp3_high">ID3タグ付き 320 kbps CBR MP3 に変換</string>
+    <string name="download_quality_youtube_high">YouTube Music で利用可能な最高音質 Opus/AAC</string>
+    <string name="download_quality_qobuz_flac">Qobuz のロスレス / ハイレゾ FLAC</string>
+    <string name="download_quality_tidal_flac">Tidal のロスレス 16-bit FLAC</string>
+    <string name="download_quality_apple_alac">Apple Music のロスレス ALAC（ベータ）</string>
+    <string name="download_quality_jiosaavn_high">JioSaavn の最大 320 kbps AAC/MP4</string>
 </resources>

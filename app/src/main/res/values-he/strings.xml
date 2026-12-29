@@ -2145,4 +2145,28 @@
     <string name="lock_screen_notifications_subtitle">מציג בועות התראה קומפקטיות מעל עטיפת האלבום כאשר ניתנת גישה להתראות</string>
     <string name="lock_screen_notifications_permission">אפשר גישה להתראות</string>
     <string name="lock_screen_notifications_permission_subtitle">הקש כדי להפעיל גישה להתראות בהגדרות Android</string>
+
+    <string name="download_options_title">אפשרויות הורדה</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="one">שיר %1$d · %2$s</item>
+        <item quantity="other">%1$d שירים · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="one">הורד שיר %1$d</item>
+        <item quantity="other">הורד %1$d שירים</item>
+    </plurals>
+    <string name="download_source">מקור</string>
+    <string name="download_source_auto">אוטומטי (לפי סדר עדיפות)</string>
+    <string name="download_source_strict_hint">קפדני · נכשל אם חסר</string>
+    <string name="download_source_verify_needed">יש לאמת במסך המקורות</string>
+    <string name="download_auto_quality_fallback">מעבר אוטומטי לאיכות נמוכה יותר</string>
+    <string name="download_auto_quality_fallback_source">שמור איכות נמוכה יותר מ-%1$s אם Lossless אינו זמין</string>
+    <string name="download_auto_quality_fallback_auto">חזור למקורות עם דחיסה או YouTube אם Lossless לא נמצא</string>
+    <string name="download_quality_mp3_standard">המרה ל-MP3 CBR בקצב 192 kbps עם תגיות ID3</string>
+    <string name="download_quality_mp3_high">המרה ל-MP3 CBR בקצב 320 kbps עם תגיות ID3</string>
+    <string name="download_quality_youtube_high">איכות Opus/AAC הטובה ביותר מ-YouTube Music</string>
+    <string name="download_quality_qobuz_flac">FLAC Lossless / Hi-Res מ-Qobuz</string>
+    <string name="download_quality_tidal_flac">FLAC Lossless ב-16 ביט מ-Tidal</string>
+    <string name="download_quality_apple_alac">ALAC Lossless (בטא) מ-Apple Music</string>
+    <string name="download_quality_jiosaavn_high">עד 320 kbps AAC/MP4 מ-JioSaavn</string>
 </resources>
