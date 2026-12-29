@@ -188,11 +188,11 @@ internal fun LandscapePlayerLayout(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val compact = maxHeight < LANDSCAPE_COMPACT_HEIGHT
 
-            // 1. Left Hero Area: Edge-to-edge full bleed artwork dissolving progressively into the backdrop
+            // 1. Left Hero Area: crisp 0%→50% artwork, then progressive dissolve across 50%→75%
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.60f)
+                    .fillMaxWidth(0.75f)
                     .align(Alignment.CenterStart),
             ) {
                 artwork(Modifier.fillMaxSize())
@@ -201,7 +201,7 @@ internal fun LandscapePlayerLayout(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .fillMaxWidth(0.92f)
+                            .fillMaxWidth(0.72f)
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
                                 drawContent()
@@ -209,7 +209,7 @@ internal fun LandscapePlayerLayout(
                                     brush = Brush.horizontalGradient(
                                         colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
                                             val t = i / FADE_CURVE_STOPS.toFloat()
-                                            val mapped = 0.62f + 0.38f * t
+                                            val mapped = 0.72f + 0.28f * t
                                             mapped to Color.Black.copy(alpha = 1f - smootherStep(t))
                                         },
                                     ),
@@ -235,11 +235,11 @@ internal fun LandscapePlayerLayout(
                     }
                 }
 
-                // Frosted action capsule centered under the visual artwork half
+                // Frosted action capsule centered under the crisp 0%→50% album art area
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .fillMaxWidth(0.84f)
+                        .fillMaxWidth(2f / 3f)
                         .padding(bottom = 20.dp)
                         .defaultMinSize(minHeight = 44.dp),
                     contentAlignment = Alignment.Center,
@@ -262,7 +262,7 @@ internal fun LandscapePlayerLayout(
             Row(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.52f)
+                    .fillMaxWidth(0.50f)
                     .align(Alignment.CenterEnd)
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(
@@ -376,7 +376,7 @@ internal fun LandscapePlayerLayout(
                     exit = fadeOut(tween(140, easing = DreamyEaseOutEasing)),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .fillMaxWidth(0.52f)
+                        .fillMaxWidth(0.50f)
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.End),
                         )
@@ -665,8 +665,8 @@ internal fun LandscapeArtwork(
                 }
                 .drawWithContent {
                     drawContent()
-                    // Dissolve right edge progressively on a smootherstep curve with no seam
-                    val fadeStart = size.width * 0.38f
+                    // Keep the left 50% of the screen crisp, then dissolve progressively across 50%→75%
+                    val fadeStart = size.width * (2f / 3f)
                     drawRect(
                         brush = Brush.horizontalGradient(
                             colorStops = Array(FADE_CURVE_STOPS + 1) { i ->

@@ -134,6 +134,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Notifications
@@ -526,14 +527,15 @@ private fun LockScreenSleeve(
                     Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.68f)
+                        .fillMaxWidth(0.75f)
                         .graphicsLayer {
                             alpha = stillAlpha
                             compositingStrategy = CompositingStrategy.Offscreen
                         }
                         .drawWithContent {
                             drawContent()
-                            val fadeStart = size.width * 0.34f
+                            // Keep the left 50% of the screen crisp, then dissolve progressively across 50%→75%.
+                            val fadeStart = size.width * (2f / 3f)
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
@@ -575,7 +577,7 @@ private fun LockScreenSleeve(
                     isLandscape -> Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.68f)
+                        .fillMaxWidth(0.75f)
                     else -> Modifier
                         .offset(y = clipTop)
                         .fillMaxWidth()
@@ -598,8 +600,8 @@ private fun LockScreenSleeve(
                 // layer round it, so the blurred cover is drawn back over it
                 // instead, solid above the clip and dissolving down into it.
                 if (!spotify && isLandscape && clipShowing) {
-                    val clipWidthPx = with(density) { (width * 0.68f).toPx() }
-                    val fadeStartPx = clipWidthPx * 0.34f
+                    val clipWidthPx = with(density) { (width * 0.75f).toPx() }
+                    val fadeStartPx = clipWidthPx * (2f / 3f)
                     SleeveBackdrop(
                         blur,
                         backdropFrame,
@@ -694,13 +696,13 @@ private fun LockScreenSleeve(
                     Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.68f)
+                        .fillMaxWidth(0.75f)
                         .graphicsLayer { alpha = lyricsBlur }
                         .lockGlass(haze, landscapeArtLyricsBlurStyle) {
                             mask = Brush.horizontalGradient(
                                 colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
                                     val t = i / FADE_CURVE_STOPS.toFloat()
-                                    val stop = 0.40f + 0.60f * t
+                                    val stop = (2f / 3f) + (1f / 3f) * t
                                     stop to Color.Black.copy(alpha = 1f - smootherStep(t))
                                 },
                             )
@@ -709,7 +711,7 @@ private fun LockScreenSleeve(
                             Brush.horizontalGradient(
                                 colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
                                     val t = i / FADE_CURVE_STOPS.toFloat()
-                                    val stop = 0.40f + 0.60f * t
+                                    val stop = (2f / 3f) + (1f / 3f) * t
                                     stop to Color.Black.copy(alpha = 0.42f * (1f - smootherStep(t)))
                                 },
                             ),
@@ -1020,11 +1022,11 @@ private fun LockScreenChrome(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(start = 28.dp, end = 48.dp, top = 20.dp, bottom = 20.dp),
+                .padding(top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left column: clock over the artwork, or synced lyrics directly on top of the artwork.
-            Box(Modifier.weight(0.96f).fillMaxHeight()) {
+            // Left 50%: clock over the crisp album art, or synced lyrics directly on top of it.
+            Box(Modifier.weight(0.50f).fillMaxHeight()) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !lyricsOpen,
                     enter = fadeIn(tween(320)),
@@ -1042,22 +1044,21 @@ private fun LockScreenChrome(
                     lyricsView()
                 }
             }
-            Spacer(Modifier.width(16.dp))
-            // Right column: single unified tall glass card shifted gently left so the blur
-            // space on both sides reads symmetrically, with quick actions aligned underneath.
+            // Open 50%→60% progressive-blur breathing zone so the dock never covers the left artwork.
+            Spacer(Modifier.weight(0.10f))
+            // Right 40% (starts at 60% from left / 40% from right): unified tall liquid glass dock.
             Column(
                 Modifier
-                    .weight(1.04f)
+                    .weight(0.40f)
                     .fillMaxHeight()
-                    .padding(top = statusTop + 8.dp, bottom = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(end = 20.dp, top = statusTop + 8.dp, bottom = 14.dp),
+                horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(0.88f)
-                        .widthIn(max = 380.dp)
+                        .fillMaxWidth()
                         .lockScreenArtworkGlass(
                             shape = CardShape,
                             palette = palette,
@@ -1096,6 +1097,7 @@ private fun LockScreenChrome(
                                         freezeGlassGeometry = freezeGlassGeometry,
                                         nested = true,
                                         onClick = { item.contentIntent?.let(onOpenNotification) },
+                                        onDismiss = { LockScreenNotifications.dismiss(item.key) },
                                     )
                                 }
                             }
@@ -1169,8 +1171,7 @@ private fun LockScreenChrome(
                 Spacer(Modifier.height(14.dp))
                 if (!quickActions) Spacer(Modifier.height(QUICK_ACTION_SIZE)) else Row(
                     Modifier
-                        .fillMaxWidth(0.88f)
-                        .widthIn(max = 380.dp)
+                        .fillMaxWidth()
                         .padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -1247,6 +1248,7 @@ private fun LockScreenChrome(
                                         reduceDynamicBlur = reduceDynamicBlur,
                                         freezeGlassGeometry = freezeGlassGeometry,
                                         onClick = { item.contentIntent?.let(onOpenNotification) },
+                                        onDismiss = { LockScreenNotifications.dismiss(item.key) },
                                     )
                                 }
                             }
@@ -1653,6 +1655,7 @@ private fun LockScreenNotificationPill(
     freezeGlassGeometry: () -> Boolean,
     nested: Boolean = false,
     onClick: () -> Unit,
+    onDismiss: () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(18.dp)
     val surfaceModifier = if (nested) {
@@ -1683,7 +1686,7 @@ private fun LockScreenNotificationPill(
                 indication = ripple(color = Color.White),
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
     ) {
         Icon(
             imageVector = Icons.Rounded.Notifications,
@@ -1717,6 +1720,26 @@ private fun LockScreenNotificationPill(
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.56f),
                 maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(color = Color.White, bounded = true),
+                    onClick = onDismiss,
+                ),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.close),
+                tint = Color.White.copy(alpha = 0.82f),
+                modifier = Modifier.size(15.dp),
             )
         }
     }

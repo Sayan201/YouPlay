@@ -22,6 +22,7 @@ import android.service.notification.StatusBarNotification
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.lang.ref.WeakReference
 
 /** Lightweight summary of an active notification shown on the lock screen player. */
 internal data class LockScreenNotifItem(
@@ -43,7 +44,10 @@ internal object LockScreenNotifications {
     val items: StateFlow<List<LockScreenNotifItem>> = _items.asStateFlow()
 
     @Volatile
-    private var serviceConnected = false
+    private var serviceRef: WeakReference<LockScreenNotificationService>? = null
+
+    private val dismissedLock = Any()
+    private val dismissedKeys = HashSet<String>()
 
     fun hasAccess(context: Context): Boolean {
         val enabled = Settings.Secure.getString(
@@ -62,13 +66,30 @@ internal object LockScreenNotifications {
         runCatching { context.startActivity(intent) }
     }
 
-    internal fun onConnected(connected: Boolean) {
-        serviceConnected = connected
-        if (!connected) _items.value = emptyList()
+    fun dismiss(key: String) {
+        synchronized(dismissedLock) {
+            dismissedKeys.add(key)
+        }
+        _items.value = _items.value.filterNot { it.key == key }
+        runCatching { serviceRef?.get()?.cancelNotification(key) }
+    }
+
+    internal fun isDismissed(key: String): Boolean =
+        synchronized(dismissedLock) { key in dismissedKeys }
+
+    internal fun pruneDismissed(activeKeys: Set<String>) {
+        synchronized(dismissedLock) {
+            dismissedKeys.retainAll(activeKeys)
+        }
+    }
+
+    internal fun onConnected(service: LockScreenNotificationService?) {
+        serviceRef = service?.let(::WeakReference)
+        if (service == null) _items.value = emptyList()
     }
 
     internal fun update(list: List<LockScreenNotifItem>) {
-        _items.value = if (serviceConnected) list else emptyList()
+        _items.value = if (serviceRef?.get() != null) list else emptyList()
     }
 
     internal fun clear() {
@@ -85,12 +106,12 @@ class LockScreenNotificationService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        LockScreenNotifications.onConnected(true)
+        LockScreenNotifications.onConnected(this)
         refreshActive()
     }
 
     override fun onListenerDisconnected() {
-        LockScreenNotifications.onConnected(false)
+        LockScreenNotifications.onConnected(null)
         super.onListenerDisconnected()
     }
 
@@ -112,12 +133,14 @@ class LockScreenNotificationService : NotificationListenerService() {
             LockScreenNotifications.clear()
             return
         }
+        LockScreenNotifications.pruneDismissed(raw.mapTo(HashSet()) { it.key })
         val pm = packageManager
         val selfPkg = packageName
         val mapped = raw
             .asSequence()
             .filter { sbn ->
                 val n = sbn.notification ?: return@filter false
+                if (LockScreenNotifications.isDismissed(sbn.key)) return@filter false
                 // Skip our own media notification, ongoing system rows, and group summaries.
                 if (sbn.packageName == selfPkg) return@filter false
                 if (sbn.isOngoing) return@filter false
