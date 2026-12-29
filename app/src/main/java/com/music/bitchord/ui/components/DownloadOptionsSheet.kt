@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,13 +32,10 @@ import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +79,6 @@ private data class DownloadSourceOption(
  * choose Auto priority or a strict single source, quality tier, output format, and
  * whether lower-quality fallback is allowed.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadOptionsSheet(
     title: String,
@@ -89,7 +86,6 @@ fun DownloadOptionsSheet(
     onDismiss: () -> Unit,
     onConfirm: (DownloadRequestOptions) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
 
@@ -141,33 +137,40 @@ fun DownloadOptionsSheet(
     }
     val showFallbackToggle = selectedQuality == DownloadQuality.LOSSLESS
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
+    GlassBottomSheetOverlay(
+        onDismiss = onDismiss,
+    ) { requestDismiss ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
+                .padding(bottom = 22.dp),
         ) {
             // Header
             Row(
-                modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Download,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(22.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.download_options_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
@@ -185,7 +188,7 @@ fun DownloadOptionsSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
             Spacer(Modifier.height(14.dp))
 
             // Source picker
@@ -320,8 +323,8 @@ fun DownloadOptionsSheet(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
-                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
                         .clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             allowQualityFallback = !allowQualityFallback
@@ -438,9 +441,9 @@ private fun SourceChoiceRow(
 ) {
     val bg by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            Color.White.copy(alpha = 0.05f)
         },
         label = "dl_src_bg",
     )
@@ -448,7 +451,7 @@ private fun SourceChoiceRow(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
         } else {
-            Color.White.copy(alpha = 0.08f)
+            Color.White.copy(alpha = 0.09f)
         },
         label = "dl_src_border",
     )
@@ -534,7 +537,7 @@ private fun OptionPill(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+            Color.White.copy(alpha = 0.06f)
         },
         label = "dl_pill_bg",
     )
@@ -542,7 +545,7 @@ private fun OptionPill(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
         } else {
-            Color.White.copy(alpha = 0.08f)
+            Color.White.copy(alpha = 0.09f)
         },
         label = "dl_pill_border",
     )

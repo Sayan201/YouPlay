@@ -6750,12 +6750,10 @@ private fun BitChordApp(
                 showDownloadManager = false
                 DownloadSession.markSeen()
             }
-            BackHandler(onBack = closeDownloadManager)
-            ModalBottomSheet(
-                onDismissRequest = closeDownloadManager,
-                containerColor = MaterialTheme.colorScheme.background,
-            ) {
-                DownloadManagerSheet(onDismiss = closeDownloadManager)
+            com.music.bitchord.ui.components.GlassBottomSheetOverlay(
+                onDismiss = closeDownloadManager,
+            ) { requestDismiss ->
+                DownloadManagerSheet(onDismiss = requestDismiss)
             }
         }
 
