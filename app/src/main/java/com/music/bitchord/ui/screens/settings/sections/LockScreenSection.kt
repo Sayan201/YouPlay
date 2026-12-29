@@ -11,8 +11,10 @@
 package com.music.bitchord.ui.screens.settings.sections
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,9 +66,9 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.lockscreen.LockScreenAccess
+import com.music.bitchord.ui.lockscreen.LockScreenLivePreview
 import com.music.bitchord.ui.lockscreen.LockScreenNotifications
 import com.music.bitchord.ui.screens.*
-import com.music.bitchord.ui.screens.settings.previews.LockScreenLivePreview
 
 /**
  * Modular Lock Screen Player settings sub-page (ported from BitChord v1.12).
@@ -86,6 +91,12 @@ fun LockScreenSection(
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
     val lockScreenNotifications by AppSettings.lockScreenNotifications.collectAsStateWithLifecycle()
     val lockScreenSeekbarStyle by AppSettings.lockScreenSeekbarStyle.collectAsStateWithLifecycle()
+    val playerProgressBarStyle by AppSettings.progressBarStyle.collectAsStateWithLifecycle()
+    val showLivePreviews by AppSettings.showSettingsLivePreviews.collectAsStateWithLifecycle()
+    val activeArtworkUrl by AppSettings.activeTrackArtworkUrl.collectAsStateWithLifecycle()
+    val activeTitle by AppSettings.activeTrackTitle.collectAsStateWithLifecycle()
+    val activeArtist by AppSettings.activeTrackArtist.collectAsStateWithLifecycle()
+    val effectiveSeekbarStyle = lockScreenSeekbarStyle ?: playerProgressBarStyle
 
     var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
     var notifAccess by remember { mutableStateOf(LockScreenNotifications.hasAccess(context)) }
@@ -111,32 +122,67 @@ fun LockScreenSection(
         }
     }
 
-    var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
     val scrollState = rememberScrollState()
+    val previewHeight = (LocalConfiguration.current.screenHeightDp * 0.28f).coerceIn(190f, 260f).dp
 
-    // Outer non-scrolling Column keeps the header and Lock Screen preview persistently
-    // pinned at the top while every option below scrolls smoothly beneath it.
+    // Matches ChordPlay's LockScreenSection: plain heading + pinned scaled-down
+    // real lock screen preview above the scrolling options (no docking search
+    // bar overlaid on the preview).
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(contentPadding),
+            .padding(top = contentPadding.calculateTopPadding()),
     ) {
-        SettingsSubPageHeader(
-            title = stringResource(R.string.lock_screen),
-            onBack = onBack,
-            searchQuery = searchQuery,
-            onSearchQueryChange = { searchQuery = it },
-            scrollState = scrollState,
+        Text(
+            text = stringResource(R.string.lock_screen),
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
         )
 
-        if (searchQuery.isBlank()) {
-            LockScreenLivePreview(notifAccessGranted = notifAccess)
+        if (showLivePreviews) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .height(previewHeight)
+                        .clip(RoundedCornerShape(22.dp))
+                        .alpha(if (lockScreenPlayer) 1f else 0.45f)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(22.dp),
+                        ),
+                ) {
+                    LockScreenLivePreview(
+                        largeClock = lockScreenLargeClock,
+                        tallArtwork = lockScreenTallArtwork,
+                        quickActions = lockScreenQuickActions,
+                        showNotifications = lockScreenNotifications && notifAccess,
+                        seekbarStyle = effectiveSeekbarStyle,
+                        artworkUrl = activeArtworkUrl,
+                        title = activeTitle?.takeIf { it.isNotBlank() } ?: "Midnight Signal",
+                        artist = activeArtist?.takeIf { it.isNotBlank() } ?: "YouPlay Preview",
+                        modifier = Modifier.height(previewHeight),
+                    )
+                }
+            }
         }
 
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(scrollState),
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
             SettingsGroup(
             header = stringResource(R.string.lock_screen),

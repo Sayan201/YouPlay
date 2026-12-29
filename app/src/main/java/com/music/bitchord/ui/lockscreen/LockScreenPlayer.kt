@@ -25,10 +25,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import com.music.bitchord.ui.player.lockScreenCoverRequest
 import com.music.bitchord.ui.player.lockScreenRendition
 import androidx.compose.ui.geometry.Size
@@ -1693,6 +1695,298 @@ private fun HomeIndicator(modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(Color.White),
     )
+}
+
+/**
+ * Scaled-down render of the real lock screen UI for Settings -> Lock Screen
+ * (matching ChordPlay's implementation). Renders inside a 390x844 virtual
+ * viewport scaled down so the clock, artwork crop, frosted card, seekbar
+ * style, quick actions, and optional notification pill reflect live changes.
+ */
+@Composable
+fun LockScreenLivePreview(
+    largeClock: Boolean,
+    tallArtwork: Boolean,
+    quickActions: Boolean,
+    showNotifications: Boolean,
+    seekbarStyle: ProgressBarStyle,
+    artworkUrl: String?,
+    title: String,
+    artist: String,
+    modifier: Modifier = Modifier,
+) {
+    val virtualWidth = 390.dp
+    val virtualHeight = 844.dp
+    val sampleSong = remember(title, artist, artworkUrl) {
+        Song(
+            videoId = "lock_screen_preview",
+            title = title,
+            artist = artist,
+            thumbnailUrl = artworkUrl,
+        )
+    }
+    val realNotifications by LockScreenNotifications.items.collectAsStateWithLifecycle()
+    val previewNotifications = remember(showNotifications, realNotifications, title, artist) {
+        if (!showNotifications) {
+            emptyList()
+        } else if (realNotifications.isNotEmpty()) {
+            realNotifications.take(2)
+        } else {
+            listOf(
+                LockScreenNotifItem(
+                    key = "preview_notif",
+                    appLabel = "YouPlay",
+                    title = title,
+                    text = artist,
+                    postTime = 0L,
+                    contentIntent = null,
+                    redacted = false,
+                ),
+            )
+        }
+    }
+    BoxWithConstraints(
+        modifier = modifier
+            .aspectRatio(virtualWidth / virtualHeight)
+            .background(Color(0xFF0A0A0E)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val scale = (maxHeight / virtualHeight).coerceAtMost(maxWidth / virtualWidth)
+        Box(
+            modifier = Modifier
+                .requiredSize(virtualWidth, virtualHeight)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+        ) {
+            LockScreenPreviewCanvas(
+                song = sampleSong,
+                width = virtualWidth,
+                height = virtualHeight,
+                largeClock = largeClock,
+                tallArtwork = tallArtwork,
+                quickActions = quickActions,
+                notifications = previewNotifications,
+                seekbarStyle = seekbarStyle,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LockScreenPreviewCanvas(
+    song: Song,
+    width: Dp,
+    height: Dp,
+    largeClock: Boolean,
+    tallArtwork: Boolean,
+    quickActions: Boolean,
+    notifications: List<LockScreenNotifItem>,
+    seekbarStyle: ProgressBarStyle,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val haze = remember { HazeState() }
+    val backdrop = rememberLayerBackdrop()
+    val artworkUrl = song.thumbnailUrl.artworkAt(PLAYER_ART_PX)
+    val blur = rememberFullArtworkBlurImage(song.thumbnailUrl, PLAYER_ART_PX)
+    val palette = rememberArtworkColors(song.thumbnailUrl, null)
+    var cardTop by remember { mutableStateOf(0.dp) }
+    val stillHeight = if (tallArtwork) width * 4f / 3f else width
+    val stillTop = artTop(cardTop, height, stillHeight)
+    val topBlurHeight = 24.dp + if (largeClock) 168.dp else 96.dp
+    val swipe = rememberLockScreenTrackSwipe(song)
+    val previewGlassLight: () -> Float = remember { { 0.5f } }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .hazeSource(haze)
+                .then(if (isGlassSupported()) Modifier.layerBackdrop(backdrop) else Modifier),
+        ) {
+            if (blur != null) {
+                FullArtworkBlurBackdrop(blur, Modifier.fillMaxSize())
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFF1F2A44),
+                                    Color(0xFF131624),
+                                    Color(0xFF090A10),
+                                ),
+                            ),
+                        ),
+                )
+            }
+            if (artworkUrl != null) {
+                AsyncImage(
+                    model = lockScreenCoverRequest(context, song.thumbnailUrl).build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .offset(y = stillTop)
+                        .fillMaxWidth()
+                        .height(stillHeight)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .offset(y = stillTop)
+                        .fillMaxWidth()
+                        .height(stillHeight)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF3E5C9A),
+                                    Color(0xFF6B3FA0),
+                                    Color(0xFF1A1F36),
+                                ),
+                            ),
+                        )
+                        .edgeFade(top = ART_TOP_FADE_FRACTION, bottom = ART_FADE_FRACTION),
+                )
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(topBlurHeight)
+                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.36f), 1f to Color.Transparent)),
+        )
+
+        CompositionLocalProvider(
+            LocalAppBackdrop provides backdrop,
+            LocalPlayerOverlayBackdrop provides backdrop,
+            LocalAppHazeState provides haze,
+            LocalGlassLight provides previewGlassLight,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 27.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .padding(top = 56.dp),
+                    ) {
+                        LockScreenClock(large = largeClock, haze = haze)
+                        if (notifications.isNotEmpty()) {
+                            Spacer(Modifier.height(14.dp))
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                            ) {
+                                notifications.forEach { item ->
+                                    LockScreenNotificationPill(
+                                        item = item,
+                                        haze = haze,
+                                        backdrop = backdrop,
+                                        palette = palette,
+                                        reduceDynamicBlur = true,
+                                        freezeGlassGeometry = { true },
+                                        onClick = {},
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                LockScreenNowPlaying(
+                    song = song,
+                    isPlaying = true,
+                    isLoading = false,
+                    positionMs = { 78_000L },
+                    durationMs = 214_000L,
+                    liked = true,
+                    canLike = true,
+                    hasNext = true,
+                    onToggleLike = {},
+                    onPrevious = {},
+                    onPlayPause = {},
+                    onNext = {},
+                    onSeek = {},
+                    lyricsOpen = false,
+                    onToggleLyrics = {},
+                    onOpenAudioOutput = {},
+                    palette = palette,
+                    seekbarStyle = seekbarStyle,
+                    swipe = swipe,
+                    modifier = Modifier
+                        .padding(horizontal = 13.dp)
+                        .onGloballyPositioned { cardTop = with(density) { it.positionInParent().y.toDp() } }
+                        .lockScreenArtworkGlass(
+                            shape = CardShape,
+                            palette = palette,
+                            haze = haze,
+                            backdrop = backdrop,
+                            reduceDynamicBlur = true,
+                            freezeGeometry = { true },
+                            blurRadiusDp = 16f,
+                            isQuickAction = false,
+                        )
+                        .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp),
+                )
+                Spacer(Modifier.height(19.dp))
+                if (!quickActions) {
+                    Spacer(Modifier.height(QUICK_ACTION_SIZE))
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 49.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        QuickAction(
+                            icon = rememberVectorPainter(Icons.Rounded.FlashlightOff),
+                            iconSize = DpSize(22.dp, 22.dp),
+                            contentDescription = stringResource(R.string.lock_screen_flashlight),
+                            active = false,
+                            haze = haze,
+                            backdrop = backdrop,
+                            palette = palette,
+                            reduceDynamicBlur = true,
+                            freezeGlassGeometry = { true },
+                            onClick = {},
+                        )
+                        QuickAction(
+                            icon = painterResource(R.drawable.ic_logo),
+                            iconSize = DpSize(28.dp, 18.dp),
+                            contentDescription = stringResource(R.string.lock_screen_open_app),
+                            active = false,
+                            haze = haze,
+                            backdrop = backdrop,
+                            palette = palette,
+                            reduceDynamicBlur = true,
+                            freezeGlassGeometry = { true },
+                            onClick = {},
+                        )
+                    }
+                }
+            }
+        }
+
+        HomeIndicator(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 8.dp),
+        )
+    }
 }
 
 
