@@ -4348,7 +4348,9 @@ class PlaybackService : MediaLibraryService() {
                         if (!prepared) break
                     }
                     val candidate = withContext(Dispatchers.IO) {
-                        QualityUpgrade.lookAgain(mediaId, playingSeconds, endRaceOnMiss = false)
+                        withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
+                            QualityUpgrade.lookAgain(mediaId, playingSeconds, endRaceOnMiss = false)
+                        }
                     }
                     if (candidate != null) {
                         found = candidate
@@ -9472,7 +9474,7 @@ class PlaybackService : MediaLibraryService() {
          * download, engine init, search, then the stream URL — and short
          * enough that a dead server costs a pause rather than a stall.
          */
-        const val SUBSTITUTE_TIMEOUT_MS = 20_000L
+        const val SUBSTITUTE_TIMEOUT_MS = 30_000L
         const val SOURCE_WAIT_START_MS = 2_500L
         const val PRELOAD_WARM_UP_WAIT_MS = 20_000L
         const val HQ_RETRY_DELAY_MS = 5_000L
