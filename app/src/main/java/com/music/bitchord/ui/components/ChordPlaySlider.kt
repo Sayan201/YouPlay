@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,13 +124,28 @@ fun ChordPlaySlider(
         lastStep = stepIndex
     }
 
+    val coercedValue = value.coerceIn(valueRange.start, valueRange.endInclusive)
+    val sliderState = remember(steps, valueRange) {
+        SliderState(
+            value = coercedValue,
+            steps = steps,
+            trackRange = valueRange,
+        )
+    }
+    LaunchedEffect(coercedValue) {
+        if (sliderState.value != coercedValue) {
+            sliderState.value = coercedValue
+        }
+    }
+
     Slider(
-        value = value.coerceIn(valueRange.start, valueRange.endInclusive),
-        onValueChange = onValueChange,
+        state = sliderState,
+        onValueChange = { newValue ->
+            sliderState.value = newValue
+            onValueChange(newValue)
+        },
         modifier = modifier,
         enabled = enabled,
-        valueRange = valueRange,
-        steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interaction,
         thumb = {
@@ -155,8 +171,8 @@ fun ChordPlaySlider(
             )
         },
         track = { state ->
-            val start = state.valueRange.start
-            val end = state.valueRange.endInclusive
+            val start = state.trackRange.start
+            val end = state.trackRange.endInclusive
             val span = end - start
             val fraction = if (span > 0f) {
                 ((state.value.coerceIn(start, end) - start) / span).coerceIn(0f, 1f)
