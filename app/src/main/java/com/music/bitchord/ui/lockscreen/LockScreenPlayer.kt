@@ -4,7 +4,9 @@ import android.app.PendingIntent
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -642,21 +644,47 @@ private fun LockScreenSleeve(
             )
         }
 
-        // The lyrics state: everything behind the card blurred and dimmed, as
-        // the main player's lyrics sit on its blurred cover.
+        // The lyrics state: in portrait the whole sleeve blurs behind the
+        // full-height lyrics; in landscape only the left artwork area softens
+        // so the album art stays visible under the lyrics and the right card
+        // remains crisp.
         val lyricsBlur by animateFloatAsState(
             targetValue = if (lyricsOpen) 1f else 0f,
             animationSpec = tween(if (lyricsOpen) 380 else 280, easing = FastOutSlowInEasing),
             label = "lockLyricsBlur",
         )
         if (lyricsBlur > 0f) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = lyricsBlur }
-                    .lockGlass(haze, lyricsBlurStyle)
-                    .background(Color.Black.copy(alpha = 0.22f)),
-            )
+            if (isLandscape) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.58f)
+                        .graphicsLayer { alpha = lyricsBlur }
+                        .lockGlass(haze, landscapeArtLyricsBlurStyle) {
+                            mask = Brush.horizontalGradient(
+                                0.0f to Color.Black,
+                                0.58f to Color.Black,
+                                1.0f to Color.Transparent,
+                            )
+                        }
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.42f),
+                                0.58f to Color.Black.copy(alpha = 0.34f),
+                                1.0f to Color.Transparent,
+                            ),
+                        ),
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = lyricsBlur }
+                        .lockGlass(haze, lyricsBlurStyle)
+                        .background(Color.Black.copy(alpha = 0.22f)),
+                )
+            }
         }
 
         chrome(haze, lockBackdrop, spotify && clipShowing, palette)
@@ -713,6 +741,14 @@ private val lyricsBlurStyle = HazeStyle(
     blurRadius = 56.dp,
     noiseFactor = 0f,
     fallbackTint = HazeTint(Color.Black.copy(alpha = 0.55f)),
+)
+
+private val landscapeArtLyricsBlurStyle = HazeStyle(
+    backgroundColor = Color.Transparent,
+    tints = emptyList(),
+    blurRadius = 18.dp,
+    noiseFactor = 0f,
+    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.34f)),
 )
 
 /**
@@ -938,6 +974,9 @@ private fun LockScreenChrome(
     }
 
     if (isLandscape) {
+        val context = LocalContext.current
+        val remoteArt = PlayerPlatform.host.rememberRemoteArtworkUrl(song)
+        val hasNotifications = notifications.isNotEmpty()
         Row(
             Modifier
                 .fillMaxSize()
@@ -945,7 +984,8 @@ private fun LockScreenChrome(
                 .padding(horizontal = 28.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            // Left column: clock over the artwork, or synced lyrics directly on top of the artwork.
+            Box(Modifier.weight(1.05f).fillMaxHeight()) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !lyricsOpen,
                     enter = fadeIn(tween(320)),
@@ -963,72 +1003,136 @@ private fun LockScreenChrome(
                     lyricsView()
                 }
             }
-            Spacer(Modifier.width(28.dp))
+            Spacer(Modifier.width(24.dp))
+            // Right column: single unified tall glass card (notifications or album art on top,
+            // playback controls below) + quick actions aligned underneath the card width.
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(bottom = 14.dp),
+                    .padding(top = statusTop + 8.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
-                        .widthIn(max = 460.dp),
-                    contentAlignment = Alignment.BottomCenter,
+                        .fillMaxWidth(0.86f)
+                        .widthIn(max = 380.dp)
+                        .lockScreenArtworkGlass(
+                            shape = CardShape,
+                            palette = palette,
+                            haze = haze,
+                            backdrop = backdrop,
+                            reduceDynamicBlur = reduceDynamicBlur,
+                            freezeGeometry = freezeGlassGeometry,
+                            blurRadiusDp = 16f,
+                            isQuickAction = false,
+                        )
+                        .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (notifications.isNotEmpty()) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(top = statusTop + 12.dp, bottom = 14.dp),
-                        ) {
-                            notifications.forEach { item ->
-                                LockScreenNotificationPill(
-                                    item = item,
-                                    haze = haze,
-                                    backdrop = backdrop,
-                                    palette = palette,
-                                    reduceDynamicBlur = reduceDynamicBlur,
-                                    freezeGlassGeometry = freezeGlassGeometry,
-                                    onClick = { item.contentIntent?.let(onOpenNotification) },
-                                )
+                    AnimatedContent(
+                        targetState = hasNotifications,
+                        transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(180)) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        label = "lockLandscapeCardTop",
+                    ) { showNotifs ->
+                        if (showNotifs) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
+                                notifications.forEach { item ->
+                                    LockScreenNotificationPill(
+                                        item = item,
+                                        haze = haze,
+                                        backdrop = backdrop,
+                                        palette = palette,
+                                        reduceDynamicBlur = reduceDynamicBlur,
+                                        freezeGlassGeometry = freezeGlassGeometry,
+                                        nested = true,
+                                        onClick = { item.contentIntent?.let(onOpenNotification) },
+                                    )
+                                }
+                            }
+                        } else {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val coverSize = minOf(maxWidth, maxHeight)
+                                val coverShape = RoundedCornerShape(22.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(coverSize)
+                                        .clip(coverShape)
+                                        .background(Color.White.copy(alpha = 0.06f))
+                                        .border(0.75.dp, Color.White.copy(alpha = 0.18f), coverShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (remoteArt.artworkAt(PLAYER_ART_PX) != null) {
+                                        AsyncImage(
+                                            model = lockScreenCoverRequest(context, remoteArt).build(),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_logo),
+                                            contentDescription = null,
+                                            tint = Color.White.copy(alpha = 0.45f),
+                                            modifier = Modifier.size(44.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp, bottom = 10.dp)
+                            .height(1.dp)
+                            .background(Color.White.copy(alpha = 0.10f)),
+                    )
+                    MediaCard(
+                        song = song,
+                        controller = controller,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        positionMs = { position.positionMs },
+                        durationMs = durationMs,
+                        hasNext = hasNext,
+                        lyricsOpen = lyricsOpen,
+                        onToggleLyrics = onToggleLyrics,
+                        onOpenAudioOutput = onOpenAudioOutput,
+                        palette = palette,
+                        seekbarStyle = seekbarStyle,
+                        swipe = swipe,
+                        haze = haze,
+                        backdrop = backdrop,
+                        reduceDynamicBlur = reduceDynamicBlur,
+                        freezeGlassGeometry = freezeGlassGeometry,
+                        wrapInGlass = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
+                    )
                 }
-                MediaCard(
-                    song = song,
-                    controller = controller,
-                    isPlaying = isPlaying,
-                    isLoading = isLoading,
-                    positionMs = { position.positionMs },
-                    durationMs = durationMs,
-                    hasNext = hasNext,
-                    lyricsOpen = lyricsOpen,
-                    onToggleLyrics = onToggleLyrics,
-                    onOpenAudioOutput = onOpenAudioOutput,
-                    palette = palette,
-                    seekbarStyle = seekbarStyle,
-                    swipe = swipe,
-                    haze = haze,
-                    backdrop = backdrop,
-                    reduceDynamicBlur = reduceDynamicBlur,
-                    freezeGlassGeometry = freezeGlassGeometry,
-                    modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .fillMaxWidth()
-                        .onGloballyPositioned { onCardTop(with(density) { it.positionInParent().y.toDp() }) },
-                )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
                 if (!quickActions) Spacer(Modifier.height(QUICK_ACTION_SIZE)) else Row(
                     Modifier
-                        .widthIn(max = 460.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
+                        .fillMaxWidth(0.86f)
+                        .widthIn(max = 380.dp)
+                        .padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     if (torchAvailable) {
@@ -1389,6 +1493,7 @@ private fun MediaCard(
     backdrop: Backdrop,
     reduceDynamicBlur: Boolean,
     freezeGlassGeometry: () -> Boolean,
+    wrapInGlass: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val signedIn = BitChordApplication.authStore.isSignedIn
@@ -1428,18 +1533,22 @@ private fun MediaCard(
         palette = palette,
         seekbarStyle = seekbarStyle,
         swipe = swipe,
-        modifier = modifier
-            .lockScreenArtworkGlass(
-                shape = CardShape,
-                palette = palette,
-                haze = haze,
-                backdrop = backdrop,
-                reduceDynamicBlur = reduceDynamicBlur,
-                freezeGeometry = freezeGlassGeometry,
-                blurRadiusDp = 16f,
-                isQuickAction = false,
-            )
-            .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp),
+        modifier = if (wrapInGlass) {
+            modifier
+                .lockScreenArtworkGlass(
+                    shape = CardShape,
+                    palette = palette,
+                    haze = haze,
+                    backdrop = backdrop,
+                    reduceDynamicBlur = reduceDynamicBlur,
+                    freezeGeometry = freezeGlassGeometry,
+                    blurRadiusDp = 16f,
+                    isQuickAction = false,
+                )
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp)
+        } else {
+            modifier
+        },
     )
 }
 
@@ -1503,23 +1612,32 @@ private fun LockScreenNotificationPill(
     palette: MeshPalette,
     reduceDynamicBlur: Boolean,
     freezeGlassGeometry: () -> Boolean,
+    nested: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
+    val surfaceModifier = if (nested) {
+        Modifier
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.09f), shape)
+            .border(0.75.dp, Color.White.copy(alpha = 0.16f), shape)
+    } else {
+        Modifier.lockScreenArtworkGlass(
+            shape = shape,
+            palette = palette,
+            haze = haze,
+            backdrop = backdrop,
+            reduceDynamicBlur = reduceDynamicBlur,
+            freezeGeometry = freezeGlassGeometry,
+            blurRadiusDp = 14f,
+            isQuickAction = true,
+        )
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .lockScreenArtworkGlass(
-                shape = shape,
-                palette = palette,
-                haze = haze,
-                backdrop = backdrop,
-                reduceDynamicBlur = reduceDynamicBlur,
-                freezeGeometry = freezeGlassGeometry,
-                blurRadiusDp = 14f,
-                isQuickAction = true,
-            )
+            .then(surfaceModifier)
             .clickable(
                 enabled = item.contentIntent != null,
                 interactionSource = remember { MutableInteractionSource() },
