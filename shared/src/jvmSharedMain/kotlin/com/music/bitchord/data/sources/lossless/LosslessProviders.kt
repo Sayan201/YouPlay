@@ -448,7 +448,7 @@ sealed class LosslessProvider(val id: String, val label: String, appVersion: Str
          */
         const val userAgent: String = LOSSLESS_USER_AGENT
 
-        val all: List<LosslessProvider> = listOf(Tidal, Qobuz, AppleMusic)
+        val all: List<LosslessProvider> by lazy { listOf(Tidal, Qobuz, AppleMusic) }
 
         private val timedClient by lazy {
             Http.transportClient.newBuilder()
