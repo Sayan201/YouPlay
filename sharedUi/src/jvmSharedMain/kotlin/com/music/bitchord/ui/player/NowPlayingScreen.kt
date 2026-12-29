@@ -349,11 +349,26 @@ fun NowPlayingScreen(
     val videoAspectState = PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
     val screenOrientation = rememberScreenOrientation()
     var fullscreenRequested by remember { mutableStateOf(false) }
+    var fullscreenForcedLandscape by remember { mutableStateOf(false) }
     val sideways = landscapePlayerAvailable(windowWidth, windowHeight)
-    LaunchedEffect(sideways) { if (!sideways) fullscreenRequested = false }
+    LaunchedEffect(sideways, videoMode) {
+        if (!sideways || !videoMode) {
+            fullscreenRequested = false
+            fullscreenForcedLandscape = false
+        }
+    }
+    val enterFullscreen = {
+        fullscreenRequested = true
+        if (!sideways) {
+            fullscreenForcedLandscape = true
+            screenOrientation.landscape()
+        }
+    }
     val exitFullscreen = {
+        val restorePortrait = fullscreenForcedLandscape
+        fullscreenForcedLandscape = false
         fullscreenRequested = false
-        screenOrientation.portrait()
+        if (restorePortrait) screenOrientation.portrait()
     }
 
     val canvas = rememberCanvasArtwork(song, enabled = !videoMode)?.takeUnless { videoMode }
@@ -944,8 +959,14 @@ fun NowPlayingScreen(
                     inPip = inPip,
                     videoMode = videoMode,
                     landscape = landscape,
+                    fullscreenRequested = fullscreenRequested,
                     videoRendered = videoRendered,
                     onVideoRenderedChange = { videoRendered = it },
+                    videoAspect = videoAspectState.value,
+                    videoControlsVisible = videoControlsVisible,
+                    videoControlsAlpha = videoControlsAlpha,
+                    onToggleVideoControls = { videoControlsVisible = !videoControlsVisible },
+                    onEnterFullscreen = enterFullscreen,
                     art = art,
                     coverPresentation = coverPresentation,
                     song = song,
@@ -1639,10 +1660,7 @@ fun NowPlayingScreen(
                             videoControlsVisible = videoControlsVisible,
                             videoControlsAlpha = videoControlsAlpha,
                             onToggleVideoControls = { videoControlsVisible = !videoControlsVisible },
-                            onToggleFullscreen = {
-                                fullscreenRequested = true
-                                screenOrientation.landscape()
-                            },
+                            onToggleFullscreen = enterFullscreen,
                             onOpenVideoQuality = { overlays.videoQuality = true },
                             swipeSettle = swipeSettle.value,
                             swipeThreshold = swipeThreshold,
@@ -1945,10 +1963,7 @@ fun NowPlayingScreen(
                         videoFullBleed = videoFullBleed,
                         onToggleVideoFullBleed = { PlayerSettings.setVideoFullBleed(!videoFullBleed) },
                         fullscreen = false,
-                        onToggleFullscreen = {
-                            fullscreenRequested = true
-                            screenOrientation.landscape()
-                        },
+                        onToggleFullscreen = enterFullscreen,
                         onOpenQuality = { overlays.videoQuality = true },
                         onEnterPip = { PlayerPlatform.host.enterPip() },
                         pipSupported = PlayerPlatform.host.pipSupported,
