@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -80,7 +80,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -98,7 +97,6 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -210,7 +208,7 @@ internal fun AudioOutputSheet(
     var dragY by remember { mutableFloatStateOf(0f) }
     var sheetHeight by remember { mutableIntStateOf(0) }
     var isVolumeInteracting by remember { mutableStateOf(false) }
-    val animatedDragY by animateFloatAsState(
+    val animatedDragYState = animateFloatAsState(
         targetValue = dragY,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -218,6 +216,7 @@ internal fun AudioOutputSheet(
         ),
         label = "audioSheetDragY",
     )
+    val scrollState = rememberScrollState()
 
     val speed = animationSpeed.coerceIn(0.5f, 2.0f)
 
@@ -255,15 +254,21 @@ internal fun AudioOutputSheet(
 
     PlayerBackHandler(enabled = true, onBack = requestDismiss)
 
-    val p = enterProgress.value.coerceIn(0f, 1f)
-    val dragAlpha = if (sheetHeight > 0) (1f - animatedDragY / sheetHeight).coerceIn(0f, 1f) else 1f
-    val combinedAlpha = p * dragAlpha
-
     Box(
         modifier = modifier
             .fillMaxSize()
             .containSheetGestures()
-            .background(Color.Black.copy(alpha = 0.44f * combinedAlpha))
+            // Read animated progress only in draw/layer phases so open, close,
+            // and drag animations never recompose the sheet body every frame.
+            .drawBehind {
+                val p = enterProgress.value.coerceIn(0f, 1f)
+                val dragAlpha = if (sheetHeight > 0) {
+                    (1f - animatedDragYState.value / sheetHeight).coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+                drawRect(Color.Black.copy(alpha = 0.44f * p * dragAlpha))
+            }
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -287,11 +292,12 @@ internal fun AudioOutputSheet(
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .heightIn(max = 560.dp)
                 .onSizeChanged { sheetHeight = it.height }
-                .offset { IntOffset(0, animatedDragY.roundToInt()) }
                 .graphicsLayer {
+                    val p = enterProgress.value.coerceIn(0f, 1f)
                     alpha = p
+                    val enterOffset = if (reduceAnimation) 0f else (1f - p) * slideOffsetPx
+                    translationY = enterOffset + animatedDragYState.value
                     if (!reduceAnimation) {
-                        translationY = (1f - p) * slideOffsetPx
                         val s = lerp(0.95f, 1f, p)
                         scaleX = s
                         scaleY = s
@@ -320,8 +326,7 @@ internal fun AudioOutputSheet(
                     }
                 }
                 .padding(horizontal = 16.dp)
-                .padding(top = 10.dp, bottom = 18.dp)
-                .verticalScroll(rememberScrollState()),
+                .padding(top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -366,8 +371,14 @@ internal fun AudioOutputSheet(
 
             Spacer(Modifier.height(10.dp))
 
+            // Keep scrolling on an inner container so scroll ticks never invalidate
+            // the outer glass backdrop blur, shadow, or pinned header.
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(scrollState)
+                    .padding(bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 outputs.forEach { device ->
@@ -513,12 +524,14 @@ private fun audioSheetIconModifier(
         .clip(CircleShape)
         .background(Color.White.copy(alpha = fillAlpha), CircleShape)
     if (!liquidGlass) return base
-    val sheen = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (highlighted) 0.24f else 0.14f),
-            Color.Transparent,
-        ),
-    )
+    val sheen = remember(highlighted) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (highlighted) 0.24f else 0.14f),
+                Color.Transparent,
+            ),
+        )
+    }
     return base
         .background(sheen, CircleShape)
         .border(0.6.dp, Color.White.copy(alpha = if (highlighted) 0.34f else 0.16f), CircleShape)

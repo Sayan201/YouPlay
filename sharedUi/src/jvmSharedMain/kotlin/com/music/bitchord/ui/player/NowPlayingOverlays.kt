@@ -214,7 +214,7 @@ internal fun PlayerBackHandlers(
     onDismissLyricsOffset: () -> Unit,
     lyricPicker: LyricsPicker,
 ) {
-    PlayerBackHandler(enabled = sideways && (videoMode || fullscreenRequested), onBack = onExitFullscreen)
+    PlayerBackHandler(enabled = sideways && fullscreenRequested, onBack = onExitFullscreen)
     PlayerBackHandler(enabled = panels.lyricsOpen, onBack = panels.closeLyrics)
     PlayerBackHandler(enabled = panels.queueOpen) { panels.queueOpen = false }
     PlayerBackHandler(enabled = overlays.audioOutput) { overlays.audioOutput = false }

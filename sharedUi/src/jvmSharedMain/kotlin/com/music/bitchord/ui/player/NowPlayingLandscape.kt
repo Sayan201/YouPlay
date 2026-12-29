@@ -16,14 +16,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
@@ -35,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -78,8 +83,14 @@ internal fun LandscapeAndVideoNowPlaying(
     inPip: Boolean,
     videoMode: Boolean,
     landscape: Boolean,
+    fullscreenRequested: Boolean = false,
     videoRendered: Boolean,
     onVideoRenderedChange: (Boolean) -> Unit,
+    videoAspect: Float = 16f / 9f,
+    videoControlsVisible: Boolean = true,
+    videoControlsAlpha: Float = 1f,
+    onToggleVideoControls: () -> Unit = {},
+    onEnterFullscreen: () -> Unit = {},
     art: PlayerArtwork,
     coverPresentation: CoverPresentation?,
     song: Song,
@@ -196,7 +207,7 @@ internal fun LandscapeAndVideoNowPlaying(
         return
     }
 
-    if (landscape && videoMode) {
+    if (landscape && videoMode && fullscreenRequested) {
         val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
         val elasticConfig by PlayerSettings.playerElasticConfig.collectAsStateWithLifecycle()
         val playbackSpeed by PlayerPlatform.host.playbackSpeed.collectAsStateWithLifecycle()
@@ -430,61 +441,138 @@ internal fun LandscapeAndVideoNowPlaying(
                     }
                 },
                 artwork = { artworkModifier ->
-                    LandscapeArtwork(
-                        artRequest = art.request,
-                        coverPresentation = coverPresentation,
-                        artLoaded = art.loaded,
-                        onArtState = art::onState,
-                        canvas = canvas,
-                        canvasRendered = canvasRenderedState.value,
-                        isPlaying = isPlaying,
-                        onCanvasRenderedChange = onCanvasRenderedChange,
-                        positionMs = if (scrub.scrubbing) (scrub.value * durationMs).toLong() else position.positionMs,
-                        pausedForTransition = dockMoving,
-                        sleeveShape = landscapeArtShape,
-                        shadowFraction = dockT,
-                        modifier = artworkModifier
-                            .then(
-                                if (dock != null) {
-                                    Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
-                                } else {
-                                    Modifier
+                    if (videoMode && !docking()) {
+                        val aspect = videoAspect.coerceIn(1f, 2.4f)
+                        Box(
+                            modifier = artworkModifier
+                                .then(
+                                    if (dock != null) {
+                                        Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .then(skipSwipeGesture)
+                                .graphicsLayer {
+                                    val t = dockT()
+                                    translationX = if (t >= 1f) swipeSettle else swipeSettle * t
                                 },
-                            )
-                            .drawWithContent {
-                                val pose = if (docking()) landscapeDockPose() else null
-                                if (pose != null) {
-                                    dockFrame.portalLeft = pose.left
-                                    dockFrame.portalTop = pose.top
-                                    dockFrame.portalScale = pose.scale
-                                    dockFrame.portalReady = true
-                                    sleeveLayer.record { this@drawWithContent.drawContent() }
+                        ) {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(2f / 3f)
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = 24.dp, end = 16.dp, top = 64.dp, bottom = 76.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val fitModifier = if (maxHeight > 0.dp && maxWidth / maxHeight > aspect) {
+                                    Modifier.fillMaxHeight().aspectRatio(aspect)
                                 } else {
-                                    dockFrame.portalReady = false
-                                    if (docking()) {
-                                        dockFrame.portalScale = 0f
+                                    Modifier.fillMaxWidth().aspectRatio(aspect)
+                                }
+                                HorizontalSeekZonesOverlay(
+                                    canSeekBy = isSeekable && !isLive && !controlsLocked,
+                                    onSeekBy = onSeekBy,
+                                    onSingleTap = {
+                                        if (panelOpen) {
+                                            panels.closePanels()
+                                        } else {
+                                            onToggleVideoControls()
+                                        }
+                                    },
+                                    modifier = fitModifier.clip(RoundedCornerShape(16.dp)),
+                                ) {
+                                    if (!videoRendered) {
+                                        VideoLoadingBackdrop(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .clip(RoundedCornerShape(16.dp)),
+                                        )
                                     }
-                                    drawContent()
+                                    MusicVideoSurface(
+                                        videoId = song.videoId,
+                                        fit = true,
+                                        onRenderedChanged = onVideoRenderedChange,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(16.dp)),
+                                    )
+                                    if (videoControlsVisible || videoControlsAlpha > 0f) {
+                                        VideoControlsDock(
+                                            fullscreen = false,
+                                            onToggleFullscreen = onEnterFullscreen,
+                                            onOpenQuality = onOpenVideoQuality,
+                                            onEnterPip = { PlayerPlatform.host.enterPip() },
+                                            pipSupported = PlayerPlatform.host.pipSupported,
+                                            showFullBleedToggle = false,
+                                            hazeState = playerHaze,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .graphicsLayer { alpha = videoControlsAlpha }
+                                                .padding(8.dp),
+                                        )
+                                    }
                                 }
                             }
-                            .then(skipSwipeGesture)
-                            .graphicsLayer {
-                                val t = dockT()
-                                val scale = if (t >= 1f) landscapeArtScale else 1f + (landscapeArtScale - 1f) * t
-                                scaleX = scale
-                                scaleY = scale
-                                translationX = if (t >= 1f) swipeSettle else swipeSettle * t
-                            }
-                            .clickable(
-                                enabled = panelOpen,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                panels.closePanels()
-                            },
-                    )
+                        }
+                    } else {
+                        LandscapeArtwork(
+                            artRequest = art.request,
+                            coverPresentation = coverPresentation,
+                            artLoaded = art.loaded,
+                            onArtState = art::onState,
+                            canvas = canvas,
+                            canvasRendered = canvasRenderedState.value,
+                            isPlaying = isPlaying,
+                            onCanvasRenderedChange = onCanvasRenderedChange,
+                            positionMs = if (scrub.scrubbing) (scrub.value * durationMs).toLong() else position.positionMs,
+                            pausedForTransition = dockMoving,
+                            sleeveShape = landscapeArtShape,
+                            shadowFraction = dockT,
+                            modifier = artworkModifier
+                                .then(
+                                    if (dock != null) {
+                                        Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .drawWithContent {
+                                    val pose = if (docking()) landscapeDockPose() else null
+                                    if (pose != null) {
+                                        dockFrame.portalLeft = pose.left
+                                        dockFrame.portalTop = pose.top
+                                        dockFrame.portalScale = pose.scale
+                                        dockFrame.portalReady = true
+                                        sleeveLayer.record { this@drawWithContent.drawContent() }
+                                    } else {
+                                        dockFrame.portalReady = false
+                                        if (docking()) {
+                                            dockFrame.portalScale = 0f
+                                        }
+                                        drawContent()
+                                    }
+                                }
+                                .then(skipSwipeGesture)
+                                .graphicsLayer {
+                                    val t = dockT()
+                                    val scale = if (t >= 1f) landscapeArtScale else 1f + (landscapeArtScale - 1f) * t
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationX = if (t >= 1f) swipeSettle else swipeSettle * t
+                                }
+                                .clickable(
+                                    enabled = panelOpen,
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    panels.closePanels()
+                                },
+                        )
+                    }
                 },
-                artworkLyrics = if (syncedLyricsEnabled && !hideLyricsPreview && !isLive && !panels.lyricsOpen) {
+                artworkLyrics = if (syncedLyricsEnabled && !hideLyricsPreview && !isLive && !panels.lyricsOpen && !videoMode) {
                     { compact ->
                         val baseSp = if (compact) 15.5f else 19.5f
                         val overlayFontSize = (baseSp * landscapeFontScale.scaleFactor).sp
