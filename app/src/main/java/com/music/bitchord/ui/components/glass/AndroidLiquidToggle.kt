@@ -71,6 +71,7 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -145,6 +146,7 @@ fun AndroidLiquidToggle(
             },
             onDragEnded = {
                 val wasDrag = didDrag
+                val genBefore = currentSettleGeneration()
                 lastEndedWithDrag = wasDrag
                 markEndedWithDrag(wasDrag)
                 didDrag = false
@@ -157,6 +159,10 @@ fun AndroidLiquidToggle(
                 if (next != currentChecked) {
                     haptics.play(if (next) Haptic.ToggleOn else Haptic.ToggleOff)
                     currentOnChange?.invoke(next)
+                    // Dialog-gated or rejected toggles (e.g. Enable logging) leave
+                    // `checked` unchanged so LaunchedEffect never fires to deflate
+                    // the pressed glass droplet. Deflate if no settle began shortly.
+                    if (!wasDrag) releaseIfUnsettled(genBefore)
                 } else {
                     animateToValue(fraction, pressed = false)
                 }
@@ -313,6 +319,7 @@ private class LiquidToggleMotion(
     private var pressJob: Job? = null
     private var releaseJob: Job? = null
     private var settleJob: Job? = null
+    private var unchangedReleaseJob: Job? = null
     private var settleGeneration: Int = 0
     private var pointerDown: Boolean = false
     private val velocityTracker = VelocityTracker()
@@ -332,6 +339,7 @@ private class LiquidToggleMotion(
             val down = awaitFirstDown(requireUnconsumed = false)
             down.consume()
             pointerDown = true
+            var completed = false
             try {
                 press()
                 var lastPos = down.position
@@ -340,6 +348,7 @@ private class LiquidToggleMotion(
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     if (!change.pressed) {
                         change.consume()
+                        completed = true
                         break
                     }
                     val delta = change.position - lastPos
@@ -351,10 +360,15 @@ private class LiquidToggleMotion(
                 }
             } finally {
                 pointerDown = false
+                if (!completed) {
+                    release()
+                }
             }
-            onDragEnded()
-            if (wasLastDrag()) {
-                release()
+            if (completed) {
+                onDragEnded()
+                if (wasLastDrag()) {
+                    release()
+                }
             }
         }
     }
@@ -367,6 +381,21 @@ private class LiquidToggleMotion(
     }
 
     private fun wasLastDrag(): Boolean = endedWithDrag
+
+    fun currentSettleGeneration(): Int = settleGeneration
+
+    fun releaseIfUnsettled(expectedGen: Int) {
+        if (reduceAnimation) return
+        unchangedReleaseJob?.cancel()
+        unchangedReleaseJob = scope.launch {
+            delay(64L)
+            if (settleGeneration == expectedGen && !pointerDown &&
+                (pressAnim.value > 0.001f || scaleXAnim.value != 1f || scaleYAnim.value != 1f)
+            ) {
+                release()
+            }
+        }
+    }
 
     fun updateValue(next: Float) {
         val coerced = if (next.isFinite()) next.coerceIn(0f, 1f) else valueAnim.value
@@ -424,6 +453,7 @@ private class LiquidToggleMotion(
 
     private fun press() {
         if (reduceAnimation) return
+        unchangedReleaseJob?.cancel()
         releaseJob?.cancel()
         pressJob?.cancel()
         pressJob = scope.launch {

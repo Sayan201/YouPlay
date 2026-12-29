@@ -244,6 +244,13 @@ internal class ManualUpgradeThrottle(private val cooldownMs: Long) {
         lastAcceptedAtMs = nowMs
         return 0L
     }
+
+    @Synchronized
+    fun release(acquiredAtMs: Long) {
+        if (lastAcceptedAtMs == acquiredAtMs) {
+            lastAcceptedAtMs = null
+        }
+    }
 }
 
 /**
@@ -1646,18 +1653,26 @@ class PlaybackService : MediaLibraryService() {
                 // source but never kept the upgrading state or asked the
                 // module for its lossless copy.
                 //
-                // Only substituted, non-lossless choices need this. A pinned
-                // YouTube URL has no source result to promote, and a lossless
-                // module result already satisfies the request.
-                if (StreamChoice.isSubstitute(videoId) &&
-                    serving.format.isLossless != true &&
+                // Substituted non-lossless choices and pinned YouTube URLs
+                // both bypass [resolveWithModulePriority] when hit from
+                // StreamChoice; arm the second look here so queued/cached
+                // tracks still hunt for lossless without waiting on decoder
+                // format callbacks.
+                if ((!StreamChoice.isSubstitute(videoId) || serving.format.isLossless != true) &&
+                    !OriginalVersion.isPinned(videoId) &&
                     QualityUpgrade.couldStillUpgrade(videoId, dataSpec.uri)
                 ) {
+                    val substitutedChoice = StreamChoice.isSubstitute(videoId)
+                    val playingFormat = if (substitutedChoice) {
+                        serving.format
+                    } else {
+                        NerdStats.pickedBitrateKbps(videoId)?.let { StreamFormat(kbps = it) }
+                    }
                     val pending = QualityUpgrade.settledForLess(
                         mediaId = videoId,
                         target = SourceResolver.targetIn(dataSpec.uri),
-                        playing = serving.format,
-                        servedBy = serving.sourceConfigId,
+                        playing = playingFormat,
+                        servedBy = if (substitutedChoice) serving.sourceConfigId else null,
                     )
                     if (!pending) NerdStats.onLosslessRaceEnd(videoId)
                 }
@@ -2579,6 +2594,11 @@ class PlaybackService : MediaLibraryService() {
 
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        // Crossfade/version-swap/upgrade starts the incoming decoder while
+        // formatListener is still on the outgoing player, so
+        // onAudioInputFormatChanged never fires for the incoming track.
+        audioFormatFor = incoming.currentMediaItem?.mediaId
+            ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -3053,6 +3073,11 @@ class PlaybackService : MediaLibraryService() {
         spareFilter = heldFilter
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        // Crossfade/version-swap/upgrade starts the incoming decoder while
+        // formatListener is still on the outgoing player, so
+        // onAudioInputFormatChanged never fires for the incoming track.
+        audioFormatFor = incoming.currentMediaItem?.mediaId
+            ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
 
@@ -4244,16 +4269,16 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun lookForBetterCopy(player: ExoPlayer, userInitiated: Boolean = false) {
-        if (!NetworkMonitor.online.value) return
-        val item = player.currentMediaItem ?: return
+    private fun lookForBetterCopy(player: ExoPlayer, userInitiated: Boolean = false): Boolean {
+        if (!NetworkMonitor.online.value) return false
+        val item = player.currentMediaItem ?: return false
         val mediaId = item.mediaId
         val uri = item.localConfiguration?.uri
         val alreadyPending = QualityUpgrade.isPending(mediaId)
         val shelved = QualityUpgrade.shelvedFor(mediaId)
-        if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) return
+        if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) return false
         if (upgradeJob?.isActive == true) {
-            if (upgradeFor == mediaId) return
+            if (upgradeFor == mediaId) return false
             cancelStaleUpgradeJob()
         }
         upgradeFor = mediaId
@@ -4310,7 +4335,19 @@ class PlaybackService : MediaLibraryService() {
             if (!QualityUpgrade.isPending(mediaId) &&
                 (uri == null || !adoptCachedTrack(mediaId, uri, playingSeconds))
             ) {
-                return@launch
+                val videoId = uri?.getQueryParameter("v")
+                val canForceManual = userInitiated &&
+                    videoId != null &&
+                    com.music.bitchord.download.Downloads.savedUri(this@PlaybackService, videoId) == null
+                if (!canForceManual || !QualityUpgrade.prepareRetry(
+                        mediaId = mediaId,
+                        uri = uri,
+                        target = SourceResolver.targetIn(uri!!),
+                        playing = NerdStats.pickedBitrateKbps(mediaId)?.let { StreamFormat(kbps = it) },
+                    )
+                ) {
+                    return@launch
+                }
             }
             val candidates = try {
                 var found: List<SourceStream> = emptyList()
@@ -4420,6 +4457,7 @@ class PlaybackService : MediaLibraryService() {
             NerdStats.clearUpgradeAvailable(mediaId)
             NerdStats.onLosslessRaceEnd(mediaId)
         }
+        return true
     }
 
     /**
@@ -4469,8 +4507,10 @@ class PlaybackService : MediaLibraryService() {
         }
         val hasShelvedOffer = QualityUpgrade.shelvedFor(mediaId) != null
         if (onlyIfShelved && !hasShelvedOffer) return
+        var acquiredAtMs: Long? = null
         if (!hasShelvedOffer) {
-            val remaining = manualUpgradeThrottle.tryAcquire(SystemClock.elapsedRealtime())
+            val nowMs = SystemClock.elapsedRealtime()
+            val remaining = manualUpgradeThrottle.tryAcquire(nowMs)
             if (remaining > 0) {
                 TrackLog.d(
                     "YouPlay",
@@ -4479,6 +4519,7 @@ class PlaybackService : MediaLibraryService() {
                 )
                 return
             }
+            acquiredAtMs = nowMs
         }
         OriginalVersion.unpin(mediaId)
         if (!hasShelvedOffer) {
@@ -4486,7 +4527,10 @@ class PlaybackService : MediaLibraryService() {
             QualityUpgrade.askByHand(mediaId)
         }
         TrackLog.d("YouPlay", "upgrade asked for by hand for $mediaId (shelved=$hasShelvedOffer)", about = mediaId)
-        lookForBetterCopy(player, userInitiated = true)
+        val started = lookForBetterCopy(player, userInitiated = true)
+        if (!started && acquiredAtMs != null) {
+            manualUpgradeThrottle.release(acquiredAtMs)
+        }
     }
 
     /**
@@ -5021,6 +5065,11 @@ class PlaybackService : MediaLibraryService() {
 
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        // Crossfade/version-swap/upgrade starts the incoming decoder while
+        // formatListener is still on the outgoing player, so
+        // onAudioInputFormatChanged never fires for the incoming track.
+        audioFormatFor = incoming.currentMediaItem?.mediaId
+            ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -5968,9 +6017,9 @@ class PlaybackService : MediaLibraryService() {
                 Pair(localBitrateCache[mediaId], TelemetryProvenance.AUTHORITATIVE)
             NerdStats.declaredFormat(mediaId)?.kbps != null ->
                 Pair(NerdStats.declaredFormat(mediaId)?.kbps, TelemetryProvenance.AUTHORITATIVE)
-            NerdStats.pickedBitrateKbps(mediaId) != null ->
+            !isLossless && NerdStats.pickedBitrateKbps(mediaId) != null ->
                 Pair(NerdStats.pickedBitrateKbps(mediaId), TelemetryProvenance.AUTHORITATIVE)
-            dsd == null && isRawPcm && pcmDataRate != null ->
+            dsd == null && (isRawPcm || isLossless) && pcmDataRate != null ->
                 Pair(pcmDataRate, TelemetryProvenance.DERIVED)
             else ->
                 Pair(null, TelemetryProvenance.UNKNOWN)

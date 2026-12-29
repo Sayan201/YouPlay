@@ -3,14 +3,21 @@ import java.util.Properties
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
-    id("com.android.library")
+    id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = "com.music.bitchord.shared"
+        compileSdk = 37
+        minSdk = 26
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+        }
+        lint {
+            checkReleaseBuilds = false
+            abortOnError = false
         }
     }
 
@@ -87,12 +94,3 @@ val genLosslessUserAgent by tasks.registering {
     }
 }
 kotlin.sourceSets.named("jvmSharedMain") { kotlin.srcDir(genLosslessUserAgent) }
-
-android {
-    namespace = "com.music.bitchord.shared"
-    compileSdk = 37
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = false
-    }
-}

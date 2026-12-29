@@ -31,16 +31,26 @@ val CMP_DESKTOP =
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
-    id("com.android.library")
+    id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = "com.music.bitchord.sharedui"
+        compileSdk = 37
+        minSdk = 26
+        androidResources {
+            enable = true
+        }
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+        }
+        lint {
+            checkReleaseBuilds = false
+            abortOnError = false
         }
     }
 
@@ -96,22 +106,10 @@ kotlin {
             // The phone's own versions, so nothing here moves them.
             implementation("org.jetbrains.compose.ui:ui-tooling-preview:$cmp")
             implementation("androidx.activity:activity-compose:1.13.1")
-            implementation("androidx.core:core-ktx:1.18.0")
+            implementation("androidx.core:core-ktx:1.20.0")
             implementation("androidx.appcompat:appcompat:1.8.0")
             implementation("androidx.palette:palette-ktx:1.1.0")
         }
-    }
-}
-
-android {
-    namespace = "com.music.bitchord.sharedui"
-    compileSdk = 37
-    defaultConfig {
-        minSdk = 26
-    }
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = false
     }
 }
 
