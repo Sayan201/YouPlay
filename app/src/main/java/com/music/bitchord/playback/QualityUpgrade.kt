@@ -230,6 +230,31 @@ object QualityUpgrade {
     /** Whether [mediaId] is worth a second look — and hasn't already had one. */
     fun isPending(mediaId: String?) = mediaId != null && pending.containsKey(mediaId)
 
+    /** Whether upgrades for [mediaId] were refused after a failed swap this session. */
+    fun isRefused(mediaId: String?): Boolean = mediaId != null && mediaId in refused
+
+    /**
+     * Re-opens [mediaId] for another continuous HQ lookup retry after a pause,
+     * unless upgrades were refused, disabled, or the track already carries a
+     * non-hand-asked upgrade marker.
+     */
+    fun prepareRetry(
+        mediaId: String,
+        uri: Uri?,
+        target: TrackMatcher.Target,
+        playing: StreamFormat?,
+        servedBy: String? = null,
+    ): Boolean {
+        if (target.title.isBlank() || target.isVideo) return false
+        if (mediaId in refused || OriginalVersion.isPinned(mediaId)) return false
+        if (!SourceResolver.canSubstituteForYouTube()) return false
+        if (uri != null && mediaId !in handAsked && uri.getQueryParameter(MARKER) != null) return false
+        asked -= mediaId
+        pending[mediaId] = Pending(target, inFlight = null, playing = playing, servedBy = servedBy)
+        NerdStats.onLosslessRaceStart(mediaId)
+        return true
+    }
+
     /**
      * Tracks whose upgrade broke the playback it was supposed to improve.
      *
@@ -424,7 +449,11 @@ object QualityUpgrade {
         }
     }
 
-    suspend fun lookAgain(mediaId: String, playingDurationSec: Int?): SourceStream? {
+    suspend fun lookAgain(
+        mediaId: String,
+        playingDurationSec: Int?,
+        endRaceOnMiss: Boolean = true,
+    ): SourceStream? {
         val waiting = pending[mediaId] ?: return null
         var found: SourceStream? = null
         /**
@@ -531,7 +560,7 @@ object QualityUpgrade {
             // Only a *no* ends the race here. A yes leaves the badge up for
             // the caller to close out when the swap it describes has actually
             // happened — see this function's own documentation.
-            if (found == null) NerdStats.onLosslessRaceEnd(mediaId)
+            if (endRaceOnMiss && found == null) NerdStats.onLosslessRaceEnd(mediaId)
         }
     }
 

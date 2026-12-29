@@ -4311,9 +4311,66 @@ class PlaybackService : MediaLibraryService() {
             ) {
                 return@launch
             }
-            val better = withContext(Dispatchers.IO) {
-                QualityUpgrade.lookAgain(mediaId, playingSeconds)
-            } ?: return@launch
+            val better = try {
+                var found: SourceStream? = null
+                var attempt = 0
+                while (isActive) {
+                    val liveState = withContext(Dispatchers.Main) {
+                        val active = this@PlaybackService.player
+                        val current = active?.currentMediaItem?.takeIf { it.mediaId == mediaId }
+                        Triple(
+                            current != null,
+                            active?.isPlaying == true,
+                            current?.localConfiguration?.uri,
+                        )
+                    }
+                    val (stillCurrent, isCurrentlyPlaying, liveUri) = liveState
+                    if (!stillCurrent ||
+                        QualityUpgrade.isRefused(mediaId) ||
+                        OriginalVersion.isPinned(mediaId) ||
+                        !SourceResolver.canSubstituteForYouTube()
+                    ) {
+                        break
+                    }
+                    if (!NetworkMonitor.online.value || !isCurrentlyPlaying) {
+                        delay(HQ_RETRY_DELAY_MS)
+                        continue
+                    }
+                    if (attempt > 0) {
+                        if (liveUri == null) break
+                        SourceRegistry.clearCompletedAddonTrackCalls()
+                        val prepared = QualityUpgrade.prepareRetry(
+                            mediaId = mediaId,
+                            uri = liveUri,
+                            target = SourceResolver.targetIn(liveUri),
+                            playing = NerdStats.pickedBitrateKbps(mediaId)?.let { StreamFormat(kbps = it) },
+                        )
+                        if (!prepared) break
+                    }
+                    val candidate = withContext(Dispatchers.IO) {
+                        QualityUpgrade.lookAgain(mediaId, playingSeconds, endRaceOnMiss = false)
+                    }
+                    if (candidate != null) {
+                        found = candidate
+                        break
+                    }
+                    attempt++
+                    TrackLog.d(
+                        "YouPlay",
+                        "no HQ upgrade yet for $mediaId (attempt $attempt); retrying in ${HQ_RETRY_DELAY_MS / 1000}s",
+                        about = mediaId,
+                    )
+                    delay(HQ_RETRY_DELAY_MS)
+                }
+                found
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                NerdStats.onLosslessRaceEnd(mediaId)
+                throw cancelled
+            }
+            if (better == null) {
+                NerdStats.onLosslessRaceEnd(mediaId)
+                return@launch
+            }
             if (!switchNow) {
                 // Do not auto-switch mid-song after YouTube already started playing:
                 // different masters can drift or mismatch. Keep the ready upgrade
@@ -9418,6 +9475,7 @@ class PlaybackService : MediaLibraryService() {
         const val SUBSTITUTE_TIMEOUT_MS = 20_000L
         const val SOURCE_WAIT_START_MS = 2_500L
         const val PRELOAD_WARM_UP_WAIT_MS = 20_000L
+        const val HQ_RETRY_DELAY_MS = 5_000L
 
         /**
          * How much of a track has to be left for a mid-track quality swap to

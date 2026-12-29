@@ -2288,15 +2288,17 @@ fun ChordPlayQualityBadgePill(
     val badgeLabel = when {
         song.isLive -> "Live • $qualityBadge"
         isVideoPlayback -> "Video • $qualityBadge"
-        isLoading || stillRacing || !hasMeasuredAudio -> "Processing..."
         stats?.isHiRes == true -> listOfNotNull("Hi-Res Lossless", khzText).joinToString(" · ")
         stats?.isLossless == true -> listOfNotNull("Lossless", khzText).joinToString(" · ")
         stats?.isDolbyAtmos == true -> listOfNotNull("Dolby Atmos", khzText).joinToString(" · ")
-        else -> {
+        hasMeasuredAudio -> {
             val codec = NerdStats.codecLabel(stats?.mimeType) ?: "Audio"
             listOfNotNull(codec, khzText ?: stats?.bitrateKbps?.let { "${it} kbps" }).joinToString(" · ")
         }
+        else -> "Audio"
     }
+    val showProcessingIndicator = !song.isLive && !isVideoPlayback &&
+        ((stillRacing && stats?.isLossless != true) || !hasMeasuredAudio)
 
     val surfaceModifier = Modifier.playerLiquidGlassSurface(
         shape = CircleShape,
@@ -2343,6 +2345,20 @@ fun ChordPlayQualityBadgePill(
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
+        if (showProcessingIndicator) {
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(11.dp)
+                    .background(Color.White.copy(alpha = 0.28f)),
+            )
+            CircularProgressIndicator(
+                color = Color.White.copy(alpha = 0.88f),
+                trackColor = Color.White.copy(alpha = 0.18f),
+                strokeWidth = 1.6.dp,
+                modifier = Modifier.size(11.dp),
+            )
+        }
     }
 }
 

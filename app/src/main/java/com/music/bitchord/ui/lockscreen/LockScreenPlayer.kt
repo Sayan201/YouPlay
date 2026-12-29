@@ -526,19 +526,25 @@ private fun LockScreenSleeve(
                     Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.56f)
+                        .fillMaxWidth(0.68f)
                         .graphicsLayer {
                             alpha = stillAlpha
                             compositingStrategy = CompositingStrategy.Offscreen
                         }
                         .drawWithContent {
                             drawContent()
+                            val fadeStart = size.width * 0.34f
                             drawRect(
                                 brush = Brush.horizontalGradient(
-                                    0.0f to Color.Black,
-                                    0.45f to Color.Black,
-                                    0.98f to Color.Transparent,
+                                    colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                        val t = i / FADE_CURVE_STOPS.toFloat()
+                                        t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                    },
+                                    startX = fadeStart,
+                                    endX = size.width,
                                 ),
+                                topLeft = Offset(fadeStart, 0f),
+                                size = Size(size.width - fadeStart, size.height),
                                 blendMode = BlendMode.DstIn,
                             )
                         }
@@ -569,7 +575,7 @@ private fun LockScreenSleeve(
                     isLandscape -> Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.56f)
+                        .fillMaxWidth(0.68f)
                     else -> Modifier
                         .offset(y = clipTop)
                         .fillMaxWidth()
@@ -591,6 +597,33 @@ private fun LockScreenSleeve(
                 // The clip's top edge: a video surface won't take a fade from a
                 // layer round it, so the blurred cover is drawn back over it
                 // instead, solid above the clip and dissolving down into it.
+                if (!spotify && isLandscape && clipShowing) {
+                    val clipWidthPx = with(density) { (width * 0.68f).toPx() }
+                    val fadeStartPx = clipWidthPx * 0.34f
+                    SleeveBackdrop(
+                        blur,
+                        backdropFrame,
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                            val t = i / FADE_CURVE_STOPS.toFloat()
+                                            t to Color.Black.copy(alpha = smootherStep(t))
+                                        },
+                                        startX = fadeStartPx,
+                                        endX = clipWidthPx,
+                                    ),
+                                    topLeft = Offset(fadeStartPx, 0f),
+                                    size = Size((size.width - fadeStartPx).coerceAtLeast(0f), size.height),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            },
+                    )
+                }
                 if (!spotify && !isLandscape && clipShowing) {
                     val clipTopPx = with(density) { clipTop.toPx() }
                     val fadePx = with(density) { (clipHeight * ART_TOP_FADE_FRACTION).toPx() }
@@ -661,20 +694,24 @@ private fun LockScreenSleeve(
                     Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.58f)
+                        .fillMaxWidth(0.68f)
                         .graphicsLayer { alpha = lyricsBlur }
                         .lockGlass(haze, landscapeArtLyricsBlurStyle) {
                             mask = Brush.horizontalGradient(
-                                0.0f to Color.Black,
-                                0.58f to Color.Black,
-                                1.0f to Color.Transparent,
+                                colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                    val t = i / FADE_CURVE_STOPS.toFloat()
+                                    val stop = 0.40f + 0.60f * t
+                                    stop to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                },
                             )
                         }
                         .background(
                             Brush.horizontalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.42f),
-                                0.58f to Color.Black.copy(alpha = 0.34f),
-                                1.0f to Color.Transparent,
+                                colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                    val t = i / FADE_CURVE_STOPS.toFloat()
+                                    val stop = 0.40f + 0.60f * t
+                                    stop to Color.Black.copy(alpha = 0.42f * (1f - smootherStep(t)))
+                                },
                             ),
                         ),
                 )
@@ -983,11 +1020,11 @@ private fun LockScreenChrome(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 28.dp, vertical = 20.dp),
+                .padding(start = 28.dp, end = 48.dp, top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Left column: clock over the artwork, or synced lyrics directly on top of the artwork.
-            Box(Modifier.weight(1.05f).fillMaxHeight()) {
+            Box(Modifier.weight(0.96f).fillMaxHeight()) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !lyricsOpen,
                     enter = fadeIn(tween(320)),
@@ -1005,12 +1042,12 @@ private fun LockScreenChrome(
                     lyricsView()
                 }
             }
-            Spacer(Modifier.width(24.dp))
-            // Right column: single unified tall glass card (notifications or album art on top,
-            // playback controls below) + quick actions aligned underneath the card width.
+            Spacer(Modifier.width(16.dp))
+            // Right column: single unified tall glass card shifted gently left so the blur
+            // space on both sides reads symmetrically, with quick actions aligned underneath.
             Column(
                 Modifier
-                    .weight(1f)
+                    .weight(1.04f)
                     .fillMaxHeight()
                     .padding(top = statusTop + 8.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1019,7 +1056,7 @@ private fun LockScreenChrome(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(0.86f)
+                        .fillMaxWidth(0.88f)
                         .widthIn(max = 380.dp)
                         .lockScreenArtworkGlass(
                             shape = CardShape,
@@ -1132,7 +1169,7 @@ private fun LockScreenChrome(
                 Spacer(Modifier.height(14.dp))
                 if (!quickActions) Spacer(Modifier.height(QUICK_ACTION_SIZE)) else Row(
                     Modifier
-                        .fillMaxWidth(0.86f)
+                        .fillMaxWidth(0.88f)
                         .widthIn(max = 380.dp)
                         .padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,

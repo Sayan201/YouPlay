@@ -30,6 +30,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.absoluteValue
@@ -40,6 +41,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import com.music.bitchord.ui.components.optimizedHazeEffect
+import com.music.bitchord.ui.graphics.FADE_CURVE_STOPS
+import com.music.bitchord.ui.graphics.smootherStep
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -164,6 +167,8 @@ internal fun LandscapePlayerLayout(
     queuePane: @Composable () -> Unit,
     onSelectPane: (PlayerPane) -> Unit = {},
     onOpenPipeline: (() -> Unit)? = null,
+    onOpenMenu: (() -> Unit)? = null,
+    showRevertCue: Boolean = false,
     queueIcon: ImageVector = BitChordIcons.Queue,
     palette: MeshPalette = remember { MeshPalette(emptyList()) },
     modifier: Modifier = Modifier,
@@ -183,11 +188,11 @@ internal fun LandscapePlayerLayout(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val compact = maxHeight < LANDSCAPE_COMPACT_HEIGHT
 
-            // 1. Left Hero Area: Edge-to-edge full bleed artwork (0 padding on left/top/bottom)
+            // 1. Left Hero Area: Edge-to-edge full bleed artwork dissolving progressively into the backdrop
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.50f)
+                    .fillMaxWidth(0.60f)
                     .align(Alignment.CenterStart),
             ) {
                 artwork(Modifier.fillMaxSize())
@@ -196,7 +201,21 @@ internal fun LandscapePlayerLayout(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .fillMaxWidth()
+                            .fillMaxWidth(0.92f)
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                            val t = i / FADE_CURVE_STOPS.toFloat()
+                                            val mapped = 0.62f + 0.38f * t
+                                            mapped to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                        },
+                                    ),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
                             .background(
                                 Brush.verticalGradient(
                                     0.0f to Color.Transparent,
@@ -207,7 +226,7 @@ internal fun LandscapePlayerLayout(
                             )
                             .padding(
                                 start = if (compact) 16.dp else 20.dp,
-                                end = if (compact) 16.dp else 10.dp,
+                                end = if (compact) 24.dp else 36.dp,
                                 top = if (compact) 20.dp else 40.dp,
                                 bottom = if (compact) 72.dp else 132.dp,
                             ),
@@ -216,10 +235,11 @@ internal fun LandscapePlayerLayout(
                     }
                 }
 
-                // Frosted action capsule centered at bottom of album art area
+                // Frosted action capsule centered under the visual artwork half
                 Box(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(0.84f)
                         .padding(bottom = 20.dp)
                         .defaultMinSize(minHeight = 44.dp),
                     contentAlignment = Alignment.Center,
@@ -339,6 +359,8 @@ internal fun LandscapePlayerLayout(
                     currentPane = pane,
                     onSelectPane = onSelectPane,
                     onOpenPipeline = onOpenPipeline,
+                    onOpenMenu = onOpenMenu,
+                    showRevertCue = showRevertCue,
                     queueIcon = queueIcon,
                     palette = palette,
                     compact = compact,
@@ -402,6 +424,8 @@ internal fun LandscapeSideRail(
     onSelectPane: (PlayerPane) -> Unit,
     onOpenPipeline: (() -> Unit)?,
     palette: MeshPalette,
+    onOpenMenu: (() -> Unit)? = null,
+    showRevertCue: Boolean = false,
     queueIcon: ImageVector = BitChordIcons.Queue,
     compact: Boolean = false,
     modifier: Modifier = Modifier,
@@ -520,8 +544,23 @@ internal fun LandscapeSideRail(
                 onClick = { onSelectPane(PlayerPane.Queue) },
             )
 
-            // 4. Below-divider utilities: Audio Pipeline
-            if (onOpenPipeline != null) {
+            // 4. Below-divider utility: More / Undo menu (moved off artwork capsule to avoid duplicating the quality pill)
+            if (onOpenMenu != null) {
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = 2.dp)
+                        .width(20.dp)
+                        .height(1.dp)
+                        .background(Color.White.copy(alpha = 0.15f)),
+                )
+                SideRailItem(
+                    icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
+                    selected = false,
+                    contentDescription = stringResource(Res.string.more),
+                    itemSize = itemSize,
+                    onClick = onOpenMenu,
+                )
+            } else if (onOpenPipeline != null) {
                 Box(
                     modifier = Modifier
                         .padding(vertical = 2.dp)
@@ -626,13 +665,19 @@ internal fun LandscapeArtwork(
                 }
                 .drawWithContent {
                     drawContent()
-                    // Dissolve right edge smoothly into transparency
+                    // Dissolve right edge progressively on a smootherstep curve with no seam
+                    val fadeStart = size.width * 0.38f
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            0.00f to Color.Black,
-                            0.40f to Color.Black,
-                            0.96f to Color.Transparent,
+                            colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                val t = i / FADE_CURVE_STOPS.toFloat()
+                                t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                            },
+                            startX = fadeStart,
+                            endX = size.width,
                         ),
+                        topLeft = Offset(fadeStart, 0f),
+                        size = Size(size.width - fadeStart, size.height),
                         blendMode = BlendMode.DstIn,
                     )
                 },
@@ -1006,29 +1051,6 @@ internal fun LandscapeArtworkActions(
                     }
                 }
             }
-        }
-
-        // 5. Three dots (More / Undo)
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        haptics.play(Haptic.Tap)
-                        onOpenMenu()
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
-                contentDescription = stringResource(Res.string.more),
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(22.dp),
-            )
         }
     }
 }

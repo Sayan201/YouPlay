@@ -401,6 +401,8 @@ internal fun LandscapeAndVideoNowPlaying(
                     }
                 },
                 onOpenPipeline = onOpenPipeline,
+                onOpenMenu = onOpenMenu,
+                showRevertCue = showRevertCue,
                 queueIcon = playerQueueIcon(
                     repeatMode = repeatMode,
                     shuffleEnabled = shuffleEnabled,
