@@ -5,8 +5,8 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
 - **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.4.0"`, `versionCode = 184` (`app/build.gradle.kts`)
 - **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "YouPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
-- **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.14.9` · AGP `8.13.2` + overridden R8 `8.13.25` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app`/`:shared`/`:sharedUi` `compileSdk 37` (`:app` `targetSdk 36` / `minSdk 26`) · Go `1.27.0` (`backend/`).
-- **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.2`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, coroutines `1.11.0`, Coil `3.4.0`, Haze `1.7.2`, jsoup `1.24.1`, protobuf-javalite `4.37.1`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.32.0`, SMBJ `0.15.0`, Cast `22.3.1`, Auth `22.0.0`.
+- **Stack**: No `libs.versions.toml` (inline versions). Gradle `9.9.4` · AGP `9.5.3` (built-in Kotlin for `:app`, `com.android.kotlin.multiplatform.library` w/ `kotlin { android { ... } }` for `:shared`/`:sharedUi`) · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app`/`:shared`/`:sharedUi` `compileSdk 37` (`targetSdk 36` / `minSdk 26`) · Go `1.27.0` (`backend/`).
+- **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), `core-ktx:1.20.0`, `mediarouter:1.9.1`, Media3 `1.11.2`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, coroutines `1.11.0`, Coil `3.4.0`, Haze `1.7.2`, jsoup `1.24.1`, protobuf-javalite `4.37.1`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.32.0`, SMBJ `0.15.0`, Cast `23.0.0`, Auth `22.0.0`.
 
 ## Module Map (`settings.gradle.kts`)
 
@@ -40,7 +40,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 ## Critical Gotchas
 
 - **Release signing fails hard**: Missing `keystore.properties` or env vars (`ANDROID_KEYSTORE_PATH`/`KEYSTORE_FILE`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) throws `GradleException` for `*Release` tasks. `benchmark` is `initWith(release)` (debug-signed, `.benchmark` suffix).
-- **Do NOT drop R8 `8.13.25` override**: Prevents `NowPlayingScreen` debug `VerifyError` and Kotlin 2.3 metadata warnings while AGP bundles older R8.
+- **AGP 9 built-in Kotlin & KMP plugin**: `:app` uses AGP 9 built-in Kotlin (do NOT re-add `org.jetbrains.kotlin.android`). `:shared` and `:sharedUi` use `com.android.kotlin.multiplatform.library` with `kotlin { android { ... } }` (`androidLibrary` is deprecated in AGP 9.1+, and `:sharedUi` keeps `androidResources { enable = true }` for `compose.resources`). R8 override removed since AGP `9.5.3` bundles R8 9.5+ (past the `8.11.32` `NowPlayingScreen` debug dex fix).
 - **NewPipeExtractor pinned to `v0.26.3`**: `v0.26.4` breaks player-JS parsing. `:app` strips upstream `Utils*.class` (`stripNewPipeExtractorUtils`) and declares transitive deps manually — re-derive on bump.
 - **Dual Ktor/serialization**: `:app`/`:shared` use Ktor `3.5.2` + serialization `1.11.0`; `:desktopApp` uses Ktor `3.0.3` + serialization `1.7.3`. Keep `CMP_DESKTOP` aligned with `:desktopApp` (Linux `1.12.0` vs Windows `1.10.3`).
 - **Stale upstream docs/scripts**: `backend/go.mod` still references BitChord. Trust `app/build.gradle.kts`, `settings.gradle.kts`, `backend/go.mod`, and `.github/workflows/android-*.yml`.
