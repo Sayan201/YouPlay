@@ -25,6 +25,8 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.DownloadFormat
 import com.music.bitchord.data.settings.DownloadQuality
+import com.music.bitchord.data.sources.SourceKind
+import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.SourceStream
 import com.music.bitchord.data.sources.StreamFormat
@@ -174,6 +176,7 @@ object Downloads {
 
     /** Waiting, in the order asked for. Guarded by [lock]. */
     private val pending = LinkedHashMap<String, Song>()
+    private val pendingOptions = HashMap<String, DownloadRequestOptions>()
     private val managedRequests = mutableSetOf<String>()
 
     private val lock = Any()
@@ -190,6 +193,7 @@ object Downloads {
      * Guarded by [lock].
      */
     private val running = LinkedHashMap<String, Job?>()
+    private val runningOptions = HashMap<String, DownloadRequestOptions>()
 
     private val indexReady = CompletableDeferred<Unit>()
 
@@ -285,7 +289,13 @@ object Downloads {
      * @param from what release this track was asked for as part of, when it was
      *   one of many. Used by the download manager's progress rows.
      */
-    fun enqueue(context: Context, song: Song, from: String? = null, managedPlaylist: Boolean = false) {
+    fun enqueue(
+        context: Context,
+        song: Song,
+        from: String? = null,
+        managedPlaylist: Boolean = false,
+        options: DownloadRequestOptions = DownloadRequestOptions.fromSettings(),
+    ) {
         val id = song.videoId
         if (!managedPlaylist) {
             keepDownloads(listOf(id))
@@ -298,7 +308,7 @@ object Downloads {
             // connection that allowed it and is none of this check's business.
             val inFlight = _active.value[id]
             if (inFlight !is DownloadState.Queued && inFlight !is DownloadState.Running) {
-                DownloadSession.queued(song, from)
+                DownloadSession.queued(song, from, options)
                 fail(id, WIFI_ONLY_REFUSAL)
             }
             return
@@ -306,10 +316,11 @@ object Downloads {
         synchronized(lock) {
             if (id in pending || id in running) return
             pending[id] = song
+            pendingOptions[id] = options
             if (managedPlaylist) managedRequests.add(id)
         }
         _active.update { it + (id to DownloadState.Queued) }
-        DownloadSession.queued(song, from)
+        DownloadSession.queued(song, from, options)
 
         val app = context.applicationContext
         runCatching {
@@ -321,6 +332,7 @@ object Downloads {
             Log.w(TAG, "could not start the download service: ${it.message}")
             synchronized(lock) {
                 pending.remove(id)
+                pendingOptions.remove(id)
                 managedRequests.remove(id)
             }
             fail(id, "Downloads can't start right now")
@@ -339,8 +351,10 @@ object Downloads {
     fun cancel(videoId: String) {
         val job = synchronized(lock) {
             pending.remove(videoId)
+            pendingOptions.remove(videoId)
             managedRequests.remove(videoId)
             if (videoId !in running) return@synchronized null
+            runningOptions.remove(videoId)
             running.remove(videoId)
         }
         job?.cancel()
@@ -1028,6 +1042,7 @@ object Downloads {
         val entry = pending.entries.firstOrNull() ?: return null
         pending.remove(entry.key)
         running[entry.key] = null
+        runningOptions[entry.key] = pendingOptions.remove(entry.key) ?: DownloadRequestOptions.fromSettings()
         entry.value
     }
 
@@ -1045,6 +1060,7 @@ object Downloads {
     internal fun onIdle(videoId: String) {
         synchronized(lock) {
             running.remove(videoId)
+            runningOptions.remove(videoId)
             managedRequests.remove(videoId)
         }
     }
@@ -1063,6 +1079,7 @@ object Downloads {
     internal fun onStopped() {
         synchronized(lock) {
             managedRequests.removeAll(running.keys)
+            runningOptions.clear()
             running.clear()
         }
     }
@@ -1100,8 +1117,9 @@ object Downloads {
         _active.update { it + (id to DownloadState.Running(0f)) }
         DownloadSession.running(id, 0f)
 
+        val options = synchronized(lock) { runningOptions[id] } ?: DownloadRequestOptions.fromSettings()
         try {
-            val plan = prepare(context, song)
+            val plan = prepare(context, song, options)
             // The manager is showing the row that was tapped, which for a music
             // video is the wrong title and the wrong cover for the file actually
             // being written. Corrected here rather than left to disagree with
@@ -1138,42 +1156,41 @@ object Downloads {
      * running for a track that is still queued — or for one that gets cancelled
      * before its turn — and a preparation is not a download.
      */
-    internal suspend fun prepare(context: Context, song: Song): Prepared = withContext(Dispatchers.IO) {
+    internal suspend fun prepare(
+        context: Context,
+        song: Song,
+        options: DownloadRequestOptions = DownloadRequestOptions.fromSettings(),
+    ): Prepared = withContext(Dispatchers.IO) {
         // Downloads preserve the exact item the listener picked. Catalogue
         // matching is a manual playback action and must not silently change a
         // download or its filename.
         val track = song
-        // Read once, here, for the whole of this track. Both routes below
-        // and the re-resolve inside [Downloader.fetch] have to agree on
-        // which rung they are fetching, and re-reading the setting per call
-        // would let a change made mid-download splice two renditions into
-        // one file.
-        val quality = AppSettings.downloadQuality.value
-        val format = AppSettings.downloadFormat.value
+        val quality = options.quality
+        val format = options.format
 
-        // Asked before the lookup rather than after it, unlike the check on the
-        // route's own filename below. A file already sitting in Music under a
-        // lossless extension is the answer to the whole question, and spending
-        // a twenty-second module search to arrive at a name we could have
-        // guessed is the difference between re-running a 300-track queue in
-        // seconds and re-running it in hours. Only the extensions that can only
-        // be lossless are worth guessing at: an `.m4a` may be this app's ALAC
-        // or its AAC, and adopting the wrong one would quietly answer a request
-        // for lossless with a transcode.
-        if (quality.keepsLossless && format == DownloadFormat.AUTO) {
-            LOSSLESS_EXTENSIONS.firstNotNullOfOrNull { extension ->
-                DownloadStore.existing(context, DownloadStore.fileNameFor(track, extension))
-            }?.let { uri ->
-                return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
-            }
-        } else if (format == DownloadFormat.MP3) {
-            DownloadStore.existing(context, DownloadStore.fileNameFor(track, "mp3"))?.let { uri ->
-                return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
+        // Only reuse an existing file in Auto mode; a strict single-source request
+        // must hit the source the listener deliberately picked.
+        if (options.sourceConfigId == null) {
+            if (quality.keepsLossless && format == DownloadFormat.AUTO) {
+                LOSSLESS_EXTENSIONS.firstNotNullOfOrNull { extension ->
+                    DownloadStore.existing(context, DownloadStore.fileNameFor(track, extension))
+                }?.let { uri ->
+                    return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
+                }
+            } else if (format == DownloadFormat.MP3) {
+                DownloadStore.existing(context, DownloadStore.fileNameFor(track, "mp3"))?.let { uri ->
+                    return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
+                }
             }
         }
 
-        val route = routeFor(context, track, quality, format)
-        Log.d(TAG, "downloading ${song.videoId} as .${route.extension} (${route.describe}, ${quality.label})")
+        val route = routeFor(context, track, options)
+        Log.d(
+            TAG,
+            "downloading ${song.videoId} as .${route.extension} (${route.describe}, ${quality.label}" +
+                (if (options.sourceConfigId != null) ", strict=${options.sourceLabel ?: options.sourceConfigId}" else "") +
+                ")",
+        )
         Prepared(song.videoId, track, route = route, alreadyAt = null)
     }
 
@@ -1419,113 +1436,155 @@ object Downloads {
     private suspend fun routeFor(
         context: Context,
         track: Song,
-        quality: DownloadQuality,
-        format: DownloadFormat,
+        options: DownloadRequestOptions,
     ): Route {
+        val quality = options.quality
+        val format = options.format
         val targetMp3Kbps = Mp3Transcoder.targetBitrateKbps(quality)
+        val sourceId = options.sourceConfigId
 
-        fromSources(track, quality)?.let { (stream, storable) ->
-            // A manifest is an index, not audio. Whichever kind it is, fetching
-            // it as a file writes the index into something named `.flac` —
-            // which is exactly what a `.mpd` did until [OfflineDash] existed:
-            // a 2.7 KB download that reported success and could never play.
-            // Read off the URL rather than off `stream.format`, which describes
-            // the audio inside and says nothing about the envelope.
-            val dash = OfflineDash.handles(stream.url)
-            val hls = stream.url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
-            val packaged = hls || dash
-            val assembled = packaged && storable.extension in ManifestFile.EXTENSIONS
-
-            if (format == DownloadFormat.M4A && !storable.extension.equals("m4a", ignoreCase = true)) {
-                Log.d(TAG, "skipping .${storable.extension} source because format is pinned to M4A")
-                return@let
+        if (sourceId != null) {
+            val selectedKind = SourceRegistry.config(sourceId)?.kind
+            if (selectedKind == SourceKind.YOUTUBE) {
+                return youtubeRoute(context, track, quality, format, targetMp3Kbps)
             }
+            val (stream, storable) = fromSpecificSource(track, options)
+            return buildSourceRoute(
+                context = context,
+                track = track,
+                stream = stream,
+                storable = storable,
+                format = format,
+                targetMp3Kbps = targetMp3Kbps,
+                strictSourceName = options.sourceLabel ?: SourceRegistry.config(sourceId)?.displayName ?: "Selected source",
+            ) ?: error("${options.sourceLabel ?: "Selected source"} doesn't match the chosen format")
+        }
 
-            if (format == DownloadFormat.MP3) {
-                if (!packaged && storable.extension.equals("mp3", ignoreCase = true)) {
-                    val directBadge = stream.format.downloadBadge()
-                        ?: youtubeDownloadBadge("mp3", stream.format.kbps ?: targetMp3Kbps)
-                    return Route(
-                        extension = "mp3",
-                        mimeType = "audio/mpeg",
-                        describe = stream.format.summary,
-                        downloadFormat = directBadge,
-                        taggable = true,
-                        write = { sink, onProgress ->
-                            Downloader.fetchDirect(stream.url, stream.headers, sink, onProgress)
-                        },
-                    )
-                }
-                if (packaged && !assembled) {
-                    Log.d(TAG, "can't transcode packaged .${storable.extension} manifest; taking YouTube for MP3")
-                    return@let
-                }
-                val describeSource = if (assembled) {
-                    "${stream.format.summary} (assembled from ${if (dash) "DASH" else "HLS"})"
-                } else {
-                    stream.format.summary
-                }
-                return transcodedMp3Route(
-                    context = context,
-                    videoId = track.videoId,
-                    targetKbps = targetMp3Kbps,
-                    sourceExt = storable.extension,
-                    describeSource = describeSource,
-                ) { sourceSink, onSourceProgress ->
-                    if (assembled) {
-                        ManifestFile.write(
-                            context.cacheDir, stream.url, stream.headers, dash,
-                            storable.extension, sourceSink, onSourceProgress,
-                        )
-                    } else {
-                        Downloader.fetchDirect(stream.url, stream.headers, sourceSink, onSourceProgress)
-                    }
-                }
+        fromSources(track, quality, options.allowQualityFallback)?.let { (stream, storable) ->
+            buildSourceRoute(
+                context = context,
+                track = track,
+                stream = stream,
+                storable = storable,
+                format = format,
+                targetMp3Kbps = targetMp3Kbps,
+                strictSourceName = null,
+            )?.let { return it }
+        }
+        if (quality.keepsLossless && !options.allowQualityFallback) {
+            error("No lossless copy found on enabled sources")
+        }
+        return youtubeRoute(context, track, quality, format, targetMp3Kbps)
+    }
+
+    private fun buildSourceRoute(
+        context: Context,
+        track: Song,
+        stream: SourceStream,
+        storable: DownloadStore.Storable,
+        format: DownloadFormat,
+        targetMp3Kbps: Int,
+        strictSourceName: String?,
+    ): Route? {
+        val dash = OfflineDash.handles(stream.url)
+        val hls = stream.url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+        val packaged = hls || dash
+        val assembled = packaged && storable.extension in ManifestFile.EXTENSIONS
+
+        if (format == DownloadFormat.M4A && !storable.extension.equals("m4a", ignoreCase = true)) {
+            if (strictSourceName != null) {
+                error("$strictSourceName returned .${storable.extension}, not M4A")
             }
+            Log.d(TAG, "skipping .${storable.extension} source because format is pinned to M4A")
+            return null
+        }
 
-            // A manifest's segments are joined back into one ordinary file —
-            // see [ManifestFile] — exported or not, so a lossless download is
-            // a `.flac` wherever it lands. Exports used to decline manifests
-            // instead, which meant YouTube: Tidal serves every lossless tier
-            // as a manifest, so an exporting user heard FLAC and saved 131kbps
-            // AAC. Only a codec the assembler can't file falls through to the
-            // package (in-app) or YouTube (export) below.
-            if (assembled) {
+        if (format == DownloadFormat.MP3) {
+            if (!packaged && storable.extension.equals("mp3", ignoreCase = true)) {
+                val directBadge = stream.format.downloadBadge()
+                    ?: youtubeDownloadBadge("mp3", stream.format.kbps ?: targetMp3Kbps)
                 return Route(
-                    extension = storable.extension,
-                    mimeType = storable.mimeType,
-                    describe = "${stream.format.summary} (assembled from ${if (dash) "DASH" else "HLS"})",
-                    downloadFormat = stream.format.downloadBadge(),
+                    extension = "mp3",
+                    mimeType = "audio/mpeg",
+                    describe = stream.format.summary,
+                    downloadFormat = directBadge,
+                    taggable = true,
                     write = { sink, onProgress ->
-                        ManifestFile.write(
-                            context.cacheDir, stream.url, stream.headers, dash,
-                            storable.extension, sink, onProgress,
-                        )
+                        Downloader.fetchDirect(stream.url, stream.headers, sink, onProgress)
                     },
                 )
             }
-            if (packaged && AppSettings.exportDownloads.value) {
-                Log.d(TAG, "can't export a .${storable.extension} manifest; taking YouTube for ${track.videoId}")
-                return@let
+            if (packaged && !assembled) {
+                if (strictSourceName != null) {
+                    error("Can't transcode packaged .${storable.extension} stream from $strictSourceName to MP3")
+                }
+                Log.d(TAG, "can't transcode packaged .${storable.extension} manifest; taking YouTube for MP3")
+                return null
             }
+            val describeSource = if (assembled) {
+                "${stream.format.summary} (assembled from ${if (dash) "DASH" else "HLS"})"
+            } else {
+                stream.format.summary
+            }
+            return transcodedMp3Route(
+                context = context,
+                videoId = track.videoId,
+                targetKbps = targetMp3Kbps,
+                sourceExt = storable.extension,
+                describeSource = describeSource,
+            ) { sourceSink, onSourceProgress ->
+                if (assembled) {
+                    ManifestFile.write(
+                        context.cacheDir, stream.url, stream.headers, dash,
+                        storable.extension, sourceSink, onSourceProgress,
+                    )
+                } else {
+                    Downloader.fetchDirect(stream.url, stream.headers, sourceSink, onSourceProgress)
+                }
+            }
+        }
+
+        if (assembled) {
             return Route(
-                // DASH is saved *as* HLS — see [OfflineDash] for why — so both
-                // kinds land as the same package and are named for what was
-                // written rather than for what was fetched.
-                extension = if (packaged) "m3u8" else storable.extension,
-                mimeType = if (packaged) "application/vnd.apple.mpegurl" else storable.mimeType,
-                describe = stream.format.summary,
+                extension = storable.extension,
+                mimeType = storable.mimeType,
+                describe = "${stream.format.summary} (assembled from ${if (dash) "DASH" else "HLS"})",
                 downloadFormat = stream.format.downloadBadge(),
-                taggable = true,
-                offlineHls = Manifest(stream.url, stream.headers, dash = dash).takeIf { packaged },
                 write = { sink, onProgress ->
-                    Downloader.fetchDirect(stream.url, stream.headers, sink, onProgress)
+                    ManifestFile.write(
+                        context.cacheDir, stream.url, stream.headers, dash,
+                        storable.extension, sink, onProgress,
+                    )
                 },
             )
         }
-        // MediaStore.Audio refuses audio/webm on affected Android versions.
-        // Keep Opus for app-private AUTO downloads, and pin M4A / MP3 / exported
-        // downloads to AAC-in-MP4 for both the initial resolve and retry.
+        if (packaged && AppSettings.exportDownloads.value) {
+            if (strictSourceName != null) {
+                error("Can't export packaged .${storable.extension} stream from $strictSourceName")
+            }
+            Log.d(TAG, "can't export a .${storable.extension} manifest; taking YouTube for ${track.videoId}")
+            return null
+        }
+        return Route(
+            extension = if (packaged) "m3u8" else storable.extension,
+            mimeType = if (packaged) "application/vnd.apple.mpegurl" else storable.mimeType,
+            describe = stream.format.summary,
+            downloadFormat = stream.format.downloadBadge(),
+            taggable = true,
+            offlineHls = Manifest(stream.url, stream.headers, dash = dash).takeIf { packaged },
+            write = { sink, onProgress ->
+                Downloader.fetchDirect(stream.url, stream.headers, sink, onProgress)
+            },
+        )
+    }
+
+    private suspend fun youtubeRoute(
+        context: Context,
+        track: Song,
+        quality: DownloadQuality,
+        format: DownloadFormat,
+        targetMp3Kbps: Int,
+    ): Route {
         val requireM4a = resolveYouTubeRequireM4a(AppSettings.exportDownloads.value, format)
         val stream = StreamResolver.resolveForDownload(track.videoId, quality.maxKbps, requireM4a)
         if (format == DownloadFormat.MP3) {
@@ -1643,9 +1702,36 @@ object Downloads {
      *   spend searching cannot be a window in which the setting changes and the
      *   two halves of one decision disagree.
      */
+    private suspend fun fromSpecificSource(
+        track: Song,
+        options: DownloadRequestOptions,
+    ): Pair<SourceStream, DownloadStore.Storable> {
+        val sourceId = options.sourceConfigId ?: error("No source selected")
+        val label = options.sourceLabel ?: SourceRegistry.config(sourceId)?.displayName ?: "Selected source"
+        val result = withTimeoutOrNull(SOURCE_LOOKUP_MS) {
+            SourceResolver.forDownloadFromSource(
+                sourceConfigId = sourceId,
+                sourceLabel = label,
+                target = TrackMatcher.targetOf(track),
+                request = SourceResolver.requestForDownload(options.quality),
+                allowQualityFallback = options.allowQualityFallback,
+            )
+        } ?: error("$label timed out")
+
+        return when (result) {
+            is SourceResolver.SpecificDownloadResult.Unavailable -> error(result.reason)
+            is SourceResolver.SpecificDownloadResult.Found -> {
+                val storable = DownloadStore.storable(result.stream.format.codec)
+                    ?: error("Can't save ${result.stream.format.codec} from ${result.source.displayName}")
+                result.stream to storable
+            }
+        }
+    }
+
     private suspend fun fromSources(
         track: Song,
         quality: DownloadQuality,
+        allowQualityFallback: Boolean = true,
     ): Pair<SourceStream, DownloadStore.Storable>? {
         // Wrapped so the two ways this can come back empty stay apart in the
         // log. `withTimeoutOrNull` collapses them into one null, and the
@@ -1659,6 +1745,7 @@ object Downloads {
                 SourceResolver.forDownload(
                     TrackMatcher.targetOf(track),
                     SourceResolver.requestForDownload(quality),
+                    allowQualityFallback = allowQualityFallback,
                 )
             } catch (e: CancellationException) {
                 throw e

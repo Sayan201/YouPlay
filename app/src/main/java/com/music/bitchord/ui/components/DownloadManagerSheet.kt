@@ -58,6 +58,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.download.DownloadProgress
+import com.music.bitchord.download.DownloadRequestOptions
 import com.music.bitchord.download.DownloadSession
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.haptics.Haptic
@@ -273,7 +274,14 @@ fun DownloadManagerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                 DownloadManagerRow(
                     item = item,
                     onCancel = { Downloads.cancel(item.videoId) },
-                    onRetry = { Downloads.enqueue(context, item.song, item.from) },
+                    onRetry = {
+                        Downloads.enqueue(
+                            context,
+                            item.song,
+                            item.from,
+                            options = item.options ?: DownloadRequestOptions.fromSettings(),
+                        )
+                    },
                 )
             }
         }

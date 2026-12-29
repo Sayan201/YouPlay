@@ -2042,4 +2042,28 @@
     <string name="lossless_renewed_until">%1$s renewed until %2$s</string>
     <string name="lossless_renew_failed">Couldn’t renew %1$s. Renew it yourself from the addon.</string>
     <string name="lossless_channel">Lossless sessions</string>
+
+    <string name="download_options_title">Download options</string>
+    <plurals name="download_options_batch_subtitle">
+        <item quantity="one">%1$d song · %2$s</item>
+        <item quantity="other">%1$d songs · %2$s</item>
+    </plurals>
+    <plurals name="download_n_songs_button">
+        <item quantity="one">Download %1$d song</item>
+        <item quantity="other">Download %1$d songs</item>
+    </plurals>
+    <string name="download_source">Source</string>
+    <string name="download_source_auto">Auto (Priority order)</string>
+    <string name="download_source_strict_hint">Strict · fails if missing</string>
+    <string name="download_source_verify_needed">Verify on Sources screen</string>
+    <string name="download_auto_quality_fallback">Auto quality fallback</string>
+    <string name="download_auto_quality_fallback_source">Save lower quality from %1$s if Lossless isn’t available</string>
+    <string name="download_auto_quality_fallback_auto">Fall back to lossy sources or YouTube if Lossless isn’t found</string>
+    <string name="download_quality_mp3_standard">Transcoded 192 kbps CBR MP3 with ID3 tags</string>
+    <string name="download_quality_mp3_high">Transcoded 320 kbps CBR MP3 with ID3 tags</string>
+    <string name="download_quality_youtube_high">Best Opus/AAC available from YouTube Music</string>
+    <string name="download_quality_qobuz_flac">Lossless / Hi-Res FLAC from Qobuz</string>
+    <string name="download_quality_tidal_flac">Lossless 16-bit FLAC from Tidal</string>
+    <string name="download_quality_apple_alac">Lossless ALAC (Beta) from Apple Music</string>
+    <string name="download_quality_jiosaavn_high">Up to 320 kbps AAC/MP4 from JioSaavn</string>
 </resources>

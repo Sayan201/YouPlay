@@ -1,0 +1,595 @@
+package com.music.bitchord.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.R
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.DownloadFormat
+import com.music.bitchord.data.settings.DownloadQuality
+import com.music.bitchord.data.sources.LosslessSource
+import com.music.bitchord.data.sources.SourceKind
+import com.music.bitchord.data.sources.SourceRegistry
+import com.music.bitchord.download.DownloadRequestOptions
+import com.music.bitchord.ui.screens.localizedLabel
+
+private data class DownloadSourceOption(
+    val configId: String,
+    val displayName: String,
+    val kind: SourceKind,
+    val badges: List<String>,
+    val needsVerification: Boolean,
+)
+
+/**
+ * Mornye-style download picker shown on every user download tap so the listener can
+ * choose Auto priority or a strict single source, quality tier, output format, and
+ * whether lower-quality fallback is allowed.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DownloadOptionsSheet(
+    title: String,
+    songCount: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (DownloadRequestOptions) -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptics = LocalHapticFeedback.current
+    val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
+
+    val sourceOptions = remember(configs) {
+        configs
+            .filter { it.enabled && it.isComplete && it.allowDownloads && !it.awaitsLosslessOutput }
+            .sortedBy { it.kind.rank }
+            .map { config ->
+                val needsVerification = if (config.kind.isLossless) {
+                    !LosslessSource.providerFor(config.kind).session.verified.value
+                } else {
+                    false
+                }
+                DownloadSourceOption(
+                    configId = config.id,
+                    displayName = config.displayName,
+                    kind = config.kind,
+                    badges = config.kind.labels.take(3),
+                    needsVerification = needsVerification,
+                )
+            }
+    }
+    val autoChainLabel = remember(sourceOptions) {
+        sourceOptions.filterNot { it.needsVerification }
+            .joinToString(" → ") { it.displayName }
+            .ifBlank { "YouTube Music" }
+    }
+
+    var selectedSourceId by remember { mutableStateOf<String?>(null) }
+    var selectedFormat by remember { mutableStateOf(AppSettings.downloadFormat.value) }
+    var selectedQuality by remember {
+        mutableStateOf(
+            DownloadRequestOptions.coerceQuality(
+                AppSettings.downloadQuality.value,
+                kind = null,
+                format = AppSettings.downloadFormat.value,
+            ),
+        )
+    }
+    var allowQualityFallback by remember { mutableStateOf(true) }
+
+    val selectedOption = sourceOptions.firstOrNull { it.configId == selectedSourceId }
+    val selectedKind = selectedOption?.kind
+    val supportedFormats = remember(selectedKind) {
+        DownloadRequestOptions.supportedFormatsFor(selectedKind)
+    }
+    val supportedQualities = remember(selectedKind, selectedFormat) {
+        DownloadRequestOptions.supportedQualitiesFor(selectedKind, selectedFormat)
+    }
+    val showFallbackToggle = selectedQuality == DownloadQuality.LOSSLESS
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            // Header
+            Row(
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.download_options_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = if (songCount > 1) {
+                            pluralStringResource(R.plurals.download_options_batch_subtitle, songCount, songCount, title)
+                        } else {
+                            title
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            Spacer(Modifier.height(14.dp))
+
+            // Source picker
+            SectionHeading(
+                text = stringResource(R.string.download_source),
+                trailing = if (selectedOption != null) {
+                    stringResource(R.string.download_source_strict_hint)
+                } else {
+                    null
+                },
+            )
+            Spacer(Modifier.height(8.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SourceChoiceRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = stringResource(R.string.download_source_auto),
+                    subtitle = autoChainLabel,
+                    badges = emptyList(),
+                    selected = selectedSourceId == null,
+                    enabled = true,
+                    warning = false,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedSourceId = null
+                        selectedFormat = DownloadRequestOptions.coerceFormat(selectedFormat, null)
+                        selectedQuality = DownloadRequestOptions.coerceQuality(selectedQuality, null, selectedFormat)
+                        allowQualityFallback = true
+                    },
+                )
+
+                sourceOptions.forEach { option ->
+                    SourceChoiceRow(
+                        icon = iconForSource(option.kind),
+                        title = option.displayName,
+                        subtitle = if (option.needsVerification) {
+                            stringResource(R.string.download_source_verify_needed)
+                        } else {
+                            null
+                        },
+                        badges = option.badges,
+                        selected = selectedSourceId == option.configId,
+                        enabled = !option.needsVerification,
+                        warning = option.needsVerification,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedSourceId = option.configId
+                            selectedFormat = DownloadRequestOptions.coerceFormat(selectedFormat, option.kind)
+                            selectedQuality = DownloadRequestOptions.coerceQuality(
+                                selectedQuality,
+                                option.kind,
+                                selectedFormat,
+                            )
+                            // Specific source defaults to strict quality as well.
+                            allowQualityFallback = false
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // Quality pills
+            SectionHeading(text = stringResource(R.string.download_quality))
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                supportedQualities.forEach { quality ->
+                    OptionPill(
+                        label = quality.localizedLabel(),
+                        selected = selectedQuality == quality,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedQuality = quality
+                        },
+                    )
+                }
+            }
+            Text(
+                text = qualityDescription(selectedQuality, selectedOption, selectedFormat),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            // Format pills
+            SectionHeading(text = stringResource(R.string.download_format))
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                supportedFormats.forEach { format ->
+                    OptionPill(
+                        label = format.localizedLabel(),
+                        selected = selectedFormat == format,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedFormat = format
+                            selectedQuality = DownloadRequestOptions.coerceQuality(
+                                selectedQuality,
+                                selectedKind,
+                                format,
+                            )
+                        },
+                    )
+                }
+            }
+
+            // Quality fallback toggle (applies when Lossless is requested)
+            if (showFallbackToggle) {
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            allowQualityFallback = !allowQualityFallback
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.download_auto_quality_fallback),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = if (selectedOption != null) {
+                                stringResource(
+                                    R.string.download_auto_quality_fallback_source,
+                                    selectedOption.displayName,
+                                )
+                            } else {
+                                stringResource(R.string.download_auto_quality_fallback_auto)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    IosSwitch(
+                        checked = allowQualityFallback,
+                        onCheckedChange = { allowQualityFallback = it },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // Primary action
+            Button(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onConfirm(
+                        DownloadRequestOptions(
+                            sourceConfigId = selectedOption?.configId,
+                            sourceLabel = selectedOption?.displayName,
+                            quality = selectedQuality,
+                            allowQualityFallback = if (showFallbackToggle) allowQualityFallback else false,
+                            format = selectedFormat,
+                        ),
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(50.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (songCount > 1) {
+                        pluralStringResource(R.plurals.download_n_songs_button, songCount, songCount)
+                    } else {
+                        stringResource(R.string.download)
+                    },
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeading(text: String, trailing: String? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SourceChoiceRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    badges: List<String>,
+    selected: Boolean,
+    enabled: Boolean,
+    warning: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+        },
+        label = "dl_src_bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+        } else {
+            Color.White.copy(alpha = 0.08f)
+        },
+        label = "dl_src_border",
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.52f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(bg)
+            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = if (warning) Icons.Rounded.WarningAmber else icon,
+            contentDescription = null,
+            tint = when {
+                warning -> Color(0xFFFFB74D)
+                selected -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                badges.forEach { badge ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (warning) Color(0xFFFFB74D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (selected) {
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = stringResource(R.string.selected),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OptionPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+        },
+        label = "dl_pill_bg",
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+        } else {
+            Color.White.copy(alpha = 0.08f)
+        },
+        label = "dl_pill_border",
+    )
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun qualityDescription(
+    quality: DownloadQuality,
+    source: DownloadSourceOption?,
+    format: DownloadFormat,
+): String = when {
+    format == DownloadFormat.MP3 -> when (quality) {
+        DownloadQuality.STANDARD -> stringResource(R.string.download_quality_mp3_standard)
+        else -> stringResource(R.string.download_quality_mp3_high)
+    }
+    source != null && source.kind == SourceKind.YOUTUBE -> when (quality) {
+        DownloadQuality.STANDARD -> quality.detail
+        else -> stringResource(R.string.download_quality_youtube_high)
+    }
+    source != null && source.kind == SourceKind.QOBUZ -> stringResource(R.string.download_quality_qobuz_flac)
+    source != null && source.kind == SourceKind.TIDAL -> stringResource(R.string.download_quality_tidal_flac)
+    source != null && source.kind == SourceKind.APPLE_MUSIC -> stringResource(R.string.download_quality_apple_alac)
+    source != null && source.kind == SourceKind.JIOSAAVN -> stringResource(R.string.download_quality_jiosaavn_high)
+    else -> quality.detail
+}
+
+private fun iconForSource(kind: SourceKind): ImageVector = when (kind) {
+    SourceKind.YOUTUBE -> Icons.Rounded.PlayCircle
+    SourceKind.JIOSAAVN -> Icons.Rounded.MusicNote
+    SourceKind.ADDON -> Icons.Rounded.Extension
+    SourceKind.CUSTOM_MODULE, SourceKind.MODULE -> Icons.Rounded.Cloud
+    SourceKind.TIDAL, SourceKind.QOBUZ, SourceKind.APPLE_MUSIC -> Icons.Rounded.GraphicEq
+}

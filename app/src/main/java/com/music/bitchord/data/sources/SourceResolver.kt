@@ -519,9 +519,75 @@ object SourceResolver {
      * @param request what the download is for, pinned by the caller for the
      *   duration of one file — see [requestForDownload].
      */
+    /** Result of a strict single-source download lookup. */
+    sealed interface SpecificDownloadResult {
+        data class Found(val source: MusicSource, val stream: SourceStream) : SpecificDownloadResult
+        data class Unavailable(val reason: String) : SpecificDownloadResult
+    }
+
+    /**
+     * Strict download lookup restricted to [sourceConfigId]. Never falls back to another
+     * source or YouTube.
+     */
+    suspend fun forDownloadFromSource(
+        sourceConfigId: String,
+        sourceLabel: String?,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        allowQualityFallback: Boolean = false,
+    ): SpecificDownloadResult {
+        val label = sourceLabel?.takeIf { it.isNotBlank() }
+            ?: SourceRegistry.config(sourceConfigId)?.displayName
+            ?: "Selected source"
+        if (target.title.isBlank()) {
+            return SpecificDownloadResult.Unavailable("Track has no title to match on $label")
+        }
+        val config = SourceRegistry.config(sourceConfigId)
+            ?: return SpecificDownloadResult.Unavailable("$label is no longer available")
+        if (!config.enabled || !config.isComplete) {
+            return SpecificDownloadResult.Unavailable("$label is turned off")
+        }
+        if (!config.allowDownloads) {
+            return SpecificDownloadResult.Unavailable("$label doesn't allow downloads")
+        }
+        if (config.awaitsLosslessOutput) {
+            return SpecificDownloadResult.Unavailable("$label requires a lossless output")
+        }
+        val source = SourceRegistry.activeForDownload().firstOrNull { it.configId == sourceConfigId }
+            ?: return SpecificDownloadResult.Unavailable("$label is unavailable for download")
+        if (source is LosslessSource && !source.provider.session.verified.value) {
+            return SpecificDownloadResult.Unavailable("${source.displayName} needs verification on the Sources screen")
+        }
+        val wantsLossless = request is StreamRequest.Lossless
+        if (wantsLossless && !source.kind.canServeLossless && !allowQualityFallback) {
+            return SpecificDownloadResult.Unavailable("${source.displayName} doesn't offer lossless audio")
+        }
+        val stream = matchAndStream(
+            source = source,
+            target = target,
+            request = if (wantsLossless && source.kind.canServeLossless) request else StreamRequest.Best,
+            waitForAll = true,
+            strictLength = target.durationSec != null,
+        ) ?: return SpecificDownloadResult.Unavailable("Not found on ${source.displayName}")
+
+        if (wantsLossless && !allowQualityFallback &&
+            stream.format.isLossless != true && !stream.format.isDolbyAtmos
+        ) {
+            return SpecificDownloadResult.Unavailable(
+                "${source.displayName} has no lossless copy (offered ${stream.format.summary})",
+            )
+        }
+        TrackLog.d(
+            TAG,
+            "download (strict): '${target.title}' from ${source.displayName} at ${stream.format.summary}",
+        )
+        return SpecificDownloadResult.Found(source, stream)
+    }
+
     suspend fun forDownload(
         target: TrackMatcher.Target,
         request: StreamRequest = requestForDownload(),
+        allowQualityFallback: Boolean = true,
     ): SourceStream? = coroutineScope {
         if (target.title.isBlank()) return@coroutineScope null
         val wantsLossless = when (request) {
@@ -557,7 +623,7 @@ object SourceResolver {
         // alone. That is what puts JioSaavn's 320 in front of YouTube's AAC for
         // a setting whose own description is "best AAC on offer".
         val bitExact = if (wantsLossless) ranked.filter { it.kind.canServeLossless } else emptyList()
-        val elsewhere = ranked - bitExact.toSet()
+        val elsewhere = if (wantsLossless && !allowQualityFallback) emptyList() else ranked - bitExact.toSet()
 
         // Asked now, read at the end — and raced rather than walked, because
         // these differ in speed by two orders of magnitude and the whole lookup
@@ -566,33 +632,37 @@ object SourceResolver {
         // tenths of a second is what that rule is tuned for, and a module that
         // beats it to the line with something thin is a case the floor below
         // catches by sending the download to YouTube.
-        val elsewhereBest = async {
-            bestAcross(
-                elsewhere,
-                target,
-                // Their best lossy rendition, whichever rung is being served.
-                // Putting the lossless request to a source that cannot meet it
-                // would only come back marked [SourceStream.belowRequest] to
-                // say so.
-                StreamRequest.Best,
-                waitForAll = true,
-                strictLength = strictLength,
-            ) { source, stream ->
-                // Bit-exact audio is *over* budget on the High rung, not a
-                // bonus on it. Someone who picked High over Lossless picked the
-                // ~8MB file, and a FLAC filed under this setting would also be
-                // missed by the already-on-disk check in `Downloads.prepare`,
-                // which only looks for lossless extensions when the setting
-                // keeps lossless — so it would be re-downloaded every time.
-                val ok = wantsLossless || stream.format.isLossless != true
-                if (!ok) {
-                    TrackLog.d(
-                        TAG,
-                        "${source.displayName} offered ${stream.format.summary}; " +
-                            "more than this download asked for",
-                    )
+        val elsewhereBest = if (elsewhere.isEmpty()) {
+            null
+        } else {
+            async {
+                bestAcross(
+                    elsewhere,
+                    target,
+                    // Their best lossy rendition, whichever rung is being served.
+                    // Putting the lossless request to a source that cannot meet it
+                    // would only come back marked [SourceStream.belowRequest] to
+                    // say so.
+                    StreamRequest.Best,
+                    waitForAll = true,
+                    strictLength = strictLength,
+                ) { source, stream ->
+                    // Bit-exact audio is *over* budget on the High rung, not a
+                    // bonus on it. Someone who picked High over Lossless picked the
+                    // ~8MB file, and a FLAC filed under this setting would also be
+                    // missed by the already-on-disk check in `Downloads.prepare`,
+                    // which only looks for lossless extensions when the setting
+                    // keeps lossless — so it would be re-downloaded every time.
+                    val ok = wantsLossless || stream.format.isLossless != true
+                    if (!ok) {
+                        TrackLog.d(
+                            TAG,
+                            "${source.displayName} offered ${stream.format.summary}; " +
+                                "more than this download asked for",
+                        )
+                    }
+                    ok
                 }
-                ok
             }
         }
 
@@ -622,8 +692,15 @@ object SourceResolver {
                 // Nothing is waiting on it any more, and leaving it running
                 // would hold this whole call open on a source whose answer has
                 // just been beaten by the requested premium rendition.
-                elsewhereBest.cancel()
+                elsewhereBest?.cancel()
                 return@coroutineScope stream
+            }
+            if (wantsLossless && !allowQualityFallback) {
+                TrackLog.d(
+                    TAG,
+                    "${source.displayName} offered ${stream.format.summary} to download; skipping because quality fallback is off",
+                )
+                continue
             }
             TrackLog.d(
                 TAG,
@@ -632,9 +709,13 @@ object SourceResolver {
             if (isBetter(stream.format, best?.second?.format)) best = source to stream
         }
 
+        if (wantsLossless && !allowQualityFallback) {
+            return@coroutineScope null
+        }
+
         // Nothing bit-exact anywhere — or nothing was being looked for.
         // Whatever is left competes on rendition alone, wherever it came from.
-        elsewhereBest.await()?.let { (source, stream) ->
+        elsewhereBest?.await()?.let { (source, stream) ->
             if (isBetter(stream.format, best?.second?.format)) best = source to stream
         }
         val (winner, chosen) = best ?: return@coroutineScope null

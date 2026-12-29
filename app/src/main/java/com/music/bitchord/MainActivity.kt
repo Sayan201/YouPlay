@@ -282,6 +282,7 @@ import com.music.bitchord.playback.upgradeQuality
 import com.music.bitchord.playback.revertToOriginal
 import com.music.bitchord.playback.swapToVersion
 import com.music.bitchord.playback.smart.VersionAudioAligner
+import com.music.bitchord.download.DownloadRequestOptions
 import com.music.bitchord.download.DownloadSession
 import com.music.bitchord.download.DownloadStore
 import com.music.bitchord.download.MediaTagger
@@ -289,6 +290,7 @@ import com.music.bitchord.download.DownloadTarget
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.download.PlaylistDownloadUpdate
 import com.music.bitchord.download.isSyncableYouTubePlaylist
+import com.music.bitchord.ui.components.DownloadOptionsSheet
 import com.music.bitchord.ui.components.BrowseActionsSheet
 import com.music.bitchord.ui.components.BrowseTarget
 import com.music.bitchord.ui.components.BulkAddProgressDialog
@@ -2722,7 +2724,10 @@ private fun BitChordApp(
      * permission arrives as forty loose tracks.
      */
     var downloadPendingFrom by remember { mutableStateOf<DownloadTarget?>(null) }
-    var pendingOfflineLyricsPrompt by remember { mutableStateOf<Pair<List<Song>, DownloadTarget?>?>(null) }
+    var downloadPendingOptions by remember { mutableStateOf<DownloadRequestOptions?>(null) }
+    var pendingDownloadPicker by remember { mutableStateOf<Pair<List<Song>, DownloadTarget?>?>(null) }
+    var pendingSelectionDownload by remember { mutableStateOf<Pair<List<Song>, String>?>(null) }
+    var pendingOfflineLyricsPrompt by remember { mutableStateOf<Triple<List<Song>, DownloadTarget?, DownloadRequestOptions>?>(null) }
     var pendingPlaylistOfflineLyricsId by remember { mutableStateOf<String?>(null) }
     val notifyPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -2765,14 +2770,18 @@ private fun BitChordApp(
     ) { granted ->
         val songs = downloadPending
         val from = downloadPendingFrom
+        val options = downloadPendingOptions ?: DownloadRequestOptions.fromSettings()
         downloadPending = emptyList()
         downloadPendingFrom = null
+        downloadPendingOptions = null
         when {
             songs.isEmpty() -> Unit
             granted -> {
                 val managed = from?.let { Downloads.collectionFor(it.id)?.syncProfile } ==
                     viewModel.playlistDownloadProfile()
-                songs.forEach { Downloads.enqueue(context, it, from?.title, managedPlaylist = managed) }
+                songs.forEach {
+                    Downloads.enqueue(context, it, from?.title, managedPlaylist = managed, options = options)
+                }
                 if (from != null) Downloads.markRequested(from.id, songs.map { it.videoId })
             }
             // The one case where refusing is fatal: below API 29 there is no
@@ -2884,7 +2893,7 @@ private fun BitChordApp(
     // it decomposed into — see [Downloads.rememberCollection]. Null for a single
     // track, which is not a release however many of them are asked for one at a
     // time.
-    val executeDownloadNow: (List<Song>, DownloadTarget?) -> Unit = download@{ requested, from ->
+    val executeDownloadNow: (List<Song>, DownloadTarget?, DownloadRequestOptions) -> Unit = download@{ requested, from, options ->
         if (from?.playlist == true && Downloads.collectionFor(from.id)?.syncProfile != null) {
             requestPlaylistDownloadUpdate(from.id)
             return@download
@@ -2972,11 +2981,14 @@ private fun BitChordApp(
             if (needsStorage) {
                 downloadPending = songs
                 downloadPendingFrom = from
+                downloadPendingOptions = options
                 storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             } else {
                 val managed = from?.let { Downloads.collectionFor(it.id)?.syncProfile } ==
                     viewModel.playlistDownloadProfile()
-                songs.forEach { Downloads.enqueue(context, it, from?.title, managedPlaylist = managed) }
+                songs.forEach {
+                    Downloads.enqueue(context, it, from?.title, managedPlaylist = managed, options = options)
+                }
                 if (from != null) Downloads.markRequested(from.id, songs.map { it.videoId })
             }
         }
@@ -3016,15 +3028,23 @@ private fun BitChordApp(
         val saved = Downloads.saved.value
         val uncached = requested.filter { it.videoId !in saved }
         val blocked = uncached.isNotEmpty() && !AppSettings.downloadsAllowedNow
-        if (uncached.isNotEmpty() &&
-            !blocked &&
-            !AppSettings.downloadLyricsOffline.value &&
-            !AppSettings.neverAskDownloadLyricsOffline.value
-        ) {
-            pendingOfflineLyricsPrompt = requested to from
+        if (blocked) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.wifi_only_download_refusal),
+                Toast.LENGTH_LONG,
+            ).show()
             return@start
         }
-        executeDownloadNow(requested, from)
+        if (uncached.isEmpty()) {
+            if (requested.size > 1) {
+                Toast.makeText(context, context.getString(R.string.already_downloaded), Toast.LENGTH_SHORT).show()
+            } else {
+                executeDownloadNow(requested, from, DownloadRequestOptions.fromSettings())
+            }
+            return@start
+        }
+        pendingDownloadPicker = requested to from
     }
     /**
      * One track on its own, which is never a release.
@@ -5867,8 +5887,15 @@ private fun BitChordApp(
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 onClick = {
                                     if (activeDetail != null && hasSelection) {
-                                        selectedSongs.forEach { Downloads.enqueue(context, it, activeDetail.title) }
-                                        showQueueNotice(context.getString(R.string.downloading_n_songs, selectedSongs.size))
+                                        if (!AppSettings.downloadsAllowedNow) {
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.wifi_only_download_refusal),
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        } else {
+                                            pendingSelectionDownload = selectedSongs to activeDetail.title
+                                        }
                                         detailSelectionMode = false
                                         selectedDetailSongs = emptyMap()
                                         visibleDetailSelectionItems = emptyList()
@@ -7155,6 +7182,39 @@ private fun BitChordApp(
             )
         }
 
+        pendingDownloadPicker?.let { (requested, from) ->
+            val saved = Downloads.saved.value
+            val uncachedCount = requested.count { it.videoId !in saved }.coerceAtLeast(1)
+            val title = from?.title?.takeIf { it.isNotBlank() }
+                ?: requested.firstOrNull()?.title.orEmpty()
+            DownloadOptionsSheet(
+                title = title,
+                songCount = uncachedCount,
+                onDismiss = { pendingDownloadPicker = null },
+                onConfirm = { options ->
+                    pendingDownloadPicker = null
+                    if (!AppSettings.downloadLyricsOffline.value && !AppSettings.neverAskDownloadLyricsOffline.value) {
+                        pendingOfflineLyricsPrompt = Triple(requested, from, options)
+                    } else {
+                        executeDownloadNow(requested, from, options)
+                    }
+                },
+            )
+        }
+
+        pendingSelectionDownload?.let { (songs, label) ->
+            DownloadOptionsSheet(
+                title = label,
+                songCount = songs.size,
+                onDismiss = { pendingSelectionDownload = null },
+                onConfirm = { options ->
+                    pendingSelectionDownload = null
+                    songs.forEach { Downloads.enqueue(context, it, label, options = options) }
+                    showQueueNotice(context.getString(R.string.downloading_n_songs, songs.size))
+                },
+            )
+        }
+
         if (pendingOfflineLyricsPrompt != null || pendingPlaylistOfflineLyricsId != null) {
             val proceedPendingDownload: () -> Unit = {
                 val batch = pendingOfflineLyricsPrompt
@@ -7162,7 +7222,7 @@ private fun BitChordApp(
                 pendingOfflineLyricsPrompt = null
                 pendingPlaylistOfflineLyricsId = null
                 if (batch != null) {
-                    executeDownloadNow(batch.first, batch.second)
+                    executeDownloadNow(batch.first, batch.second, batch.third)
                 } else if (playlistId != null) {
                     requestPlaylistDownloadUpdate(playlistId)
                 }
