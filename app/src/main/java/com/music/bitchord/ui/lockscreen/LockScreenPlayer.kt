@@ -609,18 +609,28 @@ private fun LockScreenSleeve(
                             .fillMaxSize()
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             .drawWithContent {
+                                if (size.width <= 0f) return@drawWithContent
                                 drawContent()
+                                val startFrac = (fadeStartPx / size.width).coerceIn(0f, 1f)
+                                val endFrac = (clipWidthPx / size.width).coerceIn(startFrac, 1f)
+                                val stops = buildList {
+                                    // Keep the left 50% completely transparent so the sharp video canvas shows through.
+                                    add(0f to Color.Transparent)
+                                    if (startFrac > 0f) add(startFrac to Color.Transparent)
+                                    for (i in 1 until FADE_CURVE_STOPS) {
+                                        val t = i / FADE_CURVE_STOPS.toFloat()
+                                        add(
+                                            (startFrac + (endFrac - startFrac) * t) to
+                                                Color.Black.copy(alpha = smootherStep(t)),
+                                        )
+                                    }
+                                    add(endFrac to Color.Black)
+                                    if (endFrac < 1f) add(1f to Color.Black)
+                                }.toTypedArray()
                                 drawRect(
-                                    brush = Brush.horizontalGradient(
-                                        colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                            val t = i / FADE_CURVE_STOPS.toFloat()
-                                            t to Color.Black.copy(alpha = smootherStep(t))
-                                        },
-                                        startX = fadeStartPx,
-                                        endX = clipWidthPx,
-                                    ),
-                                    topLeft = Offset(fadeStartPx, 0f),
-                                    size = Size((size.width - fadeStartPx).coerceAtLeast(0f), size.height),
+                                    brush = Brush.horizontalGradient(colorStops = stops),
+                                    topLeft = Offset.Zero,
+                                    size = size,
                                     blendMode = BlendMode.DstIn,
                                 )
                             },

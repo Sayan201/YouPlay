@@ -4339,17 +4339,27 @@ class PlaybackService : MediaLibraryService() {
                     if (attempt > 0) {
                         if (liveUri == null) break
                         SourceRegistry.clearCompletedAddonTrackCalls()
-                        val prepared = QualityUpgrade.prepareRetry(
-                            mediaId = mediaId,
-                            uri = liveUri,
-                            target = SourceResolver.targetIn(liveUri),
-                            playing = NerdStats.pickedBitrateKbps(mediaId)?.let { StreamFormat(kbps = it) },
-                        )
-                        if (!prepared) break
+                        if (QualityUpgrade.isPending(mediaId)) {
+                            QualityUpgrade.clearInFlight(mediaId)
+                        } else {
+                            val prepared = QualityUpgrade.prepareRetry(
+                                mediaId = mediaId,
+                                uri = liveUri,
+                                target = SourceResolver.targetIn(liveUri),
+                                playing = NerdStats.pickedBitrateKbps(mediaId)?.let { StreamFormat(kbps = it) },
+                            )
+                            if (!prepared) break
+                        }
                     }
+                    NerdStats.onLosslessRaceStart(mediaId)
                     val candidate = withContext(Dispatchers.IO) {
                         withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
-                            QualityUpgrade.lookAgain(mediaId, playingSeconds, endRaceOnMiss = false)
+                            QualityUpgrade.lookAgain(
+                                mediaId,
+                                playingSeconds,
+                                endRaceOnMiss = false,
+                                markAsked = false,
+                            )
                         }
                     }
                     if (candidate != null) {
@@ -4373,6 +4383,7 @@ class PlaybackService : MediaLibraryService() {
                 NerdStats.onLosslessRaceEnd(mediaId)
                 return@launch
             }
+            QualityUpgrade.markAnswered(mediaId)
             if (!switchNow) {
                 // Do not auto-switch mid-song after YouTube already started playing:
                 // different masters can drift or mismatch. Keep the ready upgrade

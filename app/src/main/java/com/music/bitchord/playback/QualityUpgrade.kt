@@ -233,6 +233,20 @@ object QualityUpgrade {
     /** Whether upgrades for [mediaId] were refused after a failed swap this session. */
     fun isRefused(mediaId: String?): Boolean = mediaId != null && mediaId in refused
 
+    /** Drops a timed-out/finished in-flight lookup while preserving the track's rich target metadata. */
+    fun clearInFlight(mediaId: String) {
+        val current = pending[mediaId] ?: return
+        if (current.inFlight != null) {
+            pending[mediaId] = current.copy(inFlight = null)
+        }
+    }
+
+    /** Marks [mediaId] as answered once a candidate has been handed off to shelve or swap in. */
+    fun markAnswered(mediaId: String) {
+        pending.remove(mediaId)
+        asked += mediaId
+    }
+
     /**
      * Re-opens [mediaId] for another continuous HQ lookup retry after a pause,
      * unless upgrades were refused, disabled, or the track already carries a
@@ -453,6 +467,7 @@ object QualityUpgrade {
         mediaId: String,
         playingDurationSec: Int?,
         endRaceOnMiss: Boolean = true,
+        markAsked: Boolean = true,
     ): SourceStream? {
         val waiting = pending[mediaId] ?: return null
         var found: SourceStream? = null
@@ -531,7 +546,7 @@ object QualityUpgrade {
                 answered = true
             }
         } finally {
-            if (answered) {
+            if (answered && markAsked) {
                 // The question has now been asked, whatever the answer. Leaving
                 // it pending would re-run the whole search on every pause and
                 // resume, and leaving it out of [asked] would let
