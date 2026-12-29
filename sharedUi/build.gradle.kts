@@ -78,7 +78,7 @@ kotlin {
             api("io.coil-kt.coil3:coil-compose:3.4.0")
             api("dev.chrisbanes.haze:haze:1.7.2")
             api("dev.chrisbanes.haze:haze-materials:1.7.2")
-            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }
         // Compiled against what the desktop actually resolves, not the phone's

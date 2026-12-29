@@ -68,7 +68,7 @@ plugins {
 
 dependencies {
     // Already on the classpath through the NewPipe extractor.
-    implementation("org.jsoup:jsoup:1.22.2")
+    implementation("org.jsoup:jsoup:1.24.1")
     implementation("com.google.zxing:core:3.5.3")
 
     implementation(project(":shared"))
@@ -124,7 +124,7 @@ dependencies {
     implementation("io.ktor:ktor-client-websockets:3.0.3")
     implementation("io.ktor:ktor-serialization-kotlinx-json:3.0.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
     implementation("org.slf4j:slf4j-nop:2.0.16")
 
     // Browsers keep their cookies in SQLite, and importing a session from one is how this app signs
