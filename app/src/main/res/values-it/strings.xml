@@ -2104,4 +2104,26 @@ Abilitando questa opzione accetti questi termini.</string>
     <string name="download_quality_tidal_flac">FLAC Lossless 16 bit da Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Beta) da Apple Music</string>
     <string name="download_quality_jiosaavn_high">Fino a 320 kbps AAC/MP4 da JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Anteprima live</string>
+    <string name="lock_screen_preview_off">Off</string>
+    <string name="lock_screen_preview_motion">Animato</string>
+    <string name="lock_screen_preview_awake">Attivo</string>
+    <string name="lock_screen_preview_notif_access">Consenti accesso notifiche</string>
+    <string name="listen_together_hero_subtitle">Altoparlanti sincronizzati · senza accesso</string>
+    <string name="listen_together_guest_badge">Modalità ospite · pronto</string>
+    <string name="listen_together_signed_in_badge">Connesso</string>
+    <string name="listen_together_mode_local">Wi-Fi locale</string>
+    <string name="listen_together_mode_online">Online</string>
+    <string name="listen_together_local_title">Riproduci sui telefoni vicini</string>
+    <string name="listen_together_local_subtitle">Connettetevi allo stesso Wi-Fi o hotspot così ogni telefono suona in sincronia dal proprio speaker.</string>
+    <string name="listen_together_local_host_button">Ospita party locale</string>
+    <string name="listen_together_local_manual_join">Entra con IP e codice</string>
+    <string name="listen_together_local_manual_hint">Inserisci l’indirizzo locale dell’host e il codice di 6 caratteri.</string>
+    <string name="listen_together_nearby_heading">Nelle vicinanze su questo Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Scansione… Avvia Ospita party locale su un altro telefono sullo stesso Wi-Fi o hotspot.</string>
+    <string name="listen_together_lan_url_copied">Indirizzo locale copiato</string>
+    <string name="listen_together_compat_hint">Tocca per copiare · ChordPlay e BitChord possono unirsi via Server personalizzato</string>
+    <string name="listen_together_lan_share_hint">Server locale (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Unisciti</string>
 </resources>

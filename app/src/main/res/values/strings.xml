@@ -2066,4 +2066,27 @@
     <string name="download_quality_tidal_flac">Lossless 16-bit FLAC from Tidal</string>
     <string name="download_quality_apple_alac">Lossless ALAC (Beta) from Apple Music</string>
     <string name="download_quality_jiosaavn_high">Up to 320 kbps AAC/MP4 from JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Live preview</string>
+    <string name="lock_screen_preview_off">Off</string>
+    <string name="lock_screen_preview_motion">Motion</string>
+    <string name="lock_screen_preview_awake">Awake</string>
+    <string name="lock_screen_preview_notif_access">Grant notification access</string>
+
+    <string name="listen_together_hero_subtitle">Synced speakers · no sign-in needed</string>
+    <string name="listen_together_guest_badge">Guest mode · ready to join</string>
+    <string name="listen_together_signed_in_badge">Signed in</string>
+    <string name="listen_together_mode_local">Local Wi-Fi</string>
+    <string name="listen_together_mode_online">Online</string>
+    <string name="listen_together_local_title">Play across nearby phones</string>
+    <string name="listen_together_local_subtitle">Connect over the same Wi-Fi or mobile hotspot so every phone plays in sync from its own speaker.</string>
+    <string name="listen_together_local_host_button">Host local party</string>
+    <string name="listen_together_local_manual_join">Join by IP &amp; code</string>
+    <string name="listen_together_local_manual_hint">Enter the host’s local address (shown on their screen) and 6-character party code.</string>
+    <string name="listen_together_nearby_heading">Nearby on this Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Scanning… Open Host local party on another phone connected to the same Wi-Fi or hotspot.</string>
+    <string name="listen_together_lan_url_copied">Local address copied</string>
+    <string name="listen_together_compat_hint">Tap to copy · ChordPlay &amp; BitChord can join via Custom Server</string>
+    <string name="listen_together_lan_share_hint">Local server (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Join</string>
 </resources>

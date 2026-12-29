@@ -2165,4 +2165,26 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="download_quality_tidal_flac">Lossless 16-Bit-FLAC von Tidal</string>
     <string name="download_quality_apple_alac">Lossless ALAC (Beta) von Apple Music</string>
     <string name="download_quality_jiosaavn_high">Bis zu 320 kbps AAC/MP4 von JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Live-Vorschau</string>
+    <string name="lock_screen_preview_off">Aus</string>
+    <string name="lock_screen_preview_motion">Motion</string>
+    <string name="lock_screen_preview_awake">Wach</string>
+    <string name="lock_screen_preview_notif_access">Benachrichtigungszugriff erlauben</string>
+    <string name="listen_together_hero_subtitle">Synchrone Lautsprecher · ohne Anmeldung</string>
+    <string name="listen_together_guest_badge">Gastmodus · bereit zum Beitreten</string>
+    <string name="listen_together_signed_in_badge">Angemeldet</string>
+    <string name="listen_together_mode_local">Lokales WLAN</string>
+    <string name="listen_together_mode_online">Online</string>
+    <string name="listen_together_local_title">Auf Handys in der Nähe abspielen</string>
+    <string name="listen_together_local_subtitle">Über dasselbe WLAN oder einen Hotspot verbinden, damit jedes Gerät synchron über seinen Lautsprecher spielt.</string>
+    <string name="listen_together_local_host_button">Lokale Party hosten</string>
+    <string name="listen_together_local_manual_join">Per IP &amp; Code beitreten</string>
+    <string name="listen_together_local_manual_hint">Gib die lokale Adresse des Hosts und den 6-stelligen Party-Code ein.</string>
+    <string name="listen_together_nearby_heading">In der Nähe im WLAN</string>
+    <string name="listen_together_nearby_empty">Suche… Starte „Lokale Party hosten“ auf einem anderen Handy im selben WLAN oder Hotspot.</string>
+    <string name="listen_together_lan_url_copied">Lokale Adresse kopiert</string>
+    <string name="listen_together_compat_hint">Tippen zum Kopieren · ChordPlay &amp; BitChord können per eigenem Server beitreten</string>
+    <string name="listen_together_lan_share_hint">Lokaler Server (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Beitreten</string>
 </resources>

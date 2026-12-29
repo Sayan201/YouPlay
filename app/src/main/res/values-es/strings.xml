@@ -2181,4 +2181,26 @@
     <string name="download_quality_tidal_flac">FLAC Lossless de 16 bits de Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Beta) de Apple Music</string>
     <string name="download_quality_jiosaavn_high">Hasta 320 kbps AAC/MP4 de JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Vista previa en vivo</string>
+    <string name="lock_screen_preview_off">Off</string>
+    <string name="lock_screen_preview_motion">Movimiento</string>
+    <string name="lock_screen_preview_awake">Activo</string>
+    <string name="lock_screen_preview_notif_access">Conceder acceso a notificaciones</string>
+    <string name="listen_together_hero_subtitle">Altavoces sincronizados · sin iniciar sesión</string>
+    <string name="listen_together_guest_badge">Modo invitado · listo para unirse</string>
+    <string name="listen_together_signed_in_badge">Sesión iniciada</string>
+    <string name="listen_together_mode_local">Wi-Fi local</string>
+    <string name="listen_together_mode_online">En línea</string>
+    <string name="listen_together_local_title">Reproducir en móviles cercanos</string>
+    <string name="listen_together_local_subtitle">Conéctense al mismo Wi-Fi o zona Wi-Fi para que cada móvil suene sincronizado por su altavoz.</string>
+    <string name="listen_together_local_host_button">Crear fiesta local</string>
+    <string name="listen_together_local_manual_join">Unirse por IP y código</string>
+    <string name="listen_together_local_manual_hint">Introduce la dirección local del anfitrión y el código de 6 caracteres.</string>
+    <string name="listen_together_nearby_heading">Cerca en este Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Buscando… Abre «Crear fiesta local» en otro móvil en el mismo Wi-Fi o zona Wi-Fi.</string>
+    <string name="listen_together_lan_url_copied">Dirección local copiada</string>
+    <string name="listen_together_compat_hint">Toca para copiar · ChordPlay y BitChord pueden unirse vía Servidor personalizado</string>
+    <string name="listen_together_lan_share_hint">Servidor local (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Unirse</string>
 </resources>

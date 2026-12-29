@@ -2141,4 +2141,26 @@
     <string name="download_quality_tidal_flac">Tidal のロスレス 16-bit FLAC</string>
     <string name="download_quality_apple_alac">Apple Music のロスレス ALAC（ベータ）</string>
     <string name="download_quality_jiosaavn_high">JioSaavn の最大 320 kbps AAC/MP4</string>
+
+    <string name="lock_screen_preview_label">ライブプレビュー</string>
+    <string name="lock_screen_preview_off">オフ</string>
+    <string name="lock_screen_preview_motion">モーション</string>
+    <string name="lock_screen_preview_awake">常時点灯</string>
+    <string name="lock_screen_preview_notif_access">通知アクセスを許可</string>
+    <string name="listen_together_hero_subtitle">スピーカー同期 · ログイン不要</string>
+    <string name="listen_together_guest_badge">ゲストモード · 参加可能</string>
+    <string name="listen_together_signed_in_badge">ログイン中</string>
+    <string name="listen_together_mode_local">ローカル Wi-Fi</string>
+    <string name="listen_together_mode_online">オンライン</string>
+    <string name="listen_together_local_title">近くのスマホと同時再生</string>
+    <string name="listen_together_local_subtitle">同じ Wi-Fi やテザリングで接続し、各端末のスピーカーから同期再生します。</string>
+    <string name="listen_together_local_host_button">ローカルパーティーを開始</string>
+    <string name="listen_together_local_manual_join">IPとコードで参加</string>
+    <string name="listen_together_local_manual_hint">ホストのローカルアドレスと6文字のパーティーコードを入力してください。</string>
+    <string name="listen_together_nearby_heading">この Wi-Fi の近く</string>
+    <string name="listen_together_nearby_empty">スキャン中… 同じ Wi-Fi やテザリングの別端末でローカルパーティーを開始してください。</string>
+    <string name="listen_together_lan_url_copied">ローカルアドレスをコピーしました</string>
+    <string name="listen_together_compat_hint">タップでコピー · ChordPlay / BitChord もカスタムサーバーから参加できます</string>
+    <string name="listen_together_lan_share_hint">ローカルサーバー (ChordPlay/BitChord): %1$s</string>
+    <string name="join">参加</string>
 </resources>

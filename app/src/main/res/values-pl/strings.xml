@@ -2248,4 +2248,26 @@
     <string name="download_quality_tidal_flac">FLAC Lossless 16-bit z Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Beta) z Apple Music</string>
     <string name="download_quality_jiosaavn_high">Do 320 kbps AAC/MP4 z JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Podgląd na żywo</string>
+    <string name="lock_screen_preview_off">Wył.</string>
+    <string name="lock_screen_preview_motion">Ruch</string>
+    <string name="lock_screen_preview_awake">Aktywny</string>
+    <string name="lock_screen_preview_notif_access">Zezwól na dostęp do powiadomień</string>
+    <string name="listen_together_hero_subtitle">Zsynchronizowane głośniki · bez logowania</string>
+    <string name="listen_together_guest_badge">Tryb gościa · gotowy do dołączenia</string>
+    <string name="listen_together_signed_in_badge">Zalogowano</string>
+    <string name="listen_together_mode_local">Lokalne Wi-Fi</string>
+    <string name="listen_together_mode_online">Online</string>
+    <string name="listen_together_local_title">Odtwarzaj na telefonach w pobliżu</string>
+    <string name="listen_together_local_subtitle">Połączcie się z tym samym Wi-Fi lub hotspotem, aby każdy telefon grał synchronicznie ze swojego głośnika.</string>
+    <string name="listen_together_local_host_button">Utwórz lokalną imprezę</string>
+    <string name="listen_together_local_manual_join">Dołącz przez IP i kod</string>
+    <string name="listen_together_local_manual_hint">Wpisz lokalny adres hosta i 6-znakowy kod imprezy.</string>
+    <string name="listen_together_nearby_heading">W pobliżu w tym Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Skanowanie… Uruchom lokalną imprezę na innym telefonie w tej samej sieci Wi-Fi lub hotspocie.</string>
+    <string name="listen_together_lan_url_copied">Skopiowano lokalny adres</string>
+    <string name="listen_together_compat_hint">Dotknij, aby skopiować · ChordPlay i BitChord mogą dołączyć przez własny serwer</string>
+    <string name="listen_together_lan_share_hint">Serwer lokalny (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Dołącz</string>
 </resources>

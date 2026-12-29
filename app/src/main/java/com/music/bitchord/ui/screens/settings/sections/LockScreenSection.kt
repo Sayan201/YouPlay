@@ -63,6 +63,7 @@ import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.lockscreen.LockScreenAccess
 import com.music.bitchord.ui.lockscreen.LockScreenNotifications
 import com.music.bitchord.ui.screens.*
+import com.music.bitchord.ui.screens.settings.previews.LockScreenLivePreview
 
 /**
  * Modular Lock Screen Player settings sub-page (ported from BitChord v1.12).
@@ -113,10 +114,11 @@ fun LockScreenSection(
     var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
     val scrollState = rememberScrollState()
 
+    // Outer non-scrolling Column keeps the header and Lock Screen preview persistently
+    // pinned at the top while every option below scrolls smoothly beneath it.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
         SettingsSubPageHeader(
@@ -127,7 +129,16 @@ fun LockScreenSection(
             scrollState = scrollState,
         )
 
-        SettingsGroup(
+        if (searchQuery.isBlank()) {
+            LockScreenLivePreview(notifAccessGranted = notifAccess)
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scrollState),
+        ) {
+            SettingsGroup(
             header = stringResource(R.string.lock_screen),
             footer = stringResource(R.string.lock_screen_footer),
         ) {
@@ -376,6 +387,7 @@ fun LockScreenSection(
                 },
                 onClick = { if (lockScreenPlayer) AppSettings.setLockScreenKeepAwake(!lockScreenKeepAwake) },
             )
+        }
         }
     }
 }

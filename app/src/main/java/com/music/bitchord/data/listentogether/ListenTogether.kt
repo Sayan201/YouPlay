@@ -185,6 +185,10 @@ object ListenTogether {
         val roundTripMs: Long = 0,
         /** The last thing that went wrong, for the screen to show. */
         val error: String? = null,
+        /** True when this party is running on a local Wi-Fi / hotspot server. */
+        val isLocalParty: Boolean = false,
+        /** Shareable LAN URL (`http://<ip>:<port>`) for ChordPlay/BitChord guests. */
+        val localServerUrl: String? = null,
     ) {
         val inParty: Boolean get() = code != null
         val isFull: Boolean get() = members.size >= maxMembers
@@ -345,7 +349,7 @@ object ListenTogether {
                 }
                 val labels = rawHost.split('.')
                 if (labels.size < 2) return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-                val labelRegex = Regex("^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$")
+                val labelRegex = Regex("^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$")
                 for (label in labels) {
                     if (label.isEmpty() || label.length > 63 || !label.matches(labelRegex)) {
                         return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
@@ -619,7 +623,12 @@ object ListenTogether {
 
     @Volatile
     private var session: DefaultClientWebSocketSession? = null
+    @Volatile
+    private var lanSession: LanPartyTransport.LanWebSocket? = null
     private var socketJob: Job? = null
+    private val localServer = LocalPartyServer()
+    @Volatile
+    private var hostingLocal = false
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -707,8 +716,12 @@ object ListenTogether {
         if (!isSecureOrLocalServer(serverBase)) return
         scope.launch {
             runCatching {
-                http.post("$serverBase/api/parties/$code/leave") {
-                    header("Authorization", "Bearer $held")
+                if (LanAddressRules.isPrivateLanUrl(serverBase)) {
+                    LanPartyTransport.post("$serverBase/api/parties/$code/leave", "{}", bearerToken = held, timeoutMs = 4_000)
+                } else {
+                    http.post("$serverBase/api/parties/$code/leave") {
+                        header("Authorization", "Bearer $held")
+                    }
                 }
             }.onFailure { failure ->
                 Log.i(TAG, "stale party slot left to the server's grace: ${redact(failure.message)}")
@@ -776,8 +789,126 @@ object ListenTogether {
 
     fun nickname(): String = prefs.getString(KEY_NICKNAME, null).orEmpty()
 
+    fun defaultGuestName(): String =
+        android.os.Build.MODEL?.trim()?.takeIf { it.isNotBlank() }?.take(32) ?: "Guest"
+
+    fun isGuest(): Boolean = !BitChordApplication.authStore.isSignedIn
+
     fun setNickname(value: String) {
         prefs.edit().putString(KEY_NICKNAME, value.trim().take(80)).apply()
+    }
+
+    /** Hosts a local Wi-Fi / Hotspot party right on this device with zero internet or sign-in. */
+    suspend fun createLocalParty(
+        nickname: String = nickname(),
+        maxMembers: Int = 5,
+    ): Result<String> = switchMutex.withLock {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val lanIp = findLocalLanIpv4()
+                val boundPort = localServer.start()
+                hostingLocal = true
+                val loopbackBase = "http://127.0.0.1:$boundPort"
+                val shareableUrl = lanIp?.let { "http://$it:$boundPort" }
+                val who = identity(nickname, shareableUrl ?: loopbackBase)
+                    ?: throw PartyException("no_identity", "Could not create a party identity.")
+
+                val membership = post(
+                    "$loopbackBase/api/parties",
+                    JoinRequest(
+                        who.userId, who.deviceId, who.name, who.avatar, maxMembers.coerceIn(2, 10),
+                        autoplayEnabled = AppSettings.autoplay.value,
+                    ),
+                )
+
+                withContext(NonCancellable) {
+                    activePartyServerBase = loopbackBase
+                    token = membership.token
+                    savePartySession(loopbackBase, membership.code, membership.token)
+                    clock.reset()
+                    _state.value = State(
+                        code = membership.code,
+                        you = membership.you,
+                        members = membership.party.members,
+                        maxMembers = membership.party.maxMembers,
+                        hostOnlyControl = membership.party.hostOnlyControl,
+                        playback = membership.party.playback,
+                        queue = membership.party.queue,
+                        connection = Connection.CONNECTING,
+                        isLocalParty = true,
+                        localServerUrl = shareableUrl,
+                    )
+                }
+                if (this@ListenTogether::appContext.isInitialized) {
+                    LocalPartyDiscovery.startAdvertising(
+                        appContext,
+                        statsProvider = localServer::liveStats,
+                        port = boundPort,
+                    )
+                }
+                connect()
+                membership.code
+            }.onFailure { failure ->
+                if (hostingLocal) {
+                    LocalPartyDiscovery.stopAdvertising()
+                    localServer.stop()
+                    hostingLocal = false
+                }
+                _state.update { it.copy(error = failure.displayMessage()) }
+            }
+        }
+    }
+
+    /** Joins a local Wi-Fi / Hotspot party directly without falling back to the remote server. */
+    suspend fun joinLocalParty(
+        hostUrl: String,
+        code: String,
+        nickname: String = nickname(),
+    ): Result<String> = switchMutex.withLock {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val normalized = normalizeServerBase(hostUrl).let { raw ->
+                    if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "http://$raw"
+                }
+                if (!LanAddressRules.isPrivateLanUrl(normalized)) {
+                    throw PartyException("invalid_lan_url", "Enter a local Wi-Fi or hotspot address (for example 192.168.1.5:8934).")
+                }
+                val cleaned = code.filter { it.isLetterOrDigit() }.uppercase()
+                if (cleaned.length != CODE_LENGTH) {
+                    throw PartyException("bad_code", "A party code is six letters or digits.")
+                }
+                val who = identity(nickname, normalized)
+                    ?: throw PartyException("no_identity", "Could not create a party identity.")
+                val membership = post(
+                    "$normalized/api/parties/$cleaned/join",
+                    JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+                    rejoinToken = storedTokenFor(normalized, cleaned),
+                )
+                withContext(NonCancellable) {
+                    activePartyServerBase = normalized
+                    token = membership.token
+                    savePartySession(normalized, membership.code, membership.token)
+                    clock.reset()
+                    _state.value = State(
+                        code = membership.code,
+                        you = membership.you,
+                        members = membership.party.members,
+                        maxMembers = membership.party.maxMembers,
+                        hostOnlyControl = membership.party.hostOnlyControl,
+                        playback = membership.party.playback,
+                        queue = membership.party.queue,
+                        connection = Connection.CONNECTING,
+                        isLocalParty = true,
+                        localServerUrl = normalized,
+                    )
+                }
+                connect()
+                membership.code
+            }.onFailure { failure ->
+                Log.w(TAG, "could not join local party: ${redact(failure.message)}")
+                _state.update { it.copy(error = failure.displayMessage()) }
+            }
+        }
     }
 
     /**
@@ -1026,12 +1157,21 @@ object ListenTogether {
                 socketJob?.cancel()
                 socketJob = null
                 session = null
+                runCatching { lanSession?.close() }
+                lanSession = null
+                if (hostingLocal) {
+                    LocalPartyDiscovery.stopAdvertising()
+                    localServer.stop()
+                    hostingLocal = false
+                }
 
                 // Commit active party server authority
                 activePartyServerBase = targetBase
 
-                // Commit new server URL setting
-                setCustomServerUrl(normTarget)
+                // Commit new server URL setting (only for non-LAN remote servers)
+                if (!LanAddressRules.isPrivateLanUrl(normTarget)) {
+                    setCustomServerUrl(normTarget)
+                }
 
                 // Commit new party session
                 token = membership.token
@@ -1042,9 +1182,12 @@ object ListenTogether {
                     you = membership.you,
                     members = membership.party.members,
                     maxMembers = membership.party.maxMembers,
+                    hostOnlyControl = membership.party.hostOnlyControl,
                     playback = membership.party.playback,
                     queue = membership.party.queue,
                     connection = Connection.CONNECTING,
+                    isLocalParty = LanAddressRules.isPrivateLanUrl(targetBase),
+                    localServerUrl = targetBase.takeIf { LanAddressRules.isPrivateLanUrl(it) },
                 )
             }
 
@@ -1061,15 +1204,23 @@ object ListenTogether {
             val code = _state.value.code
             val held = token
             val currentServer = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase())
+            val wasHosting = hostingLocal
+            hostingLocal = false
             socketJob?.cancel()
             socketJob = null
             session = null
+            runCatching { lanSession?.close() }
+            lanSession = null
+            if (wasHosting) {
+                LocalPartyDiscovery.stopAdvertising()
+                localServer.stop()
+            }
             clock.reset()
             token = null
             activePartyServerBase = null
             clearPartySession()
             _state.value = State()
-            if (code != null && held != null) {
+            if (!wasHosting && code != null && held != null) {
                 releaseStaleSlotOnServer(currentServer, code, held)
             }
         }
@@ -1141,6 +1292,14 @@ object ListenTogether {
     }
 
     private fun send(frame: JsonObject) {
+        val lan = lanSession
+        if (lan != null) {
+            scope.launch {
+                runCatching { lan.sendText(frame.toString()) }
+                    .onFailure { Log.w(TAG, "LAN control not sent: ${redact(it.message)}") }
+            }
+            return
+        }
         val live = session ?: return
         scope.launch {
             runCatching { live.send(Frame.Text(frame.toString())) }
@@ -1231,17 +1390,68 @@ object ListenTogether {
             try {
                 val socketUrl = "${wsBase()}/ws/parties/$code"
                 _state.update { it.copy(connection = Connection.CONNECTING) }
-                http.webSocket(
-                    urlString = socketUrl,
-                    request = { header("Authorization", "Bearer $held") },
-                ) {
-                    session = this
+                if (LanAddressRules.isPrivateLanUrl(socketUrl)) {
+                    val ws = LanPartyTransport.openWebSocket(socketUrl, held)
+                    lanSession = ws
                     backoffMs = 1_000L
                     _state.update { it.copy(connection = Connection.LIVE, error = null) }
-                    launch { pingLoop() }
-                    launch { reportLoop() }
-                    for (frame in incoming) {
-                        if (frame is Frame.Text) onFrame(frame.readText())
+                    val pingJob = scope.launch {
+                        repeat(4) {
+                            runCatching {
+                                ws.sendText(buildJsonObject {
+                                    put("type", "ping")
+                                    put("clientMs", clock.nowMs())
+                                }.toString())
+                            }
+                            delay(300)
+                        }
+                        while (isActive) {
+                            delay(PING_INTERVAL_MS)
+                            runCatching {
+                                ws.sendText(buildJsonObject {
+                                    put("type", "ping")
+                                    put("clientMs", clock.nowMs())
+                                }.toString())
+                            }
+                        }
+                    }
+                    val reportJob = scope.launch {
+                        while (isActive) {
+                            delay(REPORT_INTERVAL_MS)
+                            val position = partyPositionMs() ?: continue
+                            runCatching {
+                                ws.sendText(buildJsonObject {
+                                    put("type", "report")
+                                    put("positionMs", position)
+                                    put("isPlaying", _state.value.playback.isPlaying)
+                                }.toString())
+                            }
+                        }
+                    }
+                    try {
+                        while (currentScopeActive()) {
+                            val text = ws.readText() ?: break
+                            onFrame(text)
+                        }
+                    } finally {
+                        pingJob.cancel()
+                        reportJob.cancel()
+                        ws.close()
+                        lanSession = null
+                    }
+                } else {
+                    http.webSocket(
+                        urlString = socketUrl,
+                        request = { header("Authorization", "Bearer $held") },
+                    ) {
+                        session = this
+                        backoffMs = 1_000L
+                        _state.update { it.copy(connection = Connection.LIVE, error = null) }
+                        launch { pingLoop() }
+                        launch { reportLoop() }
+                        for (frame in incoming) {
+                            if (frame is Frame.Text) onFrame(frame.readText())
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -1256,6 +1466,8 @@ object ListenTogether {
                 Log.w(TAG, "party socket dropped: ${redact(failure.message)}")
             } finally {
                 session = null
+                runCatching { lanSession?.close() }
+                lanSession = null
             }
             if (!currentScopeActive()) return
             _state.update { it.copy(connection = Connection.CONNECTING) }
@@ -1485,26 +1697,35 @@ object ListenTogether {
         nickname: String = nickname(),
         serverBase: String = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase()),
     ): Identity? {
-        val store = BitChordApplication.authStore
-        if (!store.isSignedIn) return null
-        val account = store.activeSession ?: return null
-        val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
-            ?: account.profiles.firstOrNull()
-        val name = nickname.trim().takeIf { it.isNotBlank() }
-            ?: profile?.name?.takeIf { it.isNotBlank() }
-            ?: account.name.takeIf { it.isNotBlank() }
-            ?: account.email.substringBefore('@').takeIf { it.isNotBlank() }
-            ?: return null
         val secret = pseudonymSecret() ?: return null
+        val store = BitChordApplication.authStore
+        val account = if (store.isSignedIn) store.activeSession else null
+        if (account != null) {
+            val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
+                ?: account.profiles.firstOrNull()
+            val name = nickname.trim().takeIf { it.isNotBlank() }
+                ?: profile?.name?.takeIf { it.isNotBlank() }
+                ?: account.name.takeIf { it.isNotBlank() }
+                ?: account.email.substringBefore('@').takeIf { it.isNotBlank() }
+                ?: defaultGuestName()
+            return Identity(
+                userId = PartyPseudonyms.derive(
+                    secret,
+                    serverBase,
+                    "user:${account.accountId}:${profile?.profileId.orEmpty()}",
+                ),
+                deviceId = PartyPseudonyms.derive(secret, serverBase, "device:${deviceId()}"),
+                name = name,
+                avatar = profile?.avatar?.takeIf { it.startsWith("http") },
+            )
+        }
+        // Guest identity — works with zero sign-in on YouPlay, ChordPlay, BitChord, and local LAN parties.
+        val devId = deviceId()
         return Identity(
-            userId = PartyPseudonyms.derive(
-                secret,
-                serverBase,
-                "user:${account.accountId}:${profile?.profileId.orEmpty()}",
-            ),
-            deviceId = PartyPseudonyms.derive(secret, serverBase, "device:${deviceId()}"),
-            name = name,
-            avatar = profile?.avatar?.takeIf { it.startsWith("http") },
+            userId = PartyPseudonyms.derive(secret, serverBase, "guest:$devId"),
+            deviceId = PartyPseudonyms.derive(secret, serverBase, "device:$devId"),
+            name = nickname.trim().takeIf { it.isNotBlank() } ?: defaultGuestName(),
+            avatar = null,
         )
     }
 
@@ -1636,6 +1857,23 @@ object ListenTogether {
             refuseIfRecentlyKicked(cleaned)
             val base = resolveHttpBase(server ?: effectiveIdleServerBase())
             if (base.isBlank()) throw PartyException("no_server", "Set the party server address first.")
+            if (LanAddressRules.isPrivateLanUrl(base)) {
+                val lanResp = withContext(Dispatchers.IO) {
+                    LanPartyTransport.get("$base/api/parties/$cleaned/preview")
+                }
+                if (!lanResp.isSuccess) {
+                    val parsed = runCatching { json.decodeFromString(ApiError.serializer(), lanResp.body) }.getOrNull()
+                    if (lanResp.statusCode == 404 && parsed?.code.isNullOrBlank()) {
+                        return@runCatching PartyPreview(code = cleaned)
+                    }
+                    throw PartyException(
+                        code = parsed?.code.orEmpty().ifBlank { "http_${lanResp.statusCode}" },
+                        message = parsed?.message?.takeIf { it.isNotBlank() } ?: "Could not preview party.",
+                        statusCode = lanResp.statusCode,
+                    )
+                }
+                return@runCatching json.decodeFromString(PartyPreview.serializer(), lanResp.body)
+            }
             val response = http.get("$base/api/parties/$cleaned/preview")
             if (!response.status.isSuccess()) {
                 val problem = response.toPartyException()
@@ -1683,6 +1921,21 @@ object ListenTogether {
         body: JoinRequest,
         rejoinToken: String? = null,
     ): PartyMembership {
+        if (LanAddressRules.isPrivateLanUrl(url)) {
+            val encoded = json.encodeToString(JoinRequest.serializer(), body)
+            val lanResp = withContext(Dispatchers.IO) {
+                LanPartyTransport.post(url, encoded, bearerToken = rejoinToken)
+            }
+            if (!lanResp.isSuccess) {
+                val parsed = runCatching { json.decodeFromString(ApiError.serializer(), lanResp.body) }.getOrNull()
+                throw PartyException(
+                    code = parsed?.code.orEmpty().ifBlank { "http_${lanResp.statusCode}" },
+                    message = parsed?.message?.takeIf { it.isNotBlank() } ?: "The party server said ${lanResp.statusCode}.",
+                    statusCode = lanResp.statusCode,
+                )
+            }
+            return json.decodeFromString(PartyMembership.serializer(), lanResp.body)
+        }
         val response = http.post(url) {
             contentType(ContentType.Application.Json)
             if (!rejoinToken.isNullOrBlank()) header("Authorization", "Bearer $rejoinToken")
@@ -1746,19 +1999,14 @@ object ListenTogether {
         else -> UNREACHABLE
     }
 
-    private val LOCAL_DEV_HOSTS = setOf("localhost", "127.0.0.1", "10.0.2.2", "::1")
-
-    internal fun isLocalDevHost(host: String?): Boolean {
-        val normalized = host?.trim()?.lowercase()?.removePrefix("[")?.removeSuffix("]") ?: return false
-        return normalized in LOCAL_DEV_HOSTS
-    }
+    internal fun isLocalDevHost(host: String?): Boolean = LanAddressRules.isLocalDevHost(host)
 
     internal fun isSecureOrLocalServer(serverUrl: String): Boolean {
         val uri = runCatching { URI(serverUrl) }.getOrNull() ?: return false
         val scheme = uri.scheme?.lowercase() ?: return false
         return when (scheme) {
             "https", "wss" -> !uri.host.isNullOrBlank()
-            "http", "ws" -> isLocalDevHost(uri.host)
+            "http", "ws" -> LanAddressRules.isPrivateLanHost(uri.host)
             else -> false
         }
     }

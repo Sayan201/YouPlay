@@ -2142,4 +2142,26 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="download_quality_tidal_flac">FLAC Lossless 16-bit dari Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Beta) dari Apple Music</string>
     <string name="download_quality_jiosaavn_high">Hingga 320 kbps AAC/MP4 dari JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Pratinjau langsung</string>
+    <string name="lock_screen_preview_off">Nonaktif</string>
+    <string name="lock_screen_preview_motion">Gerak</string>
+    <string name="lock_screen_preview_awake">Tetap nyala</string>
+    <string name="lock_screen_preview_notif_access">Izinkan akses notifikasi</string>
+    <string name="listen_together_hero_subtitle">Speaker sinkron · tanpa masuk akun</string>
+    <string name="listen_together_guest_badge">Mode tamu · siap bergabung</string>
+    <string name="listen_together_signed_in_badge">Masuk</string>
+    <string name="listen_together_mode_local">Wi-Fi lokal</string>
+    <string name="listen_together_mode_online">Online</string>
+    <string name="listen_together_local_title">Putar di ponsel sekitar</string>
+    <string name="listen_together_local_subtitle">Hubungkan ke Wi-Fi atau hotspot yang sama agar tiap ponsel memutar serempak dari speakernya.</string>
+    <string name="listen_together_local_host_button">Buat pesta lokal</string>
+    <string name="listen_together_local_manual_join">Gabung via IP &amp; kode</string>
+    <string name="listen_together_local_manual_hint">Masukkan alamat lokal host dan kode pesta 6 karakter.</string>
+    <string name="listen_together_nearby_heading">Di sekitar Wi-Fi ini</string>
+    <string name="listen_together_nearby_empty">Memindai… Buka Buat pesta lokal di ponsel lain pada Wi-Fi atau hotspot yang sama.</string>
+    <string name="listen_together_lan_url_copied">Alamat lokal disalin</string>
+    <string name="listen_together_compat_hint">Ketuk untuk salin · ChordPlay &amp; BitChord dapat bergabung via Server kustom</string>
+    <string name="listen_together_lan_share_hint">Server lokal (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Gabung</string>
 </resources>

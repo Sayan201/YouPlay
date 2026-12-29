@@ -2169,4 +2169,26 @@
     <string name="download_quality_tidal_flac">FLAC Lossless ב-16 ביט מ-Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (בטא) מ-Apple Music</string>
     <string name="download_quality_jiosaavn_high">עד 320 kbps AAC/MP4 מ-JioSaavn</string>
+
+    <string name="lock_screen_preview_label">תצוגה מקדימה חיה</string>
+    <string name="lock_screen_preview_off">כבוי</string>
+    <string name="lock_screen_preview_motion">תנועה</string>
+    <string name="lock_screen_preview_awake">דולק</string>
+    <string name="lock_screen_preview_notif_access">אפשר גישה להתראות</string>
+    <string name="listen_together_hero_subtitle">רמקולים מסונכרנים · ללא התחברות</string>
+    <string name="listen_together_guest_badge">מצב אורח · מוכן להצטרף</string>
+    <string name="listen_together_signed_in_badge">מחובר</string>
+    <string name="listen_together_mode_local">Wi-Fi מקומי</string>
+    <string name="listen_together_mode_online">מקוון</string>
+    <string name="listen_together_local_title">השמעה במכשירים קרובים</string>
+    <string name="listen_together_local_subtitle">התחברו לאותו Wi-Fi או נקודה חמה כדי שכל טלפון ינגן בסנכרון מהרמקול שלו.</string>
+    <string name="listen_together_local_host_button">פתח מסיבה מקומית</string>
+    <string name="listen_together_local_manual_join">הצטרף לפי IP וקוד</string>
+    <string name="listen_together_local_manual_hint">הזן את הכתובת המקומית של המארח ואת הקוד בן 6 התווים.</string>
+    <string name="listen_together_nearby_heading">קרוב ב-Wi-Fi הזה</string>
+    <string name="listen_together_nearby_empty">סורק… פתח מסיבה מקומית במכשיר אחר המחובר לאותה רשת Wi-Fi או נקודה חמה.</string>
+    <string name="listen_together_lan_url_copied">הכתובת המקומית הועתקה</string>
+    <string name="listen_together_compat_hint">לחץ להעתקה · ChordPlay ו-BitChord יכולים להצטרף דרך שרת מותאם</string>
+    <string name="listen_together_lan_share_hint">שרת מקומי (ChordPlay/BitChord): %1$s</string>
+    <string name="join">הצטרף</string>
 </resources>

@@ -2169,4 +2169,26 @@ Ao ativar esta opção, você concorda com estes termos.</string>
     <string name="download_quality_tidal_flac">FLAC Lossless 16-bit do Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Beta) do Apple Music</string>
     <string name="download_quality_jiosaavn_high">Até 320 kbps AAC/MP4 do JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Prévia ao vivo</string>
+    <string name="lock_screen_preview_off">Off</string>
+    <string name="lock_screen_preview_motion">Movimento</string>
+    <string name="lock_screen_preview_awake">Ativo</string>
+    <string name="lock_screen_preview_notif_access">Conceder acesso às notificações</string>
+    <string name="listen_together_hero_subtitle">Alto-falantes sincronizados · sem login</string>
+    <string name="listen_together_guest_badge">Modo convidado · pronto para entrar</string>
+    <string name="listen_together_signed_in_badge">Conectado</string>
+    <string name="listen_together_mode_local">Wi-Fi local</string>
+    <string name="listen_together_mode_online">Online</string>
+    <string name="listen_together_local_title">Tocar em celulares próximos</string>
+    <string name="listen_together_local_subtitle">Conectem-se ao mesmo Wi-Fi ou ponto de acesso para tocar sincronizado no alto-falante de cada aparelho.</string>
+    <string name="listen_together_local_host_button">Criar festa local</string>
+    <string name="listen_together_local_manual_join">Entrar por IP e código</string>
+    <string name="listen_together_local_manual_hint">Digite o endereço local do anfitrião e o código de 6 caracteres.</string>
+    <string name="listen_together_nearby_heading">Perto neste Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Procurando… Abra Criar festa local em outro celular no mesmo Wi-Fi ou ponto de acesso.</string>
+    <string name="listen_together_lan_url_copied">Endereço local copiado</string>
+    <string name="listen_together_compat_hint">Toque para copiar · ChordPlay e BitChord podem entrar via Servidor personalizado</string>
+    <string name="listen_together_lan_share_hint">Servidor local (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Entrar</string>
 </resources>

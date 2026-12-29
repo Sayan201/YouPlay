@@ -2166,4 +2166,26 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="download_quality_tidal_flac">FLAC Lossless 16 bits depuis Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Bêta) depuis Apple Music</string>
     <string name="download_quality_jiosaavn_high">Jusqu’à 320 kbps AAC/MP4 depuis JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Aperçu en direct</string>
+    <string name="lock_screen_preview_off">Désactivé</string>
+    <string name="lock_screen_preview_motion">Animé</string>
+    <string name="lock_screen_preview_awake">Actif</string>
+    <string name="lock_screen_preview_notif_access">Autoriser l’accès aux notifications</string>
+    <string name="listen_together_hero_subtitle">Haut-parleurs synchronisés · sans connexion</string>
+    <string name="listen_together_guest_badge">Mode invité · prêt à rejoindre</string>
+    <string name="listen_together_signed_in_badge">Connecté</string>
+    <string name="listen_together_mode_local">Wi-Fi local</string>
+    <string name="listen_together_mode_online">En ligne</string>
+    <string name="listen_together_local_title">Diffuser sur les téléphones proches</string>
+    <string name="listen_together_local_subtitle">Connectez-vous au même Wi-Fi ou partage de connexion pour jouer en synchro sur chaque haut-parleur.</string>
+    <string name="listen_together_local_host_button">Héberger une session locale</string>
+    <string name="listen_together_local_manual_join">Rejoindre par IP et code</string>
+    <string name="listen_together_local_manual_hint">Saisissez l’adresse locale de l’hôte et le code à 6 caractères.</string>
+    <string name="listen_together_nearby_heading">À proximité sur ce Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Recherche… Ouvrez « Héberger une session locale » sur un autre appareil sur le même Wi-Fi.</string>
+    <string name="listen_together_lan_url_copied">Adresse locale copiée</string>
+    <string name="listen_together_compat_hint">Appuyez pour copier · ChordPlay et BitChord peuvent rejoindre via Serveur personnalisé</string>
+    <string name="listen_together_lan_share_hint">Serveur local (ChordPlay/BitChord) : %1$s</string>
+    <string name="join">Rejoindre</string>
 </resources>

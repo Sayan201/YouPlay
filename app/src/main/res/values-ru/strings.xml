@@ -2201,4 +2201,26 @@
     <string name="download_quality_tidal_flac">Lossless 16-бит FLAC из Tidal</string>
     <string name="download_quality_apple_alac">Lossless ALAC (бета) из Apple Music</string>
     <string name="download_quality_jiosaavn_high">До 320 кбит/с AAC/MP4 из JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Предпросмотр</string>
+    <string name="lock_screen_preview_off">Выкл</string>
+    <string name="lock_screen_preview_motion">Анимация</string>
+    <string name="lock_screen_preview_awake">Не гасить</string>
+    <string name="lock_screen_preview_notif_access">Разрешить доступ к уведомлениям</string>
+    <string name="listen_together_hero_subtitle">Синхронные динамики · без входа</string>
+    <string name="listen_together_guest_badge">Гостевой режим · готово к подключению</string>
+    <string name="listen_together_signed_in_badge">Выполнен вход</string>
+    <string name="listen_together_mode_local">Локальный Wi-Fi</string>
+    <string name="listen_together_mode_online">Онлайн</string>
+    <string name="listen_together_local_title">Воспроизведение на телефонах рядом</string>
+    <string name="listen_together_local_subtitle">Подключитесь к одному Wi-Fi или точке доступа, чтобы каждый телефон играл синхронно через свой динамик.</string>
+    <string name="listen_together_local_host_button">Создать локальную сессию</string>
+    <string name="listen_together_local_manual_join">Войти по IP и коду</string>
+    <string name="listen_together_local_manual_hint">Введите локальный адрес ведущего и 6-значный код сессии.</string>
+    <string name="listen_together_nearby_heading">Рядом в этом Wi-Fi</string>
+    <string name="listen_together_nearby_empty">Поиск… Создайте локальную сессию на другом телефоне в той же сети Wi-Fi или точке доступа.</string>
+    <string name="listen_together_lan_url_copied">Локальный адрес скопирован</string>
+    <string name="listen_together_compat_hint">Нажмите для копирования · ChordPlay и BitChord могут войти через свой сервер</string>
+    <string name="listen_together_lan_share_hint">Локальный сервер (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Войти</string>
 </resources>

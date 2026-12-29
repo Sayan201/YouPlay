@@ -2079,4 +2079,26 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     <string name="download_quality_tidal_flac">FLAC Lossless 16-bit từ Tidal</string>
     <string name="download_quality_apple_alac">ALAC Lossless (Beta) từ Apple Music</string>
     <string name="download_quality_jiosaavn_high">Tối đa 320 kbps AAC/MP4 từ JioSaavn</string>
+
+    <string name="lock_screen_preview_label">Xem trước trực tiếp</string>
+    <string name="lock_screen_preview_off">Tắt</string>
+    <string name="lock_screen_preview_motion">Chuyển động</string>
+    <string name="lock_screen_preview_awake">Luôn bật</string>
+    <string name="lock_screen_preview_notif_access">Cấp quyền thông báo</string>
+    <string name="listen_together_hero_subtitle">Đồng bộ loa · không cần đăng nhập</string>
+    <string name="listen_together_guest_badge">Chế độ khách · sẵn sàng tham gia</string>
+    <string name="listen_together_signed_in_badge">Đã đăng nhập</string>
+    <string name="listen_together_mode_local">Wi-Fi nội bộ</string>
+    <string name="listen_together_mode_online">Trực tuyến</string>
+    <string name="listen_together_local_title">Phát trên điện thoại ở gần</string>
+    <string name="listen_together_local_subtitle">Kết nối cùng Wi-Fi hoặc điểm phát sóng để mỗi máy phát đồng bộ từ loa riêng.</string>
+    <string name="listen_together_local_host_button">Tạo phòng nội bộ</string>
+    <string name="listen_together_local_manual_join">Tham gia bằng IP &amp; mã</string>
+    <string name="listen_together_local_manual_hint">Nhập địa chỉ nội bộ của chủ phòng và mã phòng 6 ký tự.</string>
+    <string name="listen_together_nearby_heading">Gần đây trên Wi-Fi này</string>
+    <string name="listen_together_nearby_empty">Đang quét… Mở Tạo phòng nội bộ trên máy khác cùng Wi-Fi hoặc điểm phát sóng.</string>
+    <string name="listen_together_lan_url_copied">Đã sao chép địa chỉ nội bộ</string>
+    <string name="listen_together_compat_hint">Chạm để sao chép · ChordPlay &amp; BitChord có thể tham gia qua Máy chủ tùy chỉnh</string>
+    <string name="listen_together_lan_share_hint">Máy chủ nội bộ (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Tham gia</string>
 </resources>

@@ -2142,4 +2142,26 @@
     <string name="download_quality_tidal_flac">來自 Tidal 的 16-bit 無損 FLAC</string>
     <string name="download_quality_apple_alac">來自 Apple Music 的無損 ALAC（測試版）</string>
     <string name="download_quality_jiosaavn_high">來自 JioSaavn 的最高 320 kbps AAC/MP4</string>
+
+    <string name="lock_screen_preview_label">即時預覽</string>
+    <string name="lock_screen_preview_off">關</string>
+    <string name="lock_screen_preview_motion">動態</string>
+    <string name="lock_screen_preview_awake">常亮</string>
+    <string name="lock_screen_preview_notif_access">授予通知存取權限</string>
+    <string name="listen_together_hero_subtitle">同步揚聲器 · 無需登入</string>
+    <string name="listen_together_guest_badge">訪客模式 · 可立即加入</string>
+    <string name="listen_together_signed_in_badge">已登入</string>
+    <string name="listen_together_mode_local">區域 Wi-Fi</string>
+    <string name="listen_together_mode_online">線上</string>
+    <string name="listen_together_local_title">在附近手機同步播放</string>
+    <string name="listen_together_local_subtitle">連線同一 Wi-Fi 或熱點，讓每台手機透過自己的揚聲器同步發聲。</string>
+    <string name="listen_together_local_host_button">建立本地派對</string>
+    <string name="listen_together_local_manual_join">透過 IP 與代碼加入</string>
+    <string name="listen_together_local_manual_hint">輸入房主的本地位址與 6 位派對代碼。</string>
+    <string name="listen_together_nearby_heading">此 Wi-Fi 附近</string>
+    <string name="listen_together_nearby_empty">正在掃描… 請在連線同一 Wi-Fi 或熱點的另一台手機上建立本地派對。</string>
+    <string name="listen_together_lan_url_copied">已複製本地位址</string>
+    <string name="listen_together_compat_hint">點擊複製 · ChordPlay 與 BitChord 可透過自訂伺服器加入</string>
+    <string name="listen_together_lan_share_hint">本地伺服器 (ChordPlay/BitChord)：%1$s</string>
+    <string name="join">加入</string>
 </resources>

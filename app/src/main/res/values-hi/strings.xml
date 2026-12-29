@@ -2209,4 +2209,26 @@
     <string name="download_quality_tidal_flac">Tidal से Lossless 16-बिट FLAC</string>
     <string name="download_quality_apple_alac">Apple Music से Lossless ALAC (बीटा)</string>
     <string name="download_quality_jiosaavn_high">JioSaavn से 320 kbps तक AAC/MP4</string>
+
+    <string name="lock_screen_preview_label">लाइव प्रीव्यू</string>
+    <string name="lock_screen_preview_off">बंद</string>
+    <string name="lock_screen_preview_motion">मोशन</string>
+    <string name="lock_screen_preview_awake">चालू</string>
+    <string name="lock_screen_preview_notif_access">सूचना अनुमति दें</string>
+    <string name="listen_together_hero_subtitle">सिंक्ड स्पीकर · साइन-इन की ज़रूरत नहीं</string>
+    <string name="listen_together_guest_badge">अतिथि मोड · जुड़ने के लिए तैयार</string>
+    <string name="listen_together_signed_in_badge">साइन इन</string>
+    <string name="listen_together_mode_local">लोकल Wi-Fi</string>
+    <string name="listen_together_mode_online">ऑनलाइन</string>
+    <string name="listen_together_local_title">आस-पास के फ़ोन पर साथ चलाएं</string>
+    <string name="listen_together_local_subtitle">एक ही Wi-Fi या हॉटस्पॉट से जुड़ें ताकि हर फ़ोन अपने स्पीकर से एक साथ गाना बजाए।</string>
+    <string name="listen_together_local_host_button">लोकल पार्टी होस्ट करें</string>
+    <string name="listen_together_local_manual_join">IP और कोड से जुड़ें</string>
+    <string name="listen_together_local_manual_hint">होस्ट का लोकल पता और 6-अक्षर का पार्टी कोड दर्ज करें।</string>
+    <string name="listen_together_nearby_heading">इस Wi-Fi पर आस-पास</string>
+    <string name="listen_together_nearby_empty">स्कैन हो रहा है… उसी Wi-Fi या हॉटस्पॉट पर दूसरे फ़ोन में लोकल पार्टी शुरू करें।</string>
+    <string name="listen_together_lan_url_copied">लोकल पता कॉपी किया गया</string>
+    <string name="listen_together_compat_hint">कॉपी करने के लिए टैप करें · ChordPlay और BitChord कस्टम सर्वर से जुड़ सकते हैं</string>
+    <string name="listen_together_lan_share_hint">लोकल सर्वर (ChordPlay/BitChord): %1$s</string>
+    <string name="join">जुड़ें</string>
 </resources>

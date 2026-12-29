@@ -2146,4 +2146,26 @@
     <string name="download_quality_tidal_flac">Lossless 16-bit FLAC จาก Tidal</string>
     <string name="download_quality_apple_alac">Lossless ALAC (เบต้า) จาก Apple Music</string>
     <string name="download_quality_jiosaavn_high">สูงสุด 320 kbps AAC/MP4 จาก JioSaavn</string>
+
+    <string name="lock_screen_preview_label">ตัวอย่างสด</string>
+    <string name="lock_screen_preview_off">ปิด</string>
+    <string name="lock_screen_preview_motion">เคลื่อนไหว</string>
+    <string name="lock_screen_preview_awake">เปิดตลอด</string>
+    <string name="lock_screen_preview_notif_access">อนุญาตการเข้าถึงการแจ้งเตือน</string>
+    <string name="listen_together_hero_subtitle">ซิงก์ลำโพง · ไม่ต้องลงชื่อเข้าใช้</string>
+    <string name="listen_together_guest_badge">โหมดแขก · พร้อมเข้าร่วม</string>
+    <string name="listen_together_signed_in_badge">ลงชื่อเข้าใช้แล้ว</string>
+    <string name="listen_together_mode_local">Wi-Fi ท้องถิ่น</string>
+    <string name="listen_together_mode_online">ออนไลน์</string>
+    <string name="listen_together_local_title">เล่นบนมือถือใกล้เคียง</string>
+    <string name="listen_together_local_subtitle">เชื่อมต่อ Wi-Fi หรือฮอตสปอตเดียวกันเพื่อให้ทุกเครื่องเล่นพร้อมกันจากลำโพงของตัวเอง</string>
+    <string name="listen_together_local_host_button">สร้างปาร์ตี้ท้องถิ่น</string>
+    <string name="listen_together_local_manual_join">เข้าร่วมด้วย IP และรหัส</string>
+    <string name="listen_together_local_manual_hint">กรอกที่อยู่เครื่องโฮสต์และรหัสปาร์ตี้ 6 ตัวอักษร</string>
+    <string name="listen_together_nearby_heading">ใกล้เคียงบน Wi-Fi นี้</string>
+    <string name="listen_together_nearby_empty">กำลังค้นหา… เปิดสร้างปาร์ตี้ท้องถิ่นบนมือถืออีกเครื่องที่ต่อ Wi-Fi หรือฮอตสปอตเดียวกัน</string>
+    <string name="listen_together_lan_url_copied">คัดลอกที่อยู่ท้องถิ่นแล้ว</string>
+    <string name="listen_together_compat_hint">แตะเพื่อคัดลอก · ChordPlay และ BitChord เข้าร่วมผ่านเซิร์ฟเวอร์กำหนดเองได้</string>
+    <string name="listen_together_lan_share_hint">เซิร์ฟเวอร์ท้องถิ่น (ChordPlay/BitChord): %1$s</string>
+    <string name="join">เข้าร่วม</string>
 </resources>

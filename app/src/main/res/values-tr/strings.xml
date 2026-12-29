@@ -2122,4 +2122,26 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="download_quality_tidal_flac">Tidal’dan Lossless 16-bit FLAC</string>
     <string name="download_quality_apple_alac">Apple Music’ten Lossless ALAC (Beta)</string>
     <string name="download_quality_jiosaavn_high">JioSaavn’dan 320 kbps’ye kadar AAC/MP4</string>
+
+    <string name="lock_screen_preview_label">Canlı önizleme</string>
+    <string name="lock_screen_preview_off">Kapalı</string>
+    <string name="lock_screen_preview_motion">Hareket</string>
+    <string name="lock_screen_preview_awake">Açık</string>
+    <string name="lock_screen_preview_notif_access">Bildirim erişimi ver</string>
+    <string name="listen_together_hero_subtitle">Eşzamanlı hoparlörler · giriş gerekmez</string>
+    <string name="listen_together_guest_badge">Misafir modu · katılmaya hazır</string>
+    <string name="listen_together_signed_in_badge">Giriş yapıldı</string>
+    <string name="listen_together_mode_local">Yerel Wi-Fi</string>
+    <string name="listen_together_mode_online">Çevrimiçi</string>
+    <string name="listen_together_local_title">Yakındaki telefonlarda çal</string>
+    <string name="listen_together_local_subtitle">Her telefonun kendi hoparlöründen eşzamanlı çalması için aynı Wi-Fi veya erişim noktasına bağlanın.</string>
+    <string name="listen_together_local_host_button">Yerel parti başlat</string>
+    <string name="listen_together_local_manual_join">IP ve kod ile katıl</string>
+    <string name="listen_together_local_manual_hint">Ev sahibinin yerel adresini ve 6 karakterli parti kodunu girin.</string>
+    <string name="listen_together_nearby_heading">Bu Wi-Fi ağında yakında</string>
+    <string name="listen_together_nearby_empty">Taranıyor… Aynı Wi-Fi veya erişim noktasındaki başka bir telefonda Yerel parti başlat’ı açın.</string>
+    <string name="listen_together_lan_url_copied">Yerel adres kopyalandı</string>
+    <string name="listen_together_compat_hint">Kopyalamak için dokunun · ChordPlay ve BitChord özel sunucuyla katılabilir</string>
+    <string name="listen_together_lan_share_hint">Yerel sunucu (ChordPlay/BitChord): %1$s</string>
+    <string name="join">Katıl</string>
 </resources>
