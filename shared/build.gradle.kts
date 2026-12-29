@@ -90,7 +90,7 @@ kotlin.sourceSets.named("jvmSharedMain") { kotlin.srcDir(genLosslessUserAgent) }
 
 android {
     namespace = "com.music.bitchord.shared"
-    compileSdk = 36
+    compileSdk = 37
     lint {
         checkReleaseBuilds = false
         abortOnError = false

@@ -5,7 +5,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **Repo**: `Sayan201/YouPlay` (`main`) · **License**: GPLv3
 - **Android ID**: `com.music.youplay` (`.dev` flavor, `.benchmark` build type) · **Version**: `versionName = "1.4.0"`, `versionCode = 184` (`app/build.gradle.kts`)
 - **Legacy namespaces kept**: Kotlin package & Android namespace stay `com.music.bitchord` (`:app`), `com.music.bitchord.shared` (`:shared`), `com.music.bitchord.sharedui` (`:sharedUi`); Desktop `packageName = "YouPlay"`, `mainClass = com.music.bitchord.desktop.MainKt`.
-- **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.14.9` · AGP `8.13.2` + overridden R8 `8.13.25` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app` `compileSdk 37` / `targetSdk 36` / `minSdk 26` (`:shared`/`:sharedUi` `compileSdk 36`) · Go `1.27.0` (`backend/`).
+- **Stack**: No `libs.versions.toml` (inline versions). Gradle `8.14.9` · AGP `8.13.2` + overridden R8 `8.13.25` · Kotlin `2.4.21` · CMP `1.10.3` (desktop `1.12.0` non-Win / `1.10.3` Win) · Temurin JDK 21 in CI (`:app`/`:shared`/`:sharedUi` JVM 17, `:desktopApp` JDK 21) · `:app`/`:shared`/`:sharedUi` `compileSdk 37` (`:app` `targetSdk 36` / `minSdk 26`) · Go `1.27.0` (`backend/`).
 - **Key `:app` deps**: Compose BOM `2024.12.01` (+ `foundation:1.10.0`), Media3 `1.11.2`, Ktor `3.5.2`, kotlinx-serialization `1.11.0`, Coil `3.4.0`, Haze `1.7.2`, InnerTubeX `v0.14.0`, NewPipeExtractor `v0.26.3`, QuickJS `1.0.14`, ONNX Runtime `1.32.0`, SMBJ `0.15.0`, Cast `22.2.0`.
 
 ## Module Map (`settings.gradle.kts`)
