@@ -382,40 +382,24 @@ object SourceResolver {
         target: TrackMatcher.Target,
         playing: StreamFormat? = null,
         servedBy: String? = null,
-    ): SourceStream? {
-        if (target.title.isBlank() || target.durationSec == null || target.isVideo || target.isLive) return null
+    ): SourceStream? = upgradeCandidates(target, playing, servedBy).firstOrNull()
+
+    /**
+     * All eligible upgrade streams for [target], ordered so direct lossless
+     * CDNs (Qobuz/Tidal/addons) beat the single-stream `api.zarz.moe` Apple
+     * Music proxy on equal lossless ties. Callers try candidates in order so
+     * a busy/503 winner never hides an already-resolved working copy.
+     */
+    suspend fun upgradeCandidates(
+        target: TrackMatcher.Target,
+        playing: StreamFormat? = null,
+        servedBy: String? = null,
+    ): List<SourceStream> {
+        if (target.title.isBlank() || target.durationSec == null || target.isVideo || target.isLive) return emptyList()
         val request = requestForNow()
         val active = SourceRegistry.activeForPlayback()
-        val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
-        // Every source gets asked, whether or not it can serve lossless, and
-        // they are asked at once.
-        //
-        // There used to be a `canServeLossless` skip here, applied whenever the
-        // request was [StreamRequest.Lossless] — which is what an unmetered
-        // connection asks for, i.e. nearly always. Its reasoning was that only a
-        // lossless source can satisfy a lossless request, and that is true and
-        // beside the point: this function is not serving the request, it is
-        // deciding whether anything beats what is *already playing*.
-        // [worthSwapping] is the bar for that, and a 320kbps source clears it
-        // over YouTube's 160kbps Opus by nearly twice the required margin.
-        //
-        // Racing them matters as much as asking them. Walked in rank order this
-        // took 13.6s on 'Bounce' — a module needed 7.6s to search and another
-        // 5.0s to produce a 128kbps MP3 that was then refused, and only after
-        // all of that was JioSaavn asked, which answered with 320kbps in 246ms:
-        //
-        // ```
-        //   46:44.823  'Bounce' is playing 141 kbps … looking for a better copy
-        //   46:57.477  Ricky's Addon offered MP3 · 128 kbps
-        //   46:57.478  … isn't worth swapping 'Bounce' off 141 kbps
-        //   46:57.478  ▶ JioSaavn searchSongs()        ← 12.65s in
-        //   46:58.608  upgraded to MP4 · 320 kbps at 13569ms
-        // ```
-        //
-        // Thirteen seconds of a 143-second track played at the wrong bitrate,
-        // and the seam then landed mid-song rather than near its start. Raced,
-        // the same swap happens inside a second.
-        val (source, chosen) = bestAcross(
+        val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return emptyList()
+        val candidates = collectAcross(
             rankedAbove(youtube.configId, active).filterNot { it.configId == servedBy },
             target,
             request,
@@ -438,9 +422,14 @@ object SourceResolver {
                     )
                 }
             }
-        } ?: return null
-        TrackLog.d(TAG, "upgrade found: '${target.title}' at ${chosen.format.summary} from ${source.displayName}")
-        return chosen
+        }
+        val winner = candidates.firstOrNull() ?: return emptyList()
+        val extra = if (candidates.size > 1) " (+${candidates.size - 1} fallback)" else ""
+        TrackLog.d(
+            TAG,
+            "upgrade found: '${target.title}' at ${winner.second.format.summary} from ${winner.first.displayName}$extra",
+        )
+        return candidates.map { it.second }
     }
 
     /**
@@ -1020,7 +1009,7 @@ object SourceResolver {
                     val (source, stream) = done.await()
                     if (stream == null) continue
                     if (!accept(source, stream)) continue
-                    if (isBetter(stream.format, best?.second?.format)) best = source to stream
+                    if (isBetterStream(stream, best?.second)) best = source to stream
                 }
                 // Playback needs the first usable answer so sound can start.
                 // An upgrade is different: it runs while audio is already
@@ -1034,6 +1023,43 @@ object SourceResolver {
             running.forEach { it.cancel() }
         }
         best
+    }
+
+    /** Races [sources] and returns every accepted stream sorted best-first. */
+    private suspend fun collectAcross(
+        sources: List<MusicSource>,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        waitForAll: Boolean = true,
+        strictLength: Boolean = false,
+        requireSharedArtist: Boolean = false,
+        accept: (MusicSource, SourceStream) -> Boolean = { _, _ -> true },
+    ): List<Pair<MusicSource, SourceStream>> = coroutineScope {
+        val accepted = mutableListOf<Pair<MusicSource, SourceStream>>()
+        sources.map { source ->
+            async {
+                source to matchAndStream(
+                    source,
+                    target,
+                    request,
+                    waitForAll,
+                    strictLength,
+                    requireSharedArtist,
+                )
+            }
+        }.forEach { deferred ->
+            val (source, stream) = deferred.await()
+            if (stream != null && accept(source, stream)) {
+                accepted += source to stream
+            }
+        }
+        accepted.sortedWith { a, b ->
+            when {
+                isBetterStream(a.second, b.second) -> -1
+                isBetterStream(b.second, a.second) -> 1
+                else -> 0
+            }
+        }
     }
 
     /**
@@ -1296,6 +1322,30 @@ object SourceResolver {
         if (candidate.isDolbyAtmos != current.isDolbyAtmos) return candidate.isDolbyAtmos
         if (candidate.isLossless != current.isLossless) return candidate.isLossless == true
         return (candidate.kbps ?: 0) > (current.kbps ?: 0)
+    }
+
+    /** True for streams proxied through `api.zarz.moe` (Apple Music single-stream relay). */
+    internal fun isProxiedZarzStream(url: String): Boolean {
+        val host = runCatching { java.net.URI(url).host?.lowercase().orEmpty() }.getOrDefault("")
+        return host == "api.zarz.moe"
+    }
+
+    /**
+     * Same ranking as [isBetter], plus equal-tier tie-breakers so direct CDNs
+     * (Qobuz/Tidal/addons) beat the single-concurrency `api.zarz.moe` proxy
+     * and higher bit depth / sample rate wins when reported.
+     */
+    internal fun isBetterStream(candidate: SourceStream, current: SourceStream?): Boolean {
+        if (current == null) return true
+        if (isBetter(candidate.format, current.format)) return true
+        if (isBetter(current.format, candidate.format)) return false
+        val candidateProxied = isProxiedZarzStream(candidate.url)
+        val currentProxied = isProxiedZarzStream(current.url)
+        if (candidateProxied != currentProxied) return !candidateProxied
+        val candidateBits = candidate.format.bitDepth ?: 0
+        val currentBits = current.format.bitDepth ?: 0
+        if (candidateBits != currentBits) return candidateBits > currentBits
+        return (candidate.format.sampleRateHz ?: 0) > (current.format.sampleRateHz ?: 0)
     }
 
     /** The higher-quality of two streams — see [isBetter]. */

@@ -4272,7 +4272,8 @@ class PlaybackService : MediaLibraryService() {
                 NerdStats.clearUpgradeAvailable(mediaId)
                 NerdStats.onLosslessRaceStart(mediaId)
                 try {
-                    swapIn(mediaId, shelved)
+                    val applied = swapIn(mediaId, shelved)
+                    if (!applied) QualityUpgrade.unshelve(mediaId)
                 } finally {
                     NerdStats.onLosslessRaceEnd(mediaId)
                 }
@@ -4311,8 +4312,8 @@ class PlaybackService : MediaLibraryService() {
             ) {
                 return@launch
             }
-            val better = try {
-                var found: SourceStream? = null
+            val candidates = try {
+                var found: List<SourceStream> = emptyList()
                 var attempt = 0
                 while (isActive) {
                     val liveState = withContext(Dispatchers.Main) {
@@ -4352,19 +4353,39 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     NerdStats.onLosslessRaceStart(mediaId)
-                    val candidate = withContext(Dispatchers.IO) {
+                    val foundNow = withContext(Dispatchers.IO) {
                         withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
-                            QualityUpgrade.lookAgain(
+                            QualityUpgrade.lookAgainCandidates(
                                 mediaId,
                                 playingSeconds,
                                 endRaceOnMiss = false,
                                 markAsked = false,
                             )
                         }
-                    }
-                    if (candidate != null) {
-                        found = candidate
-                        break
+                    }.orEmpty()
+                    if (foundNow.isNotEmpty()) {
+                        if (!switchNow) {
+                            found = foundNow
+                            break
+                        }
+                        var swapped = false
+                        for ((index, candidate) in foundNow.withIndex()) {
+                            if (swapIn(mediaId, candidate)) {
+                                swapped = true
+                                break
+                            }
+                            if (index + 1 < foundNow.size) {
+                                TrackLog.d(
+                                    "YouPlay",
+                                    "upgrade candidate failed audition for $mediaId; trying next (${index + 2}/${foundNow.size})",
+                                    about = mediaId,
+                                )
+                            }
+                        }
+                        if (swapped) {
+                            found = foundNow
+                            break
+                        }
                     }
                     attempt++
                     TrackLog.d(
@@ -4379,6 +4400,7 @@ class PlaybackService : MediaLibraryService() {
                 NerdStats.onLosslessRaceEnd(mediaId)
                 throw cancelled
             }
+            val better = candidates.firstOrNull()
             if (better == null) {
                 NerdStats.onLosslessRaceEnd(mediaId)
                 return@launch
@@ -4396,17 +4418,7 @@ class PlaybackService : MediaLibraryService() {
                 return@launch
             }
             NerdStats.clearUpgradeAvailable(mediaId)
-            try {
-                swapIn(mediaId, better)
-            } finally {
-                // The badge comes down when the upgrade is done, not when the
-                // search that found it was — including the deliberate wait in
-                // [swapIn] before the audio is allowed to be cut. See
-                // [QualityUpgrade.lookAgain]. In `finally` because a queue
-                // that moves on cancels this job, and a cancelled swap has to
-                // put the badge out as surely as a completed one.
-                NerdStats.onLosslessRaceEnd(mediaId)
-            }
+            NerdStats.onLosslessRaceEnd(mediaId)
         }
     }
 
@@ -4598,11 +4610,11 @@ class PlaybackService : MediaLibraryService() {
      * playback URI differs, so an item rebuilt identically would be accepted
      * and quietly keep playing the old stream.
      */
-    private suspend fun swapIn(mediaId: String, stream: SourceStream) {
-        val at = withContext(Dispatchers.Main) { swapPointFor(mediaId) } ?: return
+    private suspend fun swapIn(mediaId: String, stream: SourceStream): Boolean {
+        val at = withContext(Dispatchers.Main) { swapPointFor(mediaId) } ?: return false
         if (at.duration > 0 && at.duration - at.position < UPGRADE_MIN_REMAINING_MS) {
             TrackLog.d("YouPlay", "upgrade abandoned: only ${at.duration - at.position}ms of the track left")
-            return
+            return true
         }
 
         val upgradedUri = QualityUpgrade.upgradedUri(at.uri)
@@ -4621,14 +4633,11 @@ class PlaybackService : MediaLibraryService() {
         if (warmedThrough == null) {
             // Nothing was cut, so there is nothing to put back: the listener
             // keeps the stream they already had and never learns this
-            // happened. Which is the point — this is the failure that used to
-            // arrive as a break in the audio followed by the same lossy stream
-            // returning a few seconds later. Dropping the parked stream stops
-            // [QualityUpgrade.forcedStream] serving a URL that has just failed
-            // to prove itself.
-            QualityUpgrade.forget(mediaId)
+            // happened. Clear only the parked URL so fallback candidates and
+            // retries keep [pending] alive.
+            QualityUpgrade.clearForced(mediaId)
             withContext(Dispatchers.IO) { AudioCache.discardRendition(Uri.parse(upgradedUri)) }
-            return
+            return false
         }
 
         // There used to be an unconditional five-second hold here, keyed off the
@@ -4697,7 +4706,7 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        withContext(Dispatchers.Main) {
+        return withContext(Dispatchers.Main) {
             val now = swapPointFor(mediaId)
             if (crossfade?.isTransitioning() == true) {
                 // Caught right before the swap that would have broken it —
@@ -4706,7 +4715,7 @@ class PlaybackService : MediaLibraryService() {
                 // "queue moved on" case just below.
                 QualityUpgrade.shelve(mediaId, stream)
                 TrackLog.d("YouPlay", "upgrade for $mediaId shelved: a crossfade was still running")
-                return@withContext
+                return@withContext true
             }
             if (now == null) {
                 // The queue moved on between the upgrade being proved and the
@@ -4718,13 +4727,13 @@ class PlaybackService : MediaLibraryService() {
                 // was indistinguishable from never having looked.
                 QualityUpgrade.shelve(mediaId, stream)
                 TrackLog.d("YouPlay", "upgrade for $mediaId proved but the queue moved on; shelved")
-                return@withContext
+                return@withContext true
             }
-            val player = player ?: return@withContext
+            val player = player ?: return@withContext false
             if (now.duration > 0 && now.duration - now.position < UPGRADE_MIN_REMAINING_MS) {
                 TrackLog.d("YouPlay", "upgrade abandoned: only ${now.duration - now.position}ms of the track left")
                 QualityUpgrade.forget(mediaId)
-                return@withContext
+                return@withContext true
             }
             // The parked stream can be taken away underneath a swap in flight:
             // a playback failure on the *old* stream runs [recoverFrom], which
@@ -4735,7 +4744,7 @@ class PlaybackService : MediaLibraryService() {
             // one key, which is the corruption the audition exists to avoid.
             if (QualityUpgrade.forcedStream(Uri.parse(upgradedUri)) == null) {
                 TrackLog.d("YouPlay", "upgrade abandoned: its stream was dropped while it was being proved")
-                return@withContext
+                return@withContext false
             }
             // Not fatal, just slower than intended, and worth being able to see
             // in a log: the audition buffers ahead of a moving target and can
@@ -4785,7 +4794,7 @@ class PlaybackService : MediaLibraryService() {
                 ) {
                     QualityUpgrade.shelve(mediaId, stream)
                     TrackLog.d("YouPlay", "upgrade for $mediaId shelved during standby handoff")
-                    return@withContext
+                    return@withContext true
                 }
                 swappingMediaId = mediaId
                 swapCutAt = SystemClock.elapsedRealtime()
@@ -4840,11 +4849,12 @@ class PlaybackService : MediaLibraryService() {
             // fetch Automix makes that neither of those two gates, and a
             // megabyte pulled for an analysis that will not run is a megabyte
             // taken off the connection the party is syncing over.
-            if (!ListenTogether.state.value.inParty) {
+            if (!ListenTogether.state.value.inParty && !SourceResolver.isProxiedZarzStream(stream.url)) {
                 launch(Dispatchers.IO) {
                     AudioCache.warmRange(Uri.parse(upgradedUri), 0, ANALYSIS_HEAD_BYTES)
                 }
             }
+            true
         }
     }
 
@@ -5126,7 +5136,11 @@ class PlaybackService : MediaLibraryService() {
             // it — the one read nothing can start without. Ahead of the audition
             // rather than beside it, since Media3 locks a cache entry to a
             // single writer.
-            AudioCache.warmRange(Uri.parse(upgradedUri), 0, UPGRADE_HEADER_BYTES)
+            // Skip header pre-warm for api.zarz.moe's single-stream relay: it can
+            // stall for 30s and trigger APPLE_MEDIA_BUSY before the audition opens.
+            if (!SourceResolver.isProxiedZarzStream(stream.url)) {
+                AudioCache.warmRange(Uri.parse(upgradedUri), 0, UPGRADE_HEADER_BYTES)
+            }
         }
         val audition = withContext(Dispatchers.Main) {
             buildAuditionPlayer(meter).apply {

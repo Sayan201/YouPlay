@@ -468,8 +468,15 @@ object QualityUpgrade {
         playingDurationSec: Int?,
         endRaceOnMiss: Boolean = true,
         markAsked: Boolean = true,
-    ): SourceStream? {
-        val waiting = pending[mediaId] ?: return null
+    ): SourceStream? = lookAgainCandidates(mediaId, playingDurationSec, endRaceOnMiss, markAsked).firstOrNull()
+
+    suspend fun lookAgainCandidates(
+        mediaId: String,
+        playingDurationSec: Int?,
+        endRaceOnMiss: Boolean = true,
+        markAsked: Boolean = true,
+    ): List<SourceStream> {
+        val waiting = pending[mediaId] ?: return emptyList()
         var found: SourceStream? = null
         /**
          * Whether the search got as far as an answer, as opposed to being
@@ -522,25 +529,26 @@ object QualityUpgrade {
                         )
                     }
                     answered = true
-                    return late
+                    return listOf(late)
                 }
             }
             // It finished with nothing better, so the question gets asked
             // again from scratch — this time waiting on every module, which is
             // what the live path could not afford to do. The source already
-            // serving the track is left out — see [SourceResolver.upgradeFor].
-            SourceResolver.upgradeFor(
+            // serving the track is left out — see [SourceResolver.upgradeCandidates].
+            SourceResolver.upgradeCandidates(
                 waiting.target.copy(durationSec = effectiveDurationSec),
                 playing = waiting.playing,
                 servedBy = waiting.servedBy,
-            ).also {
-                found = it
-                if (it != null && needsLosslessFollowUp(it.format)) {
+            ).also { candidates ->
+                val first = candidates.firstOrNull()
+                found = first
+                if (first != null && needsLosslessFollowUp(first.format)) {
                     followUps[mediaId] = waiting.copy(
                         target = waiting.target.copy(durationSec = effectiveDurationSec),
                         inFlight = null,
-                        playing = it.format,
-                        servedBy = it.sourceConfigId,
+                        playing = first.format,
+                        servedBy = first.sourceConfigId,
                     )
                 }
                 answered = true
@@ -668,6 +676,11 @@ object QualityUpgrade {
     }
 
     /** Abandons the second look for [mediaId] — the queue has moved on. */
+    /** Clears only the parked stream URL so the next upgrade candidate can be auditioned. */
+    fun clearForced(mediaId: String) {
+        forced.remove(mediaId)
+    }
+
     fun forget(mediaId: String) {
         pending.remove(mediaId)?.inFlight?.cancel()
         followUps.remove(mediaId)?.inFlight?.cancel()
