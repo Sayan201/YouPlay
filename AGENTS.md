@@ -60,7 +60,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
   ./gradlew :desktopApp:test                       # JDK 21
   cd backend && go test -v ./...                   # Go 1.27+
   ```
-- **Active CI (`.github/workflows/`)**:
+- **Active CI (`.github/workflows/`)**: (all actions on Node 24: `checkout@v7`, `setup-java@v5`, `setup-gradle@v6`, `upload-artifact@v7`, `action-gh-release@v3`, Pages `configure-pages@v6`/`upload-pages-artifact@v5`/`deploy-pages@v5`)
   - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`, `--parallel --build-cache`, env-var secrets, no disk `local.properties` write).
   - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`, env-var secrets).
   - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> tag/version/`betaSuffix` gate + unit tests + signed `:app:assembleProdRelease` + GitHub Release (auto-flags prerelease on `-` tags; extracts matching tag section from `RELEASE_NOTES.md`, falling back to GitHub generated notes).
