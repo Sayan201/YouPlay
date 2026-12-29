@@ -794,18 +794,37 @@ object Innertube {
         put("params", Base64.getEncoder().encodeToString(bytes))
     }
 
-    suspend fun search(query: String, params: String? = null): JsonObject =
+    suspend fun search(
+        query: String,
+        params: String? = null,
+        anonymous: Boolean = true,
+    ): JsonObject = if (anonymous) {
+        postMusicAnonymous("search") {
+            put("query", query)
+            params?.let { put("params", it) }
+        }
+    } else {
         postMusic("search") {
             put("query", query)
             params?.let { put("params", it) }
         }
+    }
 
     /** The next page of a filtered search result. */
-    suspend fun searchContinuation(token: String): JsonObject = postMusic(
-        endpoint = "search",
-        query = mapOf("ctoken" to token, "continuation" to token, "type" to "next"),
-    ) {
-        put("continuation", token)
+    suspend fun searchContinuation(
+        token: String,
+        anonymous: Boolean = true,
+    ): JsonObject {
+        val query = mapOf("ctoken" to token, "continuation" to token, "type" to "next")
+        return if (anonymous) {
+            postMusicAnonymous(endpoint = "search", query = query) {
+                put("continuation", token)
+            }
+        } else {
+            postMusic(endpoint = "search", query = query) {
+                put("continuation", token)
+            }
+        }
     }
 
     /**
@@ -1418,17 +1437,22 @@ object Innertube {
     }
 
     /**
-     * Like [postMusic] but deliberately strips the session cookie so YouTube
-     * Music does not record the call against any account.
+     * Like [postMusic] but deliberately strips the session cookie and any
+     * session-bound visitor id so YouTube Music returns the unfiltered catalog
+     * and does not tie the call to an account.
      *
-     * Used for typeahead lookups where intermediate keystrokes must remain
-     * anonymous — see [searchTypeahead].
+     * Used for typeahead lookups and public catalog search — see
+     * [searchTypeahead] and [search].
      */
     private suspend fun postMusicAnonymous(
         endpoint: String,
+        query: Map<String, String> = emptyMap(),
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
         val clientVersion = webRemixVersion
+        // A session-bound visitorData can still carry account-side catalog
+        // filtering even with Cookie omitted, so only send anonymous ids here.
+        val anonVisitorData = visitorData?.takeUnless { visitorDataIsSessionBound }
         return withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
                 contentType(ContentType.Application.Json)
@@ -1441,7 +1465,8 @@ object Innertube {
                 header("X-YouTube-Client-Version", clientVersion)
                 header("Accept-Language", acceptLanguageHeader)
                 parameter("hl", currentLanguage)
-                visitorData?.let { header("X-Goog-Visitor-Id", it) }
+                query.forEach { (key, value) -> parameter(key, value) }
+                anonVisitorData?.let { header("X-Goog-Visitor-Id", it) }
                 // No Cookie / Authorization headers — anonymous request.
                 setBody(
                     buildJsonObject {
@@ -1451,7 +1476,7 @@ object Innertube {
                                 put("clientVersion", clientVersion)
                                 put("hl", currentLanguage)
                                 put("gl", currentRegion)
-                                visitorData?.let { put("visitorData", it) }
+                                anonVisitorData?.let { put("visitorData", it) }
                             }
                             putJsonObject("user") {
                                 put("lockedSafetyMode", false)

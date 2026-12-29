@@ -846,7 +846,15 @@ object InnertubeParser {
         val rowType = parts.firstOrNull { it.lowercase(Locale.ROOT) in TYPE_WORDS }?.lowercase(Locale.ROOT)
         // A track row on an album lists its play count where a search row
         // lists the artist, so a segment that reads as a tally is no credit.
+        // Uploaded video rows tagged as podcast episodes also lead with a
+        // publish date (e.g. "Jul 26, 2024 • CHANNEL"); skip that when another
+        // credit segment is present.
         val artist = parts.firstOrNull {
+            !it.matches(DURATION) &&
+                it.lowercase(Locale.ROOT) !in TYPE_WORDS &&
+                !it.matches(TALLY) &&
+                !it.matches(PUBLISH_DATE)
+        } ?: parts.firstOrNull {
             !it.matches(DURATION) && it.lowercase(Locale.ROOT) !in TYPE_WORDS && !it.matches(TALLY)
         }
 
@@ -869,8 +877,14 @@ object InnertubeParser {
             .o("musicPlayButtonRenderer").o("playNavigationEndpoint")
             .o("watchEndpoint").o("watchEndpointMusicSupportedConfigs")
             .o("watchEndpointMusicConfig").s("musicVideoType")
-        val isEpisodeRow = rowType == "episode" || videoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
-        val showId = if (isEpisodeRow) showIdFromRuns(subtitleRuns) else null
+        val rawShowId = showIdFromRuns(subtitleRuns)
+        // Some YouTube Music uploads (such as cover videos) carry
+        // MUSIC_VIDEO_TYPE_PODCAST_EPISODE with widescreen 16:9 art and no
+        // PODCAST_SHOW link. Treat those as videos instead of forcing them into
+        // the Songs list.
+        val isEpisodeRow = rowType == "episode" ||
+            (videoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" && (rawShowId != null || !thumbnails.isNotSquare()))
+        val showId = if (isEpisodeRow) rawShowId else null
 
         return Song(
             videoId = videoId,
@@ -1885,6 +1899,9 @@ object InnertubeParser {
         }
 
     private val DURATION = Regex("""\d+:\d{2}""")
+    private val PUBLISH_DATE = Regex(
+        """^(?:[A-Za-z]{3,9}\s+\d{1,2}(?:,\s*\d{4})?|\d{1,2}\s+[A-Za-z]{3,9}(?:\s+\d{4})?)$""",
+    )
     private val YEAR = Regex("""\d{4}""")
     private val WATCHING_TALLY = Regex("""[\d.,]+\s*[KMB]?\s+watching\b.*""", RegexOption.IGNORE_CASE)
     /**

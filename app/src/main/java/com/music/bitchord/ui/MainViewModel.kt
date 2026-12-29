@@ -405,6 +405,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val requestId: Long,
         val filter: SearchFilter,
         val continuation: String?,
+        val isLibrary: Boolean = false,
     )
 
     private val searchCache = LruCache<String, SearchCacheEntry>(SEARCH_CACHE_ENTRIES)
@@ -3540,7 +3541,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val cached = exact?.rows ?: prefixMatch(request.query, request.filter, request.source)
                 _results.value = cached?.let { UiState.Success(it) } ?: UiState.Loading
                 if (exact != null) {
-                    searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation)
+                    searchSession = SearchSession(
+                        key,
+                        request.requestId,
+                        request.filter,
+                        exact.continuation,
+                        isLibrary = request.source == SearchSource.LIBRARY,
+                    )
                     return@collectLatest
                 }
 
@@ -3594,11 +3601,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                     }.toSet()
                                     val newPlaylists = matchingPlaylists.filter { it.item.browseId !in existingBrowseIds }
                                     val mergedRows = newPlaylists + page.rows
-                                    published(page.copy(rows = mergedRows), key, request.requestId)
+                                    published(page.copy(rows = mergedRows), key, request.requestId, isLibrary = true)
                                 },
                                 onFailure = { failure ->
                                     if (matchingPlaylists.isNotEmpty()) {
-                                        published(YtMusicRepository.SearchPage(matchingPlaylists, null), key, request.requestId)
+                                        published(
+                                            YtMusicRepository.SearchPage(matchingPlaylists, null),
+                                            key,
+                                            request.requestId,
+                                            isLibrary = true,
+                                        )
                                     } else {
                                         UiState.Error(failure.friendly())
                                     }
@@ -3607,7 +3619,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         } else {
                             if (request.requestId != newestRequestId.get()) return@collectLatest
                             if (matchingPlaylists.isNotEmpty()) {
-                                published(YtMusicRepository.SearchPage(matchingPlaylists, null), key, request.requestId)
+                                published(
+                                    YtMusicRepository.SearchPage(matchingPlaylists, null),
+                                    key,
+                                    request.requestId,
+                                    isLibrary = true,
+                                )
                             } else {
                                 _results.value = UiState.Error(text(R.string.library_sign_in_description))
                             }
@@ -3629,6 +3646,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             coroutineScope {
                                 val allJob = async {
                                     YtMusicRepository.searchPage(request.query, SearchFilter.ALL, isLibrary = false)
+                                }
+                                val songsJob = async {
+                                    withTimeoutOrNull(EXTRA_SEARCH_TIMEOUT_MS) {
+                                        YtMusicRepository.searchPage(request.query, SearchFilter.SONGS, isLibrary = false)
+                                            .getOrNull()?.rows.orEmpty()
+                                            .filterIsInstance<SearchResult.Track>()
+                                            .filter { !it.song.isVideo && it.song.episode == null }
+                                            .take(ALL_EXTRA_SONGS_LIMIT)
+                                    }.orEmpty()
                                 }
                                 val videosJob = async {
                                     withTimeoutOrNull(EXTRA_SEARCH_TIMEOUT_MS) {
@@ -3680,12 +3706,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                     )
                                 }
 
+                                val extraSongs = songsJob.await()
                                 val extraVideos = videosJob.await()
                                 val extraArtists = artistsJob.await()
                                 val addonRows = addonsJob.await()
                                 if (request.requestId != newestRequestId.get()) return@coroutineScope
 
-                                val combined = (merged + extraVideos + extraArtists + addonRows)
+                                // Put clean catalogue hits from SONGS ahead of raw ALL track rows
+                                // so official studio tracks aren't buried under covers or remixes.
+                                val topTracks = merged.filterIsInstance<SearchResult.TopTrack>()
+                                val nonTopRows = merged.filterNot { it is SearchResult.TopTrack }
+                                val allSongs = nonTopRows.filter {
+                                    it is SearchResult.Track && !it.song.isVideo && it.song.episode == null
+                                }
+                                val allOther = nonTopRows.filterNot {
+                                    it is SearchResult.Track && !it.song.isVideo && it.song.episode == null
+                                }
+                                val combined = (topTracks + extraSongs + allSongs + allOther + extraVideos + extraArtists + addonRows)
                                     .distinctBy(::searchResultKey)
                                 if (combined.isNotEmpty()) {
                                     merged = combined
@@ -3749,7 +3786,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchLoadingMore.value) return
         _searchLoadingMore.value = true
         viewModelScope.launch {
-            val next = YtMusicRepository.searchContinuation(token, session.filter)
+            val next = YtMusicRepository.searchContinuation(
+                token,
+                session.filter,
+                isLibrary = session.isLibrary,
+            )
             val stillCurrent = searchSession == session && session.requestId == newestRequestId.get()
             if (stillCurrent) {
                 next.onSuccess { page ->
@@ -3842,11 +3883,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         page: YtMusicRepository.SearchPage,
         key: String,
         requestId: Long,
+        isLibrary: Boolean = false,
     ): UiState<List<SearchResult>> {
         val rows = page.rows
         if (rows.isEmpty()) return UiState.Error(text(R.string.no_results))
         searchCache.put(key, SearchCacheEntry(rows, page.continuation))
-        searchSession = SearchSession(key, requestId, _filter.value, page.continuation)
+        searchSession = SearchSession(key, requestId, _filter.value, page.continuation, isLibrary = isLibrary)
         prefetchTopResult(rows)
         return UiState.Success(rows)
     }
@@ -4096,6 +4138,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L
         private const val ADDON_SEARCH_LIMIT = 20
         private const val EXTRA_SEARCH_TIMEOUT_MS = 6_000L
+        private const val ALL_EXTRA_SONGS_LIMIT = 8
         private const val ALL_EXTRA_VIDEOS_LIMIT = 6
         private const val ALL_EXTRA_ARTISTS_LIMIT = 4
         private const val ALL_ADDON_RESULTS_LIMIT = 6

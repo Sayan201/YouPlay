@@ -504,12 +504,13 @@ private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List
     val addonRows = trackRows.filter { SourceTrackKeys.parse(it.song.videoId) != null }
     val ytTracks = trackRows.filter { SourceTrackKeys.parse(it.song.videoId) == null }
     return listOf(
-        SearchSection("Songs", ytTracks.filter { !it.song.isVideo }),
-        SearchSection("Videos", ytTracks.filter { it.song.isVideo }),
+        SearchSection("Songs", ytTracks.filter { !it.song.isVideo && it.song.episode == null }),
+        SearchSection("Videos", ytTracks.filter { it.song.isVideo && it.song.episode == null }),
         SearchSection("Add-ons", addonRows),
         SearchSection("Artists", browseRows.filter { it.item.type == BrowseType.ARTIST }),
         SearchSection("Albums", browseRows.filter { it.item.type == BrowseType.ALBUM }),
         SearchSection("Playlists", browseRows.filter { it.item.type == BrowseType.PLAYLIST }),
+        SearchSection("Episodes", ytTracks.filter { it.song.episode != null }),
         SearchSection("More", browseRows.filter { it.item.type == BrowseType.OTHER }),
     ).filter { it.rows.isNotEmpty() }
 }

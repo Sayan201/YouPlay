@@ -67,7 +67,15 @@ object LocaleTags {
         return when (normalizeAppTag(appTag)) {
             ZH_HANT -> "TW"
             ZH_HANS -> "SG"
-            else -> "US"
+            else -> {
+                val tagCountry = Locale.forLanguageTag(appTag.trim().replace('_', '-')).country
+                    .uppercase(Locale.ROOT)
+                    .takeIf { it.length == 2 && it.all(Char::isLetter) && it != "CN" }
+                val systemCountry = Locale.getDefault().country
+                    .uppercase(Locale.ROOT)
+                    .takeIf { it.length == 2 && it.all(Char::isLetter) && it != "CN" }
+                tagCountry ?: systemCountry ?: "US"
+            }
         }
     }
 

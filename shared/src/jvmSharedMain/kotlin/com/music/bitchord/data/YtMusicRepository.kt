@@ -569,7 +569,7 @@ object YtMusicRepository {
             }
             val params = if (isLibrary) filter.libraryParams else filter.params
             InnertubeParser.parseSearchPage(
-                Innertube.search(query, params),
+                Innertube.search(query, params, anonymous = !isLibrary),
                 includeVideos = !isLibrary && filter == SearchFilter.VIDEOS,
                 includeAll = !isLibrary && filter == SearchFilter.ALL,
             ).let { page ->
@@ -681,14 +681,22 @@ object YtMusicRepository {
     }
 
     /** Fetches the next page of a search only when the result list needs it. */
-    suspend fun searchContinuation(token: String, filter: SearchFilter): Result<SearchPage> =
-        callDeduped("search:cont:${filter.name}:$token", "search:continuation") {
+    suspend fun searchContinuation(
+        token: String,
+        filter: SearchFilter,
+        isLibrary: Boolean = false,
+    ): Result<SearchPage> =
+        callDeduped(
+            "search:cont:${if (isLibrary) "lib:" else ""}${filter.name}:$token",
+            "search:continuation",
+        ) {
             InnertubeParser.parseSearchPage(
-                Innertube.searchContinuation(token),
-                includeVideos = filter == SearchFilter.VIDEOS,
-                includeAll = filter == SearchFilter.ALL,
+                Innertube.searchContinuation(token, anonymous = !isLibrary),
+                includeVideos = !isLibrary && filter == SearchFilter.VIDEOS,
+                includeAll = !isLibrary && filter == SearchFilter.ALL,
             ).let { page ->
-                SearchPage(AiMusicFilter.searchRows(page.rows.distinctBy { it.identityKey() }), page.continuation)
+                val rows = page.rows.distinctBy { it.identityKey() }
+                SearchPage(if (isLibrary) rows else AiMusicFilter.searchRows(rows), page.continuation)
             }
         }
 
