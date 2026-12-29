@@ -297,6 +297,8 @@ class CrossfadeController(
 
     /** Which player this class's own listener is currently attached to. */
     private var listeningTo: ExoPlayer? = null
+    /** Standby player watched for load errors while [Phase.ARMING]. */
+    private var listeningIncoming: ExoPlayer? = null
     private var tickerJob: Job? = null
 
     // ---- AutoMix visual artwork reveal --------------------------------------
@@ -724,15 +726,16 @@ class CrossfadeController(
         override fun onPlayerError(error: PlaybackException) = bail()
 
         // The session reached the end of a track [holdAtEnd] is holding, before
-        // the handoff took it off that track. Only ever a late handoff or a
-        // transition that never started; either way the hold must not leave
-        // the listener paused at the end of a song.
+        // the handoff took it off that track — or right after [releaseHold]
+        // posted `pauseAtEndOfMediaItems = false` asynchronously. Either way,
+        // the hold must never leave the listener paused at the end of a song.
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (playWhenReady || reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) return
-            val held = heldAtEnd ?: return
-            if (held !== listeningTo) return
+            val held = heldAtEnd
+            if (held != null && held !== listeningTo) return
+            val current = held ?: listeningTo ?: return
             val into = incoming
-            if (phase == Phase.FADING && !handedOff && into != null) {
+            if (held != null && phase == Phase.FADING && !handedOff && into != null) {
                 // The blend is running and the incoming track is already
                 // playing under it: this is just the handoff, a little late.
                 handOff(held, into)
@@ -741,8 +744,26 @@ class CrossfadeController(
             // No blend to hand to. Let the queue move on as it would have.
             releaseHold()
             if (phase == Phase.ARMING) bail()
-            held.play()
+            if (!SleepTimer.afterTrack.value && current.hasNextMediaItem()) {
+                current.play()
+            }
         }
+    }
+
+    private val incomingListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            if (phase == Phase.ARMING) {
+                Log.w(TAG, "standby failed while arming (${error.errorCodeName}); releasing hold")
+                bail()
+            }
+        }
+    }
+
+    private fun listenIncoming(target: ExoPlayer?) {
+        if (listeningIncoming === target) return
+        listeningIncoming?.removeListener(incomingListener)
+        target?.addListener(incomingListener)
+        listeningIncoming = target
     }
 
     /**
@@ -785,6 +806,7 @@ class CrossfadeController(
         endEase(clickless = false)
         releaseHold()
         pauseFadeScale = 1f
+        listenIncoming(null)
         listeningTo?.removeListener(listener)
         listeningTo = null
         active().volume = 1f
@@ -1339,6 +1361,9 @@ class CrossfadeController(
             onArmIncoming(item, afterId)
         }
         // Buffers without sounding. Started for real in [startFade].
+        // Watch for arming failures so a dead next track releases [holdAtEnd]
+        // immediately instead of holding the outgoing track until its end.
+        listenIncoming(into)
         into.playWhenReady = false
         into.prepare()
 
@@ -1880,6 +1905,7 @@ class CrossfadeController(
             AppSettings.smartMixBlend.value = null
         }
         clearAutoMixVisual()
+        listenIncoming(null)
         // Before anything else: a transition that never handed off leaves the
         // outgoing player as the session, and it must not pause at the end of
         // its track for a blend that is not coming.

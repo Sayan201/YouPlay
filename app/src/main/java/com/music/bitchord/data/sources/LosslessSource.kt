@@ -59,8 +59,14 @@ class LosslessSource(
             return null
         } ?: return null
         stream.transport?.let { StreamContainer.declare(stream.url, it) }
+        val host = runCatching { java.net.URI(stream.url).host?.lowercase().orEmpty() }.getOrDefault("")
+        val headers = if (host == "api.zarz.moe" || host == "media.zarz.moe") {
+            mapOf("User-Agent" to LosslessProvider.userAgent)
+        } else {
+            emptyMap()
+        }
         TrackLog.d(TAG, "  ✓ ${provider.label} ${stream.format.summary} ${stream.url.take(96)}")
-        return SourceStream(url = stream.url, format = stream.format)
+        return SourceStream(url = stream.url, format = stream.format, headers = headers)
     }
 
     companion object {

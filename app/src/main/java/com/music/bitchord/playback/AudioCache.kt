@@ -2027,9 +2027,9 @@ object AudioCache {
             val code = httpErr?.responseCode
             if (!isYouTube && code != null && (code == 404 || code == 410 || code == 503)) {
                 TrackLog.d(TAG, "read-ahead aborted for $cacheKey: HTTP $code from $host", about = about)
-                if ((code == 404 || code == 410) && about != null && StreamChoice.isSubstitute(about)) {
-                    // Forget only this dead prefetched URL so playback can try other ranked
-                    // sources; do not ban all substitutes before the track has even played.
+                if ((code == 404 || code == 410 || code == 503) && about != null && StreamChoice.isSubstitute(about)) {
+                    // Forget only this dead/unavailable prefetched URL so playback can re-resolve
+                    // other ranked sources; do not ban all substitutes before the track has even played.
                     StreamChoice.forget(about)
                 }
                 aborted = true

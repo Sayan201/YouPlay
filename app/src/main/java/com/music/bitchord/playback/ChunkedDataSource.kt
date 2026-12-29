@@ -89,7 +89,19 @@ class ChunkedDataSource(
                     // parse, which is the case most in need of naming — so fall
                     // back to the string itself rather than logging "null".
                     val who = dataSpec.uri.host ?: dataSpec.uri.toString().take(120)
-                    TrackLog.w(TAG, "$who refused the stream: ${e.message}")
+                    val detail = (e as? HttpDataSource.InvalidResponseCodeException)
+                        ?.responseBody
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { bytes ->
+                            val text = bytes.toString(Charsets.UTF_8)
+                                .replace(Regex("\\s+"), " ")
+                                .replace(Regex("token=[A-Za-z0-9_.-]+"), "token=<redacted>")
+                                .trim()
+                                .take(200)
+                            if (text.isNotBlank()) " [$text]" else ""
+                        }
+                        .orEmpty()
+                    TrackLog.w(TAG, "$who refused the stream: ${e.message}$detail")
                     for (mirror in StreamMirrors.of(dataSpec.uri.toString())) {
                         runCatching { upstream.close() }
                         try {
