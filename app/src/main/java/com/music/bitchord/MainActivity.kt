@@ -1804,6 +1804,7 @@ private fun BitChordApp(
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
+    val localMusicLabel = stringResource(R.string.local_music)
     val pageTabs = remember(homeLabel, radioLabel, libraryLabel, podcastsLabel, searchLabel) {
         mapOf(
             TAB_HOME to BottomTab(homeLabel, BitChordIcons.Home, BitChordIcons.Home),
@@ -2559,6 +2560,16 @@ private fun BitChordApp(
             // bounded queue before the controller connects, so this resumes
             // both a live session and one recovered after process death.
             LinkRequest.Resume -> if (session.mediaItemCount > 0) session.play()
+            is LinkRequest.LocalAudio -> {
+                val uri = Uri.parse(request.uri)
+                val song = LocalMediaRepository.songFromUri(context, uri, request.displayNameHint)
+                playFrom(
+                    listOf(song),
+                    0,
+                    QueueSource(localMusicLabel, PlaybackSourceType.BROWSE, "local:all"),
+                )
+                showNowPlaying = true
+            }
         }
         MusicLink.handled()
     }

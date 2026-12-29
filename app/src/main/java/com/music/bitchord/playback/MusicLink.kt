@@ -28,6 +28,9 @@ sealed interface LinkRequest {
 
     /** "Play music", with nothing said about what. */
     data object Resume : LinkRequest
+
+    /** A local audio file tapped in a file manager ("Open with YouPlay"). */
+    data class LocalAudio(val uri: String, val displayNameHint: String? = null) : LinkRequest
 }
 
 /**
@@ -65,7 +68,13 @@ object MusicLink {
     fun consume(intent: Intent?): Boolean {
         if (intent == null || intent.getBooleanExtra(EXTRA_CONSUMED, false)) return false
         val request = when (intent.action) {
-            Intent.ACTION_VIEW -> intent.data?.let(::parse)
+            Intent.ACTION_VIEW -> intent.data?.let { uri ->
+                if (isLocalAudioIntent(uri.scheme, intent.type, uri.lastPathSegment)) {
+                    LinkRequest.LocalAudio(uri.toString(), uri.lastPathSegment)
+                } else {
+                    parse(uri)
+                }
+            }
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
                 ?.let(::firstUrl)
                 ?.let { parse(Uri.parse(it)) }
@@ -151,6 +160,43 @@ object MusicLink {
         if (listId.isEmpty()) return null
         return LinkRequest.Page(if (listId.startsWith("VL")) listId else "VL$listId")
     }
+
+    /**
+     * Whether an `ACTION_VIEW` intent targets a local audio file rather than a web link.
+     * File managers sometimes send `.m4a` ALAC files with `application/octet-stream` or no
+     * MIME type when the platform scanner cannot identify the codec, so known extensions are
+     * accepted as a fallback for those ambiguous MIME types.
+     */
+    internal fun isLocalAudioIntent(
+        scheme: String?,
+        mimeType: String?,
+        pathOrName: String?,
+    ): Boolean {
+        val normScheme = scheme?.lowercase() ?: return false
+        if (normScheme != "content" && normScheme != "file") return false
+        val normMime = mimeType?.substringBefore(';')?.trim()?.lowercase()
+        if (normMime != null && (normMime.startsWith("audio/") || normMime in EXTRA_AUDIO_MIME_TYPES)) {
+            return true
+        }
+        if (normMime.isNullOrEmpty() || normMime == "*/*" || normMime == "application/octet-stream") {
+            val ext = pathOrName?.substringAfterLast('.', "")?.lowercase().orEmpty()
+            return ext in LOCAL_AUDIO_EXTENSIONS
+        }
+        return false
+    }
+
+    private val EXTRA_AUDIO_MIME_TYPES = setOf(
+        "application/ogg",
+        "application/x-ogg",
+        "application/x-flac",
+        "application/itunes",
+    )
+
+    private val LOCAL_AUDIO_EXTENSIONS = setOf(
+        "mp3", "m4a", "m4b", "m4p", "mp4", "flac", "ogg", "opus", "aac",
+        "wav", "wma", "webm", "alac", "aif", "aiff", "ac3", "dts",
+        "dsf", "dff", "3ga", "3gp",
+    )
 
     /**
      * The first http(s) URL in shared text.

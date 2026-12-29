@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import com.music.bitchord.data.DebugLog as Log
 import androidx.core.content.ContextCompat
 import com.music.bitchord.data.model.Song
@@ -191,12 +192,12 @@ object LocalMediaRepository {
      * Queries MediaStore (and, when needed, SAF / MediaStore.Files) for audio
      * files available on the device.
      *
-     * MediaStore.Audio often omits `.webm` audio files (Android indexes WebM
-     * under Video/None rather than Audio), so a user who points Local Music at
-     * a folder containing `.webm` downloads — or scans all folders — needs
-     * SAF tree traversal (for a selected folder) and `MediaStore.Files` (for
-     * all folders) as a fallback, deduplicated against whatever MediaStore.Audio
-     * already returned.
+     * MediaStore.Audio often omits or marks `IS_MUSIC = 0` on `.webm` audio,
+     * ALAC `.m4a` files (no platform decoder), DSD, FLAC, and Opus downloads,
+     * so a user who points Local Music at a folder — or scans all folders —
+     * needs SAF tree traversal (for a selected folder) and `MediaStore.Files`
+     * (for all folders) as a fallback, deduplicated against whatever
+     * MediaStore.Audio already returned.
      */
     suspend fun getLocalMusic(context: Context): List<Song> = withContext(Dispatchers.IO) {
         val hasPermission = hasStoragePermission(context)
@@ -349,7 +350,7 @@ object LocalMediaRepository {
                 )
             }
         } else if (hasPermission) {
-            scanMediaStoreWebmFiles(
+            scanMediaStoreFallbackAudioFiles(
                 context = context,
                 filterNonMusic = filterNonMusic,
                 videoIdByUri = videoIdByUri,
@@ -491,7 +492,7 @@ object LocalMediaRepository {
         }.onFailure { Log.w(TAG, "Failed scanning fallback folder ${rootDir.path}: ${it.message}") }
     }
 
-    private fun scanMediaStoreWebmFiles(
+    private fun scanMediaStoreFallbackAudioFiles(
         context: Context,
         filterNonMusic: Boolean,
         videoIdByUri: Map<String, String>,
@@ -504,28 +505,48 @@ object LocalMediaRepository {
             MediaStore.Files.FileColumns._ID,
             MediaStore.Files.FileColumns.DISPLAY_NAME,
             MediaStore.Files.FileColumns.DATA,
+            MediaStore.Files.FileColumns.MIME_TYPE,
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
             MediaStore.Files.FileColumns.DATE_ADDED,
             MediaStore.Files.FileColumns.DATE_MODIFIED,
         )
-        val selection = "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
-        val selectionArgs = arrayOf("%.webm")
+        val selection = FALLBACK_AUDIO_EXTENSIONS.joinToString(" OR ") {
+            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
+        }
+        val selectionArgs = FALLBACK_AUDIO_EXTENSIONS.map { "%.$it" }.toTypedArray()
 
         runCatching {
             context.contentResolver.query(filesUri, projection, selection, selectionArgs, null)?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
                 val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
                 val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATA)
+                val mimeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE)
+                val mediaTypeCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE)
                 val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_ADDED)
                 val modifiedCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
                     val displayName = cursor.getString(nameCol).orEmpty()
-                    if (!displayName.endsWith(".webm", ignoreCase = true)) continue
+                    val mimeType = if (mimeCol >= 0) cursor.getString(mimeCol) else null
+                    val mediaType = if (mediaTypeCol >= 0) cursor.getInt(mediaTypeCol) else MediaStore.Files.FileColumns.MEDIA_TYPE_NONE
+                    if (!isFallbackAudioCandidate(
+                            displayName = displayName,
+                            mimeType = mimeType,
+                            isVideoMediaType = mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO,
+                        )
+                    ) {
+                        continue
+                    }
                     val path = cursor.getString(dataCol)
                     if (isAlreadySeen(path, null, displayName, seenPaths, seenKeys)) continue
 
-                    val contentUri = ContentUris.withAppendedId(filesUri, id).toString()
+                    val baseUri = if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO) {
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                    } else {
+                        filesUri
+                    }
+                    val contentUri = ContentUris.withAppendedId(baseUri, id).toString()
                     val scanned = ScannedTags(
                         albumName = null,
                         artworkUrl = null,
@@ -553,7 +574,63 @@ object LocalMediaRepository {
                     )
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning MediaStore.Files for webm audio: ${it.message}") }
+        }.onFailure { Log.w(TAG, "Failed scanning MediaStore.Files for fallback audio: ${it.message}") }
+    }
+
+    internal val FALLBACK_AUDIO_EXTENSIONS = listOf("webm", "m4a", "flac", "opus", "dsf", "dff")
+
+    internal fun isFallbackAudioCandidate(
+        displayName: String,
+        mimeType: String?,
+        isVideoMediaType: Boolean,
+    ): Boolean {
+        if (isVideoMediaType) return false
+        if (mimeType != null && mimeType.startsWith("video/", ignoreCase = true)) return false
+        val ext = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        return ext in FALLBACK_AUDIO_EXTENSIONS
+    }
+
+    /**
+     * Builds a playable [Song] from an external `content://` or `file://` URI
+     * (for example from "Open with YouPlay"), falling back to the display name
+     * when Android's `MediaMetadataRetriever` cannot parse the codec (e.g. ALAC).
+     */
+    suspend fun songFromUri(
+        context: Context,
+        uri: Uri,
+        displayNameHint: String? = null,
+    ): Song = withContext(Dispatchers.IO) {
+        val queriedName = if (uri.scheme == "content") {
+            runCatching {
+                context.contentResolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val col = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (col >= 0) cursor.getString(col) else null
+                    } else {
+                        null
+                    }
+                }
+            }.getOrNull()
+        } else {
+            null
+        }
+        val fileName = queriedName?.takeIf { it.isNotBlank() }
+            ?: displayNameHint?.takeIf { it.isNotBlank() }
+            ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            ?: "Audio"
+        val localPath = if (uri.scheme == "file") uri.path else null
+        extractSongWithDuration(
+            context = context,
+            uriStr = uri.toString(),
+            fileName = fileName,
+            localPath = localPath,
+        ).song
     }
 
     internal fun isSupportedTreeAudioName(name: String, filterNonMusic: Boolean): Boolean {
