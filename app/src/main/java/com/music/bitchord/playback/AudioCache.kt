@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
@@ -1209,7 +1210,7 @@ object AudioCache {
             if (pendingQueue.firstOrNull() != videoId) return false
             val length = minOf(CHUNK_BYTES, total - position)
             if (cache.getCachedBytes(cacheKey, position, length) < length) {
-                fetch(cacheKey, uri, position, length)
+                if (fetch(cacheKey, uri, position, length)) return true
                 // Written nowhere means the entry is held elsewhere; the rest
                 // of this pass would be just as wasted. See [fetch] for why
                 // this can be true even though the fetch just above returned
@@ -1945,16 +1946,17 @@ object AudioCache {
      * fetching, as [requestAnalysisHead] does, is better off saying so than
      * letting a global decide on its behalf.
      */
+    /** @return true when a non-YouTube HTTP refusal (404/410/503) aborted retries. */
     private suspend fun fetch(
         cacheKey: String,
         uri: Uri,
         position: Long,
         length: Long,
         pinKey: Boolean = false,
-    ) {
-        if (upstreamFactory == null) return
+    ): Boolean {
+        if (upstreamFactory == null) return false
         val effectiveKey = if (pinKey) cacheKey else keyFactory.buildCacheKey(DataSpec(uri))
-        if (cache.getCachedBytes(effectiveKey, position, length) >= length) return
+        if (cache.getCachedBytes(effectiveKey, position, length) >= length) return false
 
         // A cheap first knock rather than the whole range on the door.
         // Losing this entry to another writer isn't something
@@ -1971,15 +1973,15 @@ object AudioCache {
         // the cost, and only a probe that actually lands is worth following
         // with the rest of the range.
         if (length > LOCK_PROBE_BYTES) {
-            pull(effectiveKey, uri, position, LOCK_PROBE_BYTES, pinKey)
-            if (cache.getCachedBytes(effectiveKey, position, LOCK_PROBE_BYTES) < LOCK_PROBE_BYTES) return
+            if (pull(effectiveKey, uri, position, LOCK_PROBE_BYTES, pinKey)) return true
+            if (cache.getCachedBytes(effectiveKey, position, LOCK_PROBE_BYTES) < LOCK_PROBE_BYTES) return false
         }
-        pull(effectiveKey, uri, position, length, pinKey)
+        return pull(effectiveKey, uri, position, length, pinKey)
     }
 
-    /** The actual network pull behind [fetch], unconditional and unchecked. */
-    private suspend fun pull(cacheKey: String, uri: Uri, position: Long, length: Long, pinKey: Boolean) {
-        val upstream = upstreamFactory ?: return
+    /** The actual network pull behind [fetch]; returns true when retries should stop. */
+    private suspend fun pull(cacheKey: String, uri: Uri, position: Long, length: Long, pinKey: Boolean): Boolean {
+        val upstream = upstreamFactory ?: return false
 
         // Whose track this is, taken off the URI rather than off [cacheKey]:
         // the key splits a track's renditions apart on purpose, and reading
@@ -2003,6 +2005,7 @@ object AudioCache {
             .setLength(length)
             .build()
         val writer = CacheWriter(source, spec, /* temporaryBuffer = */ null, /* listener = */ null)
+        var aborted = false
 
         runCatching {
             withContext(Dispatchers.IO) {
@@ -2016,10 +2019,25 @@ object AudioCache {
                 }
             }
         }.onFailure {
-            // Expected on a skip, and never worth failing playback over — see
-            // [readAheadCacheFactory] for why this is now also the ordinary
-            // shape of losing the race to the player.
-            TrackLog.d(TAG, "read-ahead stopped for $cacheKey: ${it.message}", about = about)
+            val httpErr = generateSequence<Throwable>(it) { t -> t.cause?.takeIf { c -> c !== t } }
+                .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+                .firstOrNull()
+            val host = httpErr?.dataSpec?.uri?.host.orEmpty().lowercase(java.util.Locale.ROOT)
+            val isYouTube = host.endsWith(".googlevideo.com") || host == "googlevideo.com"
+            val code = httpErr?.responseCode
+            if (!isYouTube && code != null && (code == 404 || code == 410 || code == 503)) {
+                TrackLog.d(TAG, "read-ahead aborted for $cacheKey: HTTP $code from $host", about = about)
+                if ((code == 404 || code == 410) && about != null && StreamChoice.isSubstitute(about)) {
+                    StreamChoice.refuseSubstitutes(about)
+                    StreamChoice.forget(about)
+                }
+                aborted = true
+            } else {
+                // Expected on a skip, and never worth failing playback over — see
+                // [readAheadCacheFactory] for why this is now also the ordinary
+                // shape of losing the race to the player.
+                TrackLog.d(TAG, "read-ahead stopped for $cacheKey: ${it.message}", about = about)
+            }
         }.onSuccess {
             TrackLog.d(
                 TAG,
@@ -2028,5 +2046,6 @@ object AudioCache {
                 about = about,
             )
         }
+        return aborted
     }
 }

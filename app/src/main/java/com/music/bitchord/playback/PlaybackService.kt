@@ -3500,7 +3500,31 @@ class PlaybackService : MediaLibraryService() {
     private class PermanentAwareLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
         override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
             if (isPermanent(loadErrorInfo.exception)) return C.TIME_UNSET
+            if (isFatalBrokerHttp(loadErrorInfo.exception, loadErrorInfo.errorCount)) return C.TIME_UNSET
             return super.getRetryDelayMsFor(loadErrorInfo)
+        }
+
+        /**
+         * Stops Media3 from hammering dead non-YouTube broker/addon URLs (e.g.
+         * `api.zarz.moe` returning 404/503) for minutes before falling back to
+         * YouTube audio. 404/410 fail immediately; 503 gets at most 1 retry.
+         */
+        private fun isFatalBrokerHttp(error: Throwable?, errorCount: Int): Boolean {
+            var cause = error
+            var depth = 0
+            while (cause != null && depth++ < CAUSE_DEPTH) {
+                if (cause is HttpDataSource.InvalidResponseCodeException) {
+                    val code = cause.responseCode
+                    val host = cause.dataSpec.uri.host.orEmpty().lowercase(java.util.Locale.ROOT)
+                    val isYouTube = host.endsWith(".googlevideo.com") || host == "googlevideo.com"
+                    if (!isYouTube) {
+                        if (code == 404 || code == 410) return true
+                        if (code == 503 && errorCount >= 2) return true
+                    }
+                }
+                cause = cause.cause?.takeIf { it !== cause }
+            }
+            return false
         }
 
         private fun isPermanent(error: Throwable?): Boolean {
