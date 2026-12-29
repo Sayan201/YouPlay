@@ -10,8 +10,10 @@ import com.music.bitchord.data.settings.DownloadQuality
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Turns a queued track into an openable stream, using whichever source can
@@ -523,6 +525,112 @@ object SourceResolver {
     sealed interface SpecificDownloadResult {
         data class Found(val source: MusicSource, val stream: SourceStream) : SpecificDownloadResult
         data class Unavailable(val reason: String) : SpecificDownloadResult
+    }
+
+    /** Per-source live availability state shown in the Mornye-style single-song download sheet. */
+    sealed interface DownloadProbeState {
+        data object Loading : DownloadProbeState
+        data class Available(val stream: SourceStream) : DownloadProbeState
+        data class Unavailable(val reason: String, val needsVerification: Boolean = false, val timedOut: Boolean = false) :
+            DownloadProbeState
+    }
+
+    /** One source row emitted live as [probeDownloadSources] finishes each lookup. */
+    data class DownloadProbeEntry(
+        val configId: String,
+        val displayName: String,
+        val kind: SourceKind,
+        val state: DownloadProbeState,
+    )
+
+    private const val DOWNLOAD_PROBE_TIMEOUT_MS = 25_000L
+
+    /**
+     * Probes every enabled, download-capable non-YouTube source in parallel for [target],
+     * calling [onUpdate] as soon as each source resolves so the UI can show real qualities
+     * live without waiting for the slowest broker.
+     */
+    suspend fun probeDownloadSources(
+        target: TrackMatcher.Target,
+        isStorable: (codec: String?) -> Boolean = { true },
+        onUpdate: suspend (DownloadProbeEntry) -> Unit,
+    ) = coroutineScope {
+        val configs = SourceRegistry.configs.value
+            .filter {
+                it.enabled && it.isComplete && it.allowDownloads && !it.awaitsLosslessOutput &&
+                    it.kind != SourceKind.YOUTUBE
+            }
+            .sortedBy { it.kind.rank }
+
+        if (target.title.isBlank()) {
+            configs.forEach { cfg ->
+                onUpdate(
+                    DownloadProbeEntry(
+                        configId = cfg.id,
+                        displayName = cfg.displayName,
+                        kind = cfg.kind,
+                        state = DownloadProbeState.Unavailable("No track title to match"),
+                    ),
+                )
+            }
+            return@coroutineScope
+        }
+
+        val activeById = SourceRegistry.activeForDownload().associateBy { it.configId }
+        val strictLength = target.durationSec != null
+
+        configs.map { cfg ->
+            val initial = DownloadProbeEntry(
+                configId = cfg.id,
+                displayName = cfg.displayName,
+                kind = cfg.kind,
+                state = DownloadProbeState.Loading,
+            )
+            val source = activeById[cfg.id]
+            if (source == null) {
+                onUpdate(initial.copy(state = DownloadProbeState.Unavailable("Unavailable")))
+                return@map async { }
+            }
+            if (source is LosslessSource && !source.provider.session.verified.value) {
+                onUpdate(
+                    initial.copy(
+                        state = DownloadProbeState.Unavailable(
+                            reason = "Verify on Sources screen",
+                            needsVerification = true,
+                        ),
+                    ),
+                )
+                return@map async { }
+            }
+            onUpdate(initial)
+            async {
+                val request = if (source.kind.canServeLossless) StreamRequest.Lossless else StreamRequest.Best
+                var timedOut = true
+                val stream = withTimeoutOrNull(DOWNLOAD_PROBE_TIMEOUT_MS) {
+                    try {
+                        matchAndStream(
+                            source = source,
+                            target = target,
+                            request = request,
+                            waitForAll = true,
+                            strictLength = strictLength,
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }.also { timedOut = false }
+                }
+                val finalState = when {
+                    timedOut -> DownloadProbeState.Unavailable("Timed out", timedOut = true)
+                    stream == null -> DownloadProbeState.Unavailable("Not found")
+                    !isStorable(stream.format.codec) ->
+                        DownloadProbeState.Unavailable("Unsupported format (${stream.format.codec ?: "unknown"})")
+                    else -> DownloadProbeState.Available(stream)
+                }
+                onUpdate(initial.copy(state = finalState))
+            }
+        }.awaitAll()
     }
 
     /**

@@ -2163,4 +2163,13 @@
     <string name="listen_together_compat_hint">タップでコピー · ChordPlay / BitChord もカスタムサーバーから参加できます</string>
     <string name="listen_together_lan_share_hint">ローカルサーバー (ChordPlay/BitChord): %1$s</string>
     <string name="join">参加</string>
+    <string name="download_probe_checking">ソースを確認中…</string>
+    <string name="download_probe_checking_one">確認中…</string>
+    <string name="download_probe_none_found">再生可能なストリームが見つかりません</string>
+    <string name="download_probe_timed_out">タイムアウト</string>
+    <string name="download_probe_not_found">%1$s に見つかりません</string>
+    <string name="download_probe_retry">更新</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="other">%1$d件利用可能</item>
+    </plurals>
 </resources>

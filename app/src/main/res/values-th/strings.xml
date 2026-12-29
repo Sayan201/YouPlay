@@ -2168,4 +2168,13 @@
     <string name="listen_together_compat_hint">แตะเพื่อคัดลอก · ChordPlay และ BitChord เข้าร่วมผ่านเซิร์ฟเวอร์กำหนดเองได้</string>
     <string name="listen_together_lan_share_hint">เซิร์ฟเวอร์ท้องถิ่น (ChordPlay/BitChord): %1$s</string>
     <string name="join">เข้าร่วม</string>
+    <string name="download_probe_checking">กำลังตรวจสอบแหล่งที่มา…</string>
+    <string name="download_probe_checking_one">กำลังตรวจสอบ…</string>
+    <string name="download_probe_none_found">ไม่พบสตรีมที่เล่นได้</string>
+    <string name="download_probe_timed_out">หมดเวลา</string>
+    <string name="download_probe_not_found">ไม่พบใน %1$s</string>
+    <string name="download_probe_retry">รีเฟรช</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="other">พร้อมใช้ %1$d รายการ</item>
+    </plurals>
 </resources>

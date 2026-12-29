@@ -2164,4 +2164,14 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
     <string name="listen_together_compat_hint">Ketuk untuk salin · ChordPlay &amp; BitChord dapat bergabung via Server kustom</string>
     <string name="listen_together_lan_share_hint">Server lokal (ChordPlay/BitChord): %1$s</string>
     <string name="join">Gabung</string>
+    <string name="download_probe_checking">Memeriksa sumber…</string>
+    <string name="download_probe_checking_one">Memeriksa…</string>
+    <string name="download_probe_none_found">Tidak ada stream yang dapat diputar</string>
+    <string name="download_probe_timed_out">Waktu habis</string>
+    <string name="download_probe_not_found">Tidak ditemukan di %1$s</string>
+    <string name="download_probe_retry">Segarkan</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d tersedia</item>
+        <item quantity="other">%1$d tersedia</item>
+    </plurals>
 </resources>

@@ -2188,4 +2188,14 @@ En activant cette option, vous acceptez ces conditions.</string>
     <string name="listen_together_compat_hint">Appuyez pour copier · ChordPlay et BitChord peuvent rejoindre via Serveur personnalisé</string>
     <string name="listen_together_lan_share_hint">Serveur local (ChordPlay/BitChord) : %1$s</string>
     <string name="join">Rejoindre</string>
+    <string name="download_probe_checking">Vérification des sources…</string>
+    <string name="download_probe_checking_one">Vérification…</string>
+    <string name="download_probe_none_found">Aucun flux lisible trouvé</string>
+    <string name="download_probe_timed_out">Délai dépassé</string>
+    <string name="download_probe_not_found">Introuvable sur %1$s</string>
+    <string name="download_probe_retry">Actualiser</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d disponible</item>
+        <item quantity="other">%1$d disponibles</item>
+    </plurals>
 </resources>

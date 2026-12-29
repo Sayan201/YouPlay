@@ -2164,4 +2164,13 @@
     <string name="listen_together_compat_hint">点击复制 · ChordPlay 和 BitChord 可通过自定义服务器加入</string>
     <string name="listen_together_lan_share_hint">本地服务器 (ChordPlay/BitChord)：%1$s</string>
     <string name="join">加入</string>
+    <string name="download_probe_checking">正在检测来源…</string>
+    <string name="download_probe_checking_one">正在检测…</string>
+    <string name="download_probe_none_found">未找到可播放的音源</string>
+    <string name="download_probe_timed_out">超时</string>
+    <string name="download_probe_not_found">在 %1$s 中未找到</string>
+    <string name="download_probe_retry">刷新</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="other">%1$d 个可用</item>
+    </plurals>
 </resources>

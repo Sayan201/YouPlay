@@ -2126,4 +2126,14 @@ Abilitando questa opzione accetti questi termini.</string>
     <string name="listen_together_compat_hint">Tocca per copiare · ChordPlay e BitChord possono unirsi via Server personalizzato</string>
     <string name="listen_together_lan_share_hint">Server locale (ChordPlay/BitChord): %1$s</string>
     <string name="join">Unisciti</string>
+    <string name="download_probe_checking">Verifica fonti…</string>
+    <string name="download_probe_checking_one">Verifica…</string>
+    <string name="download_probe_none_found">Nessuno stream riproducibile trovato</string>
+    <string name="download_probe_timed_out">Tempo scaduto</string>
+    <string name="download_probe_not_found">Non trovato su %1$s</string>
+    <string name="download_probe_retry">Aggiorna</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d disponibile</item>
+        <item quantity="other">%1$d disponibili</item>
+    </plurals>
 </resources>

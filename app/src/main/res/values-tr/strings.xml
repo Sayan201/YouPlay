@@ -2144,4 +2144,14 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     <string name="listen_together_compat_hint">Kopyalamak için dokunun · ChordPlay ve BitChord özel sunucuyla katılabilir</string>
     <string name="listen_together_lan_share_hint">Yerel sunucu (ChordPlay/BitChord): %1$s</string>
     <string name="join">Katıl</string>
+    <string name="download_probe_checking">Kaynaklar kontrol ediliyor…</string>
+    <string name="download_probe_checking_one">Kontrol ediliyor…</string>
+    <string name="download_probe_none_found">Oynatılabilir akış bulunamadı</string>
+    <string name="download_probe_timed_out">Zaman aşımı</string>
+    <string name="download_probe_not_found">%1$s üzerinde bulunamadı</string>
+    <string name="download_probe_retry">Yenile</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d kullanılabilir</item>
+        <item quantity="other">%1$d kullanılabilir</item>
+    </plurals>
 </resources>

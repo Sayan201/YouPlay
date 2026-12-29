@@ -29,15 +29,21 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,14 +63,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.DownloadFormat
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.sources.LosslessSource
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
+import com.music.bitchord.data.sources.SourceResolver
+import com.music.bitchord.data.sources.SourceStream
+import com.music.bitchord.data.sources.StreamFormat
+import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.download.DownloadRequestOptions
+import com.music.bitchord.download.DownloadStore
+import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.screens.localizedLabel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private data class DownloadSourceOption(
     val configId: String,
@@ -75,12 +95,490 @@ private data class DownloadSourceOption(
 )
 
 /**
- * Mornye-style download picker shown on every user download tap so the listener can
- * choose Auto priority or a strict single source, quality tier, output format, and
- * whether lower-quality fallback is allowed.
+ * Mornye-style download picker rendered on [GlassBottomSheetOverlay].
+ *
+ * - For a **single song** ([song] != null), probes all enabled/verified sources plus
+ *   YouTube in parallel and streams every available exact quality row live so one tap
+ *   downloads that exact stream (with zero double-lookup or silent fallback).
+ * - For **batches** ([song] == null), offers the Auto / strict-source + quality + format
+ *   controls without flooding brokers up front.
  */
 @Composable
 fun DownloadOptionsSheet(
+    title: String,
+    songCount: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (DownloadRequestOptions) -> Unit,
+    song: Song? = null,
+) {
+    if (song != null && songCount == 1) {
+        SingleSongLiveDownloadSheet(
+            song = song,
+            title = title,
+            onDismiss = onDismiss,
+            onConfirm = onConfirm,
+        )
+        return
+    }
+    BatchDownloadOptionsSheet(
+        title = title,
+        songCount = songCount,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+@Composable
+private fun SingleSongLiveDownloadSheet(
+    song: Song,
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: (DownloadRequestOptions) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
+    val probeEntries = remember(song.videoId) { mutableStateMapOf<String, SourceResolver.DownloadProbeEntry>() }
+    var probeGeneration by remember(song.videoId) { mutableIntStateOf(0) }
+    var probing by remember(song.videoId) { mutableStateOf(true) }
+
+    val youtubeConfig = remember(configs) {
+        configs.firstOrNull { it.kind == SourceKind.YOUTUBE }
+    }
+    val youtubeId = youtubeConfig?.id ?: Downloads.YOUTUBE_DIRECT_ID
+    val youtubeLabel = youtubeConfig?.displayName ?: "YouTube Music"
+
+    LaunchedEffect(song.videoId, probeGeneration) {
+        probing = true
+        probeEntries.clear()
+        val ytLoading = SourceResolver.DownloadProbeEntry(
+            configId = youtubeId,
+            displayName = youtubeLabel,
+            kind = SourceKind.YOUTUBE,
+            state = SourceResolver.DownloadProbeState.Loading,
+        )
+        probeEntries[youtubeId] = ytLoading
+        try {
+            withContext(Dispatchers.IO) {
+                coroutineScope {
+                    launch {
+                        SourceResolver.probeDownloadSources(
+                            target = TrackMatcher.targetOf(song),
+                            isStorable = { DownloadStore.storable(it) != null },
+                            onUpdate = { entry ->
+                                withContext(Dispatchers.Main.immediate) {
+                                    probeEntries[entry.configId] = entry
+                                }
+                            },
+                        )
+                    }
+                    launch {
+                        var timedOut = true
+                        val ytStream = withTimeoutOrNull(20_000L) {
+                            try {
+                                StreamResolver.resolveForDownload(
+                                    videoId = song.videoId,
+                                    maxKbps = DownloadQuality.HIGH.maxKbps,
+                                    requireM4a = false,
+                                )
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                null
+                            }.also { timedOut = false }
+                        }
+                        val state = when {
+                            timedOut -> SourceResolver.DownloadProbeState.Unavailable("Timed out", timedOut = true)
+                            ytStream == null -> SourceResolver.DownloadProbeState.Unavailable("Not found")
+                            else -> {
+                                val mime = ytStream.mimeType.lowercase()
+                                val codecLabel = when {
+                                    "opus" in mime -> "opus"
+                                    "mp4" in mime || "aac" in mime || ytStream.downloadExtension == "m4a" -> "m4a"
+                                    else -> ytStream.downloadExtension
+                                }
+                                SourceResolver.DownloadProbeState.Available(
+                                    SourceStream(
+                                        url = ytStream.url,
+                                        format = StreamFormat(
+                                            codec = codecLabel,
+                                            kbps = ytStream.kbps.takeIf { it > 0 },
+                                        ),
+                                    ),
+                                )
+                            }
+                        }
+                        withContext(Dispatchers.Main.immediate) {
+                            probeEntries[youtubeId] = ytLoading.copy(state = state)
+                        }
+                    }
+                }
+            }
+        } finally {
+            probing = false
+        }
+    }
+
+    val allEntries = probeEntries.values.toList()
+    val availableEntries = allEntries
+        .filter { it.state is SourceResolver.DownloadProbeState.Available }
+        .sortedByDescending { entry ->
+            val fmt = (entry.state as SourceResolver.DownloadProbeState.Available).stream.format
+            qualityRankScore(fmt, entry.kind)
+        }
+    val loadingEntries = allEntries
+        .filter { it.state is SourceResolver.DownloadProbeState.Loading }
+        .sortedBy { it.kind.rank }
+    val unavailableEntries = allEntries
+        .filter { it.state is SourceResolver.DownloadProbeState.Unavailable }
+        .sortedWith(
+            compareBy<SourceResolver.DownloadProbeEntry> {
+                (it.state as SourceResolver.DownloadProbeState.Unavailable).needsVerification
+            }.thenBy { it.kind.rank },
+        )
+    val stillLoading = probing || loadingEntries.isNotEmpty()
+
+    GlassBottomSheetOverlay(
+        onDismiss = onDismiss,
+    ) { _ ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 22.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.36f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = title.ifBlank { song.title },
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (stillLoading) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 1.6.dp,
+                                modifier = Modifier.size(11.dp),
+                            )
+                            Text(
+                                text = if (availableEntries.isEmpty()) {
+                                    stringResource(R.string.download_probe_checking)
+                                } else {
+                                    pluralStringResource(
+                                        R.plurals.download_probe_available_count,
+                                        availableEntries.size,
+                                        availableEntries.size,
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        } else {
+                            Text(
+                                text = if (availableEntries.isEmpty()) {
+                                    stringResource(R.string.download_probe_none_found)
+                                } else {
+                                    pluralStringResource(
+                                        R.plurals.download_probe_available_count,
+                                        availableEntries.size,
+                                        availableEntries.size,
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (availableEntries.isEmpty()) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                IconButton(
+                    enabled = !stillLoading,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        probeGeneration++
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.download_probe_retry),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                            alpha = if (stillLoading) 0.35f else 0.9f,
+                        ),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
+            Spacer(Modifier.height(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                availableEntries.forEach { entry ->
+                    val available = entry.state as SourceResolver.DownloadProbeState.Available
+                    val fmt = available.stream.format
+                    ProbedQualityRow(
+                        entry = entry,
+                        format = fmt,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (entry.kind != SourceKind.YOUTUBE) {
+                                Downloads.rememberProbedStream(song.videoId, entry.configId, available.stream)
+                            }
+                            onConfirm(
+                                DownloadRequestOptions(
+                                    sourceConfigId = entry.configId,
+                                    sourceLabel = entry.displayName,
+                                    quality = if (fmt.isLossless == true || fmt.isDolbyAtmos) {
+                                        DownloadQuality.LOSSLESS
+                                    } else {
+                                        DownloadQuality.HIGH
+                                    },
+                                    allowQualityFallback = entry.kind == SourceKind.YOUTUBE,
+                                    format = DownloadFormat.AUTO,
+                                ),
+                            )
+                        },
+                    )
+                }
+
+                loadingEntries.forEach { entry ->
+                    ProbedLoadingRow(entry = entry)
+                }
+
+                unavailableEntries.forEach { entry ->
+                    val state = entry.state as SourceResolver.DownloadProbeState.Unavailable
+                    val reasonText = when {
+                        state.needsVerification -> stringResource(R.string.download_source_verify_needed)
+                        state.timedOut -> stringResource(R.string.download_probe_timed_out)
+                        state.reason == "Not found" -> stringResource(R.string.download_probe_not_found, entry.displayName)
+                        else -> state.reason
+                    }
+                    SourceChoiceRow(
+                        icon = iconForSource(entry.kind),
+                        title = entry.displayName,
+                        subtitle = reasonText,
+                        badges = emptyList(),
+                        selected = false,
+                        enabled = false,
+                        warning = state.needsVerification,
+                        onClick = {},
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProbedQualityRow(
+    entry: SourceResolver.DownloadProbeEntry,
+    format: StreamFormat,
+    onClick: () -> Unit,
+) {
+    val tier = qualityTierLabel(format)
+    val spec = formatSpecLabel(format)
+    val isHiResOrLossless = format.isLossless == true || format.isDolbyAtmos
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (isHiResOrLossless) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                } else {
+                    Color.White.copy(alpha = 0.06f)
+                },
+            )
+            .border(
+                1.dp,
+                if (isHiResOrLossless) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.52f)
+                } else {
+                    Color.White.copy(alpha = 0.10f)
+                },
+                RoundedCornerShape(16.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = iconForSource(entry.kind),
+            contentDescription = null,
+            tint = if (isHiResOrLossless) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = tier,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                )
+                if (spec != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.09f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = spec,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = entry.displayName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Download,
+                contentDescription = stringResource(R.string.download),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProbedLoadingRow(entry: SourceResolver.DownloadProbeEntry) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.04f))
+            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = iconForSource(entry.kind),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = entry.displayName,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.78f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.download_probe_checking_one),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                maxLines = 1,
+            )
+        }
+        CircularProgressIndicator(
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+            strokeWidth = 1.6.dp,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+private fun qualityRankScore(format: StreamFormat, kind: SourceKind): Int {
+    val hiRes = format.isLossless == true && ((format.bitDepth ?: 0) > 16 || (format.sampleRateHz ?: 0) > 48_000)
+    return when {
+        hiRes -> 5_000_000 + (format.sampleRateHz ?: 0)
+        format.isLossless == true -> 4_000_000 + (format.sampleRateHz ?: 0)
+        format.isDolbyAtmos -> 3_000_000
+        else -> 1_000_000 + (format.kbps ?: 0) * 100 - kind.rank
+    }
+}
+
+private fun qualityTierLabel(format: StreamFormat): String {
+    val hiRes = format.isLossless == true && ((format.bitDepth ?: 0) > 16 || (format.sampleRateHz ?: 0) > 48_000)
+    return when {
+        hiRes -> "Hi-Res Lossless"
+        format.isLossless == true -> "Lossless"
+        format.isDolbyAtmos -> "Dolby Atmos"
+        format.kbps != null -> "${format.kbps} kbps"
+        else -> format.codec?.uppercase()?.ifBlank { "Audio" } ?: "Audio"
+    }
+}
+
+private fun formatSpecLabel(format: StreamFormat): String? {
+    val parts = buildList {
+        format.bitDepth?.let { if (it > 0) add("${it}-bit") }
+        format.sampleRateHz?.let { hz ->
+            if (hz > 0) {
+                val khz = hz / 1000f
+                add(if (khz % 1f == 0f) "${khz.toInt()} kHz" else "%.1f kHz".format(khz))
+            }
+        }
+        format.codec?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
+
+@Composable
+private fun BatchDownloadOptionsSheet(
     title: String,
     songCount: Int,
     onDismiss: () -> Unit,

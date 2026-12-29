@@ -2187,4 +2187,14 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="listen_together_compat_hint">Tippen zum Kopieren · ChordPlay &amp; BitChord können per eigenem Server beitreten</string>
     <string name="listen_together_lan_share_hint">Lokaler Server (ChordPlay/BitChord): %1$s</string>
     <string name="join">Beitreten</string>
+    <string name="download_probe_checking">Quellen werden geprüft…</string>
+    <string name="download_probe_checking_one">Wird geprüft…</string>
+    <string name="download_probe_none_found">Keine abspielbaren Streams gefunden</string>
+    <string name="download_probe_timed_out">Zeitüberschreitung</string>
+    <string name="download_probe_not_found">Auf %1$s nicht gefunden</string>
+    <string name="download_probe_retry">Aktualisieren</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d verfügbar</item>
+        <item quantity="other">%1$d verfügbar</item>
+    </plurals>
 </resources>

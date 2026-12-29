@@ -2223,4 +2223,16 @@
     <string name="listen_together_compat_hint">Нажмите для копирования · ChordPlay и BitChord могут войти через свой сервер</string>
     <string name="listen_together_lan_share_hint">Локальный сервер (ChordPlay/BitChord): %1$s</string>
     <string name="join">Войти</string>
+    <string name="download_probe_checking">Проверка источников…</string>
+    <string name="download_probe_checking_one">Проверка…</string>
+    <string name="download_probe_none_found">Доступные потоки не найдены</string>
+    <string name="download_probe_timed_out">Время ожидания истекло</string>
+    <string name="download_probe_not_found">Не найдено в %1$s</string>
+    <string name="download_probe_retry">Обновить</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">Доступен %1$d</item>
+        <item quantity="few">Доступно %1$d</item>
+        <item quantity="many">Доступно %1$d</item>
+        <item quantity="other">Доступно %1$d</item>
+    </plurals>
 </resources>

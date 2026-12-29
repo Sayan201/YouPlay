@@ -7230,6 +7230,7 @@ private fun BitChordApp(
             DownloadOptionsSheet(
                 title = title,
                 songCount = uncachedCount,
+                song = requested.singleOrNull()?.takeIf { uncachedCount == 1 },
                 onDismiss = { pendingDownloadPicker = null },
                 onConfirm = { options ->
                     pendingDownloadPicker = null
@@ -7246,6 +7247,7 @@ private fun BitChordApp(
             DownloadOptionsSheet(
                 title = label,
                 songCount = songs.size,
+                song = songs.singleOrNull(),
                 onDismiss = { pendingSelectionDownload = null },
                 onConfirm = { options ->
                     pendingSelectionDownload = null

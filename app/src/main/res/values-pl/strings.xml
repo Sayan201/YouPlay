@@ -2270,4 +2270,16 @@
     <string name="listen_together_compat_hint">Dotknij, aby skopiować · ChordPlay i BitChord mogą dołączyć przez własny serwer</string>
     <string name="listen_together_lan_share_hint">Serwer lokalny (ChordPlay/BitChord): %1$s</string>
     <string name="join">Dołącz</string>
+    <string name="download_probe_checking">Sprawdzanie źródeł…</string>
+    <string name="download_probe_checking_one">Sprawdzanie…</string>
+    <string name="download_probe_none_found">Nie znaleziono dostępnych strumieni</string>
+    <string name="download_probe_timed_out">Przekroczono limit czasu</string>
+    <string name="download_probe_not_found">Nie znaleziono w %1$s</string>
+    <string name="download_probe_retry">Odśwież</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d dostępne</item>
+        <item quantity="few">%1$d dostępne</item>
+        <item quantity="many">%1$d dostępnych</item>
+        <item quantity="other">%1$d dostępnego</item>
+    </plurals>
 </resources>

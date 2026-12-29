@@ -93,6 +93,19 @@ sealed interface DownloadState {
 object Downloads {
 
     private const val TAG = "YouPlay"
+    const val YOUTUBE_DIRECT_ID = "__youtube_direct__"
+    private val probedStreams = java.util.concurrent.ConcurrentHashMap<String, SourceStream>()
+
+    /**
+     * Parks a stream resolved in the single-song live quality picker so the
+     * immediate download reuses that exact URL/format without a second lookup.
+     */
+    fun rememberProbedStream(videoId: String, sourceConfigId: String, stream: SourceStream) {
+        probedStreams["$videoId|$sourceConfigId"] = stream
+    }
+
+    private fun consumeProbedStream(videoId: String, sourceConfigId: String): SourceStream? =
+        probedStreams.remove("$videoId|$sourceConfigId")
     private const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
     private const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
     private const val KEY_CANCELLED_IDS = "cancelled_download_ids"
@@ -1445,7 +1458,7 @@ object Downloads {
 
         if (sourceId != null) {
             val selectedKind = SourceRegistry.config(sourceId)?.kind
-            if (selectedKind == SourceKind.YOUTUBE) {
+            if (sourceId == YOUTUBE_DIRECT_ID || selectedKind == SourceKind.YOUTUBE) {
                 return youtubeRoute(context, track, quality, format, targetMp3Kbps)
             }
             val (stream, storable) = fromSpecificSource(track, options)
@@ -1708,6 +1721,11 @@ object Downloads {
     ): Pair<SourceStream, DownloadStore.Storable> {
         val sourceId = options.sourceConfigId ?: error("No source selected")
         val label = options.sourceLabel ?: SourceRegistry.config(sourceId)?.displayName ?: "Selected source"
+        consumeProbedStream(track.videoId, sourceId)?.let { probed ->
+            val storable = DownloadStore.storable(probed.format.codec)
+                ?: error("Can't save ${probed.format.codec} from $label")
+            return probed to storable
+        }
         val result = withTimeoutOrNull(SOURCE_LOOKUP_MS) {
             SourceResolver.forDownloadFromSource(
                 sourceConfigId = sourceId,

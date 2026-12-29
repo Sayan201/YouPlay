@@ -2203,4 +2203,14 @@
     <string name="listen_together_compat_hint">Toca para copiar · ChordPlay y BitChord pueden unirse vía Servidor personalizado</string>
     <string name="listen_together_lan_share_hint">Servidor local (ChordPlay/BitChord): %1$s</string>
     <string name="join">Unirse</string>
+    <string name="download_probe_checking">Comprobando fuentes…</string>
+    <string name="download_probe_checking_one">Comprobando…</string>
+    <string name="download_probe_none_found">No se encontraron transmisiones reproducibles</string>
+    <string name="download_probe_timed_out">Tiempo agotado</string>
+    <string name="download_probe_not_found">No encontrado en %1$s</string>
+    <string name="download_probe_retry">Actualizar</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d disponible</item>
+        <item quantity="other">%1$d disponibles</item>
+    </plurals>
 </resources>

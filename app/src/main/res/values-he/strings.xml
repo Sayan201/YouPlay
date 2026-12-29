@@ -2191,4 +2191,14 @@
     <string name="listen_together_compat_hint">לחץ להעתקה · ChordPlay ו-BitChord יכולים להצטרף דרך שרת מותאם</string>
     <string name="listen_together_lan_share_hint">שרת מקומי (ChordPlay/BitChord): %1$s</string>
     <string name="join">הצטרף</string>
+    <string name="download_probe_checking">בודק מקורות…</string>
+    <string name="download_probe_checking_one">בודק…</string>
+    <string name="download_probe_none_found">לא נמצאו זרמים זמינים להשמעה</string>
+    <string name="download_probe_timed_out">פג הזמן</string>
+    <string name="download_probe_not_found">לא נמצא ב-%1$s</string>
+    <string name="download_probe_retry">רענן</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d זמין</item>
+        <item quantity="other">%1$d זמינים</item>
+    </plurals>
 </resources>

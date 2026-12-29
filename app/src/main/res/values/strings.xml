@@ -2089,4 +2089,14 @@
     <string name="listen_together_compat_hint">Tap to copy · ChordPlay &amp; BitChord can join via Custom Server</string>
     <string name="listen_together_lan_share_hint">Local server (ChordPlay/BitChord): %1$s</string>
     <string name="join">Join</string>
+    <string name="download_probe_checking">Checking sources…</string>
+    <string name="download_probe_checking_one">Checking…</string>
+    <string name="download_probe_none_found">No playable streams found</string>
+    <string name="download_probe_timed_out">Timed out</string>
+    <string name="download_probe_not_found">Not found on %1$s</string>
+    <string name="download_probe_retry">Refresh</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="one">%1$d available</item>
+        <item quantity="other">%1$d available</item>
+    </plurals>
 </resources>

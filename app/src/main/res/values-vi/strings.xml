@@ -2101,4 +2101,13 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     <string name="listen_together_compat_hint">Chạm để sao chép · ChordPlay &amp; BitChord có thể tham gia qua Máy chủ tùy chỉnh</string>
     <string name="listen_together_lan_share_hint">Máy chủ nội bộ (ChordPlay/BitChord): %1$s</string>
     <string name="join">Tham gia</string>
+    <string name="download_probe_checking">Đang kiểm tra nguồn…</string>
+    <string name="download_probe_checking_one">Đang kiểm tra…</string>
+    <string name="download_probe_none_found">Không tìm thấy luồng phát được</string>
+    <string name="download_probe_timed_out">Hết thời gian chờ</string>
+    <string name="download_probe_not_found">Không tìm thấy trên %1$s</string>
+    <string name="download_probe_retry">Làm mới</string>
+    <plurals name="download_probe_available_count">
+        <item quantity="other">%1$d khả dụng</item>
+    </plurals>
 </resources>
