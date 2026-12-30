@@ -10,6 +10,7 @@
         android:layout_height="match_parent"
         android:background="@drawable/widget_glass_placeholder" />
 
+    <!-- Frosted glass card backdrop only so tiles, logo, and thumbnail stay razor-sharp & aligned. -->
     <ImageView
         android:id="@+id/widget_bento_bg"
         android:layout_width="match_parent"
@@ -23,23 +24,83 @@
         android:orientation="vertical"
         android:padding="12dp">
 
-        <!-- Header spacing -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="24dp" />
+        <!-- Centered brand header -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="18dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- Top row: clickable stats tile + 3 Quick Mixes shortcut hotspots -->
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_widget_youplay_dot" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:fontFamily="@font/sf_pro_display_semibold"
+                android:includeFontPadding="false"
+                android:text="@string/app_name"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <!-- Top row: stats sparkline tile + 3 Quick Mixes shortcut tiles -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <FrameLayout
+            <LinearLayout
                 android:id="@+id/widget_bento_stats_tap"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="0.48" />
+                android:layout_weight="0.48"
+                android:background="@drawable/widget_bento_tile"
+                android:orientation="vertical"
+                android:paddingLeft="10dp"
+                android:paddingTop="8dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/sf_pro_display_regular"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="This week"
+                    android:textColor="#A6FFFFFF"
+                    android:textSize="9.5sp" />
+
+                <TextView
+                    android:id="@+id/widget_bento_stat_value"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/sf_pro_display_semibold"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="No plays yet"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/widget_bento_sparkline"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_weight="1"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+            </LinearLayout>
 
             <FrameLayout
                 android:layout_width="8dp"
@@ -49,28 +110,134 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="0.52"
-                android:orientation="horizontal">
+                android:background="@drawable/widget_bento_tile"
+                android:orientation="vertical"
+                android:paddingLeft="8dp"
+                android:paddingTop="8dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="6dp">
 
-                <FrameLayout
-                    android:id="@+id/widget_bento_supermix"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/widget_bento_supermix" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/sf_pro_display_regular"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingLeft="2dp"
+                    android:text="Quick Mixes"
+                    android:textColor="#A6FFFFFF"
+                    android:textSize="9.5sp" />
 
-                <FrameLayout
-                    android:id="@+id/widget_bento_liked"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="6dp"
                     android:layout_weight="1"
-                    android:contentDescription="@string/widget_bento_liked" />
+                    android:gravity="center"
+                    android:orientation="horizontal">
 
-                <FrameLayout
-                    android:id="@+id/widget_bento_replay"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/library" />
+                    <LinearLayout
+                        android:id="@+id/widget_bento_supermix"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/widget_bento_supermix"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingLeft="4dp"
+                        android:paddingTop="2dp"
+                        android:paddingRight="4dp"
+                        android:paddingBottom="2dp">
+
+                        <ImageView
+                            android:id="@+id/widget_bento_supermix_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_display_regular"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/widget_bento_supermix"
+                            android:textColor="#D8FFFFFF"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/widget_bento_liked"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/widget_bento_liked"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingLeft="4dp"
+                        android:paddingTop="2dp"
+                        android:paddingRight="4dp"
+                        android:paddingBottom="2dp">
+
+                        <ImageView
+                            android:id="@+id/widget_bento_liked_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_display_regular"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/widget_bento_liked"
+                            android:textColor="#D8FFFFFF"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/widget_bento_replay"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/library"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingLeft="4dp"
+                        android:paddingTop="2dp"
+                        android:paddingRight="4dp"
+                        android:paddingBottom="2dp">
+
+                        <ImageView
+                            android:id="@+id/widget_bento_library_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/sf_pro_display_regular"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/library"
+                            android:textColor="#D8FFFFFF"
+                            android:textSize="9.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
@@ -78,22 +245,31 @@
             android:layout_width="match_parent"
             android:layout_height="8dp" />
 
-        <!-- Bottom Resume bar -->
+        <!-- Bottom Resume bar with native square thumbnail, metadata, and play/pause button. -->
         <LinearLayout
             android:id="@+id/widget_bento_resume_bar"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
+            android:background="@drawable/widget_bento_pill"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingLeft="44dp"
+            android:paddingLeft="6dp"
             android:paddingRight="6dp">
+
+            <ImageView
+                android:id="@+id/widget_bento_thumb"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:contentDescription="@string/widget_artwork"
+                android:scaleType="centerCrop" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingRight="8dp">
+                android:paddingLeft="9dp"
+                android:paddingRight="9dp">
 
                 <TextView
                     android:id="@+id/widget_bento_resume_title"
@@ -121,13 +297,33 @@
             </LinearLayout>
 
             <ImageView
-                android:id="@+id/widget_toggle"
+                android:id="@+id/widget_previous"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
+                android:background="@drawable/widget_transport_button"
+                android:contentDescription="@string/widget_previous"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_previous" />
+
+            <ImageView
+                android:id="@+id/widget_toggle"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginLeft="4dp"
+                android:layout_marginRight="4dp"
                 android:background="@drawable/widget_play_circle_white"
                 android:contentDescription="@string/widget_play"
-                android:padding="7dp"
+                android:padding="7.5dp"
                 android:src="@drawable/ic_widget_play_dark" />
+
+            <ImageView
+                android:id="@+id/widget_next"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="@drawable/widget_transport_button"
+                android:contentDescription="@string/widget_next"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_next" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

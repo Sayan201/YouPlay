@@ -24,9 +24,9 @@ import kotlin.math.roundToInt
 
 /**
  * Widget #1: **Vinyl Sleeve Glass Card** (2×2 & 4×2 resizable).
- * Displays the album cover sleeve with a glossy vinyl disc peeking out the right,
- * verified audio quality badge (`Hi-Res FLAC` / `FLAC` / `Opus` / etc.), and
- * a Comet-style progress bar over adaptive dark glass.
+ * Renders frosted glass backdrop, vinyl sleeve artwork (`fitStart`), Comet
+ * progress strip, and quality pill as separate `RemoteViews` layers so layouts
+ * stay crisp and non-overlapping across phones (2×2 / 3×2 / 4×2) and tablets.
  */
 abstract class MediaWidgetVinyl : AppWidgetProvider() {
 
@@ -47,11 +47,11 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
-        for (id in ids) lastArt.remove(id)
+        for (id in ids) lastFrames.remove(id)
     }
 
     override fun onDisabled(context: Context) {
-        lastArt.clear()
+        lastFrames.clear()
         MediaWidget.clearArtIfUnused(context)
     }
 
@@ -69,19 +69,25 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
         }
     }
 
+    private data class VinylFrames(
+        val bg: Bitmap,
+        val art: Bitmap,
+        val comet: Bitmap,
+    )
+
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+        private val lastFrames = ConcurrentHashMap<Int, VinylFrames>()
         @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
 
         init {
-            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+            com.music.bitchord.util.MemoryPressure.register { lastFrames.clear() }
         }
+
         private val PROVIDERS = listOf(
             MediaWidgetVinylSquare::class.java to (150 to 150),
             MediaWidgetVinylWide::class.java to (280 to 136),
         )
-        private const val WIDE_MIN_DP = 215
         private const val RENDER_TIMEOUT_MS = 8_000L
         private const val MAX_BITMAP_PX = 1_200f
         private const val ALPHA_ENABLED = 255
@@ -107,22 +113,47 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
             val snapshot = MediaWidgetSnapshot.load(context)
             for (id in ids) {
                 val (wDp, hDp) = measureDp(context, manager, id, fallbackW, fallbackH)
-                val isWide = wDp >= WIDE_MIN_DP
+                val isWide = MediaWidgetGlass.useWideVinylLayout(wDp, hDp)
+                val isNarrowCompact = !isWide && MediaWidgetGlass.useNarrowCompactVinyl(wDp)
+                val showShuffle = isWide && MediaWidgetGlass.showWideShuffle(wDp)
                 val density = context.resources.displayMetrics.density
                 val rawW = (wDp * density).roundToInt().coerceAtLeast(1)
                 val rawH = (hDp * density).roundToInt().coerceAtLeast(1)
                 val scale = (MAX_BITMAP_PX / maxOf(rawW, rawH)).coerceAtMost(1f)
                 val wPx = (rawW * scale).roundToInt().coerceAtLeast(1)
                 val hPx = (rawH * scale).roundToInt().coerceAtLeast(1)
+                val d = density * scale
                 val cornerPx = context.resources.getDimension(R.dimen.widget_corner_radius) * scale
 
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
                     val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, minOf(wPx, hPx))
-                    MediaWidgetGlass.renderVinyl(context, snapshot, wPx, hPx, cornerPx, isWide, cover, density * scale)
+                    val accent = MediaWidgetGlass.extractAccentColor(cover)
+                    val bg = MediaWidgetGlass.renderGlassBackdrop(
+                        widthPx = wPx,
+                        heightPx = hPx,
+                        cornerRadiusPx = cornerPx,
+                        primaryTint = accent,
+                        secondaryTint = MediaWidgetGlass.shiftHuePublic(accent, 145f),
+                        borderAlpha = 0.14f,
+                    )
+                    val artHPx = (if (isWide) hPx * 0.72f else hPx * 0.56f).roundToInt().coerceIn(120, 460)
+                    val vinylArt = MediaWidgetGlass.renderVinylArtwork(artHPx, cover, accent)
+                    val cometW = (if (isWide) wPx - (28f * d).roundToInt() else (wPx * 0.42f).roundToInt()).coerceAtLeast(96)
+                    val cometH = (14f * d).roundToInt().coerceIn(20, 56)
+                    val comet = MediaWidgetGlass.renderCometStrip(
+                        widthPx = cometW,
+                        heightPx = cometH,
+                        fraction = snapshot.progressFraction,
+                        accentColor = accent,
+                        trackHeightPx = (if (isWide) 3.4f else 3f) * d,
+                    )
+                    VinylFrames(bg = bg, art = vinylArt, comet = comet)
                 }
-                val art = drawn ?: lastArt[id]
-                if (drawn != null) lastArt[id] = drawn
-                runCatching { manager.updateAppWidget(id, views(context, snapshot, isWide, art)) }
+                val frames = drawn ?: lastFrames[id]
+                if (drawn != null) lastFrames[id] = drawn
+                runCatching {
+                    manager.updateAppWidget(id, views(context, snapshot, isWide, isNarrowCompact, showShuffle, frames))
+                }
             }
         }
 
@@ -130,11 +161,23 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
             context: Context,
             snapshot: MediaWidgetSnapshot,
             isWide: Boolean,
-            art: Bitmap?,
+            isNarrowCompact: Boolean,
+            showShuffle: Boolean,
+            frames: VinylFrames?,
         ): RemoteViews {
-            val layout = if (isWide) R.layout.widget_vinyl_wide else R.layout.widget_vinyl_compact
+            val layout = when {
+                isWide -> R.layout.widget_vinyl_wide
+                isNarrowCompact -> R.layout.widget_vinyl_compact_narrow
+                else -> R.layout.widget_vinyl_compact
+            }
             return RemoteViews(context.packageName, layout).apply {
-                if (art != null) setImageViewBitmap(R.id.widget_vinyl_bg, art)
+                if (frames != null) {
+                    setImageViewBitmap(R.id.widget_vinyl_bg, frames.bg)
+                    setImageViewBitmap(R.id.widget_vinyl_art, frames.art)
+                    if (!isNarrowCompact) {
+                        setImageViewBitmap(R.id.widget_vinyl_comet, frames.comet)
+                    }
+                }
                 setTextViewText(
                     R.id.widget_title,
                     if (snapshot.hasTrack) snapshot.title else context.getString(R.string.widget_nothing_played),
@@ -143,6 +186,18 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
                     R.id.widget_artist,
                     if (snapshot.hasTrack) snapshot.artist else context.getString(R.string.widget_open_bitchord),
                 )
+                val badge = snapshot.qualityBadge?.takeIf { it.isNotBlank() }
+                if (badge != null) {
+                    setViewVisibility(R.id.widget_quality_pill, View.VISIBLE)
+                    setTextViewText(R.id.widget_quality_pill, badge)
+                    setInt(
+                        R.id.widget_quality_pill,
+                        "setBackgroundResource",
+                        if (snapshot.isLossless) R.drawable.widget_quality_pill_lossless else R.drawable.widget_quality_pill,
+                    )
+                } else {
+                    setViewVisibility(R.id.widget_quality_pill, View.GONE)
+                }
                 setImageViewResource(
                     R.id.widget_toggle,
                     if (snapshot.isPlaying) R.drawable.ic_widget_pause_dark else R.drawable.ic_widget_play_dark,
@@ -158,20 +213,18 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_previous, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_PREVIOUS))
                 setOnClickPendingIntent(R.id.widget_next, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_NEXT))
                 if (isWide) {
-                    setInt(R.id.widget_shuffle, "setImageAlpha", if (snapshot.shuffleEnabled) ALPHA_ENABLED else ALPHA_DISABLED)
-                    setOnClickPendingIntent(R.id.widget_shuffle, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_SHUFFLE))
-                } else {
-                    val badge = snapshot.qualityBadge?.takeIf { it.isNotBlank() }
-                    if (badge != null) {
-                        setViewVisibility(R.id.widget_quality_pill, View.VISIBLE)
-                        setTextViewText(R.id.widget_quality_pill, badge)
-                        setInt(
-                            R.id.widget_quality_pill,
-                            "setBackgroundResource",
-                            if (snapshot.isLossless) R.drawable.widget_quality_pill_lossless else R.drawable.widget_quality_pill,
-                        )
+                    setViewVisibility(R.id.widget_shuffle, if (showShuffle) View.VISIBLE else View.GONE)
+                    setViewVisibility(R.id.widget_shuffle_spacer, if (showShuffle) View.VISIBLE else View.GONE)
+                    if (showShuffle) {
+                        setInt(R.id.widget_shuffle, "setImageAlpha", if (snapshot.shuffleEnabled) ALPHA_ENABLED else ALPHA_DISABLED)
+                        setOnClickPendingIntent(R.id.widget_shuffle, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_SHUFFLE))
+                    }
+                    if (snapshot.durationMs > 0L) {
+                        setViewVisibility(R.id.widget_time_row, View.VISIBLE)
+                        setTextViewText(R.id.widget_time_pos, MediaWidgetGlass.formatClock(snapshot.positionMs))
+                        setTextViewText(R.id.widget_time_dur, MediaWidgetGlass.formatClock(snapshot.durationMs))
                     } else {
-                        setViewVisibility(R.id.widget_quality_pill, View.GONE)
+                        setViewVisibility(R.id.widget_time_row, View.GONE)
                     }
                 }
                 val open = PendingIntent.getActivity(

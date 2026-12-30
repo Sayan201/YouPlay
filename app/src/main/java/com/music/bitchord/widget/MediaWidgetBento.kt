@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
@@ -24,8 +25,9 @@ import kotlin.math.roundToInt
 
 /**
  * Widget #4: **Listening Bento & Quick Mixes** (4×2).
- * Real 7-day listening sparkline from [ListeningStats], 1-tap shortcuts to
- * Supermix / Liked / Library (tapping the listening bars opens Replay), and a Resume pill at the bottom.
+ * Uses native `RemoteViews` tiles, header, and bottom Resume pill (with prev / play / next
+ * controls and square album thumbnail) so alignment stays crisp across phones and tablets;
+ * Quick Mix tiles render as square `fitCenter` bitmaps so they scale cleanly with display size.
  */
 class MediaWidgetBento : AppWidgetProvider() {
 
@@ -43,11 +45,11 @@ class MediaWidgetBento : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
-        for (id in ids) lastArt.remove(id)
+        for (id in ids) lastFrames.remove(id)
     }
 
     override fun onDisabled(context: Context) {
-        lastArt.clear()
+        lastFrames.clear()
         MediaWidget.clearArtIfUnused(context)
     }
 
@@ -63,19 +65,35 @@ class MediaWidgetBento : AppWidgetProvider() {
         }
     }
 
+    private data class BentoFrames(
+        val bg: Bitmap,
+        val sparkline: Bitmap,
+        val thumb: Bitmap,
+    )
+
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+        private val lastFrames = ConcurrentHashMap<Int, BentoFrames>()
+        private val mixTiles: List<Bitmap> by lazy {
+            listOf(
+                MediaWidgetGlass.renderMixTile(MIX_TILE_PX, 0),
+                MediaWidgetGlass.renderMixTile(MIX_TILE_PX, 1),
+                MediaWidgetGlass.renderMixTile(MIX_TILE_PX, 2),
+            )
+        }
         @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
 
         init {
-            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+            com.music.bitchord.util.MemoryPressure.register { lastFrames.clear() }
         }
 
         private const val FALLBACK_W_DP = 280
         private const val FALLBACK_H_DP = 160
         private const val RENDER_TIMEOUT_MS = 8_000L
         private const val MAX_BITMAP_PX = 1_200f
+        private const val MIX_TILE_PX = 192
+        private const val ALPHA_ENABLED = 255
+        private const val ALPHA_DISABLED = 90
 
         internal fun refresh(context: Context) {
             val app = context.applicationContext
@@ -94,7 +112,11 @@ class MediaWidgetBento : AppWidgetProvider() {
             val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
             val snapshot = MediaWidgetSnapshot.load(context)
             val weekMs = runCatching { ListeningStats.recentWeekDailyMs() }.getOrElse { List(7) { 0L } }
+            val totalMs = weekMs.sum()
             val density = context.resources.displayMetrics.density
+            val accent = Color.rgb(184, 118, 255)
+            val coral = Color.rgb(255, 86, 126)
+
             for (id in ids) {
                 val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
                 val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -109,19 +131,47 @@ class MediaWidgetBento : AppWidgetProvider() {
                 val hPx = (rawH * scale).roundToInt().coerceAtLeast(1)
                 val cornerPx = context.resources.getDimension(R.dimen.widget_corner_radius) * scale
 
+                val compact = MediaWidgetGlass.useCompactBento(hDp)
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
-                    val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, minOf(wPx, hPx))
-                    MediaWidgetGlass.renderBento(context, snapshot, weekMs, wPx, hPx, cornerPx, cover)
+                    val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, (128 * density).roundToInt())
+                    val bg = MediaWidgetGlass.renderGlassBackdrop(wPx, hPx, cornerPx, accent, coral, 0.14f)
+                    val sparkW = (wPx * 0.42f).roundToInt().coerceAtLeast(160)
+                    val sparkH = (hPx * 0.28f).roundToInt().coerceAtLeast(60)
+                    val sparkline = MediaWidgetGlass.renderSparkline(sparkW, sparkH, weekMs)
+                    val thumbDp = if (compact) 24f else 32f
+                    val thumbSize = (thumbDp * density).roundToInt().coerceIn(56, 160)
+                    val thumb = MediaWidgetGlass.renderRoundedThumb(thumbSize, cover, thumbSize * 0.24f, accent)
+                    BentoFrames(bg = bg, sparkline = sparkline, thumb = thumb)
                 }
-                val art = drawn ?: lastArt[id]
-                if (drawn != null) lastArt[id] = drawn
-                runCatching { manager.updateAppWidget(id, views(context, snapshot, art)) }
+                val frames = drawn ?: lastFrames[id]
+                if (drawn != null) lastFrames[id] = drawn
+                runCatching { manager.updateAppWidget(id, views(context, snapshot, totalMs, compact, frames)) }
             }
         }
 
-        private fun views(context: Context, snapshot: MediaWidgetSnapshot, art: Bitmap?): RemoteViews =
-            RemoteViews(context.packageName, R.layout.widget_bento).apply {
-                if (art != null) setImageViewBitmap(R.id.widget_bento_bg, art)
+        private fun views(
+            context: Context,
+            snapshot: MediaWidgetSnapshot,
+            totalMs: Long,
+            compact: Boolean,
+            frames: BentoFrames?,
+        ): RemoteViews =
+            RemoteViews(
+                context.packageName,
+                if (compact) R.layout.widget_bento_compact else R.layout.widget_bento,
+            ).apply {
+                if (frames != null) {
+                    setImageViewBitmap(R.id.widget_bento_bg, frames.bg)
+                    setImageViewBitmap(R.id.widget_bento_sparkline, frames.sparkline)
+                    setImageViewBitmap(R.id.widget_bento_thumb, frames.thumb)
+                }
+                setImageViewBitmap(R.id.widget_bento_supermix_icon, mixTiles[0])
+                setImageViewBitmap(R.id.widget_bento_liked_icon, mixTiles[1])
+                setImageViewBitmap(R.id.widget_bento_library_icon, mixTiles[2])
+                setTextViewText(
+                    R.id.widget_bento_stat_value,
+                    if (totalMs > 0L) MediaWidgetGlass.formatDurationSummary(totalMs) else "No plays yet",
+                )
                 setTextViewText(
                     R.id.widget_bento_resume_title,
                     if (snapshot.hasTrack) "Resume • ${snapshot.title}" else context.getString(R.string.widget_open_bitchord),
@@ -134,7 +184,16 @@ class MediaWidgetBento : AppWidgetProvider() {
                     R.id.widget_toggle,
                     if (snapshot.isPlaying) R.drawable.ic_widget_pause_dark else R.drawable.ic_widget_play_dark,
                 )
+                setContentDescription(
+                    R.id.widget_toggle,
+                    context.getString(if (snapshot.isPlaying) R.string.widget_pause else R.string.widget_play),
+                )
+                setInt(R.id.widget_previous, "setImageAlpha", if (snapshot.hasPrevious) ALPHA_ENABLED else ALPHA_DISABLED)
+                setInt(R.id.widget_next, "setImageAlpha", if (snapshot.hasNext) ALPHA_ENABLED else ALPHA_DISABLED)
+                setInt(R.id.widget_toggle, "setImageAlpha", if (snapshot.hasTrack) ALPHA_ENABLED else ALPHA_DISABLED)
+                setOnClickPendingIntent(R.id.widget_previous, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_PREVIOUS))
                 setOnClickPendingIntent(R.id.widget_toggle, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_TOGGLE))
+                setOnClickPendingIntent(R.id.widget_next, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_NEXT))
                 setOnClickPendingIntent(R.id.widget_bento_supermix, shortcutIntent(context, 31, PlayerDeepLink.DEST_SUPERMIX))
                 setOnClickPendingIntent(R.id.widget_bento_liked, shortcutIntent(context, 32, PlayerDeepLink.DEST_LIKED))
                 setOnClickPendingIntent(R.id.widget_bento_replay, shortcutIntent(context, 33, PlayerDeepLink.DEST_LIBRARY))

@@ -100,6 +100,188 @@ internal object MediaWidgetGlass {
         return "$mins:${secs.toString().padStart(2, '0')}"
     }
 
+    internal const val VINYL_WIDE_MIN_DP = 235
+    internal const val VINYL_WIDE_MIN_ASPECT = 1.32f
+    internal const val VINYL_WIDE_SHUFFLE_MIN_DP = 305
+    internal const val VINYL_COMPACT_NARROW_MAX_DP = 138
+    internal const val BENTO_COMPACT_MAX_HEIGHT_DP = 185
+
+    /**
+     * Picks the horizontal 4×2 Vinyl Glass layout only when the widget is both
+     * wide enough AND genuinely landscape-proportioned. Tablet 2×2 widgets often
+     * exceed 215dp while staying nearly square, so width alone forced them into
+     * the wide layout and collided controls with the sleeve.
+     */
+    internal fun useWideVinylLayout(wDp: Int, hDp: Int): Boolean {
+        if (wDp < VINYL_WIDE_MIN_DP) return false
+        val safeH = hDp.coerceAtLeast(1)
+        return wDp.toFloat() >= safeH.toFloat() * VINYL_WIDE_MIN_ASPECT
+    }
+
+    /** Shows the optional Shuffle button only when 4 buttons fit comfortably with breathing room. */
+    internal fun showWideShuffle(wDp: Int): Boolean = wDp >= VINYL_WIDE_SHUFFLE_MIN_DP
+
+    /** Drops the inline Comet bar on narrow 2×2 spans so transport controls fit inside 110dp. */
+    internal fun useNarrowCompactVinyl(wDp: Int): Boolean = wDp < VINYL_COMPACT_NARROW_MAX_DP
+
+    /** Uses tighter Quick Mix icon/bar sizing on compact Bento heights down to 132dp. */
+    internal fun useCompactBento(hDp: Int): Boolean = hDp < BENTO_COMPACT_MAX_HEIGHT_DP
+
+    /**
+     * Renders only the frosted obsidian glass card backdrop + ambient radial tints +
+     * specular border. Free of baked artwork/text so `scaleType="fitXY"` never shifts
+     * or distorts foreground RemoteViews controls on any launcher grid.
+     */
+    fun renderGlassBackdrop(
+        widthPx: Int,
+        heightPx: Int,
+        cornerRadiusPx: Float,
+        primaryTint: Int,
+        secondaryTint: Int,
+        borderAlpha: Float = 0.14f,
+    ): Bitmap {
+        val w = widthPx.coerceAtLeast(1)
+        val h = heightPx.coerceAtLeast(1)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        drawGlassCard(
+            canvas = Canvas(out),
+            w = w.toFloat(),
+            h = h.toFloat(),
+            radius = cornerRadiusPx,
+            primaryTint = primaryTint,
+            secondaryTint = secondaryTint,
+            borderAlpha = borderAlpha,
+        )
+        return out
+    }
+
+    /**
+     * Renders the square album sleeve with glossy vinyl disc peeking out the right
+     * at a fixed `1.42 : 1` aspect ratio. Placed inside a `fitStart` ImageView so
+     * it stays perfectly circular/square and never overlaps transport controls.
+     */
+    fun renderVinylArtwork(
+        heightPx: Int,
+        artwork: Bitmap?,
+        accentColor: Int = extractAccentColor(artwork),
+    ): Bitmap {
+        val h = heightPx.coerceAtLeast(48)
+        val w = (h * 1.42f).roundToInt()
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val pad = h * 0.04f
+        val sleeveSize = h - pad * 2f
+        val discRadius = sleeveSize * 0.44f
+        val discCx = (pad + sleeveSize * 0.92f).coerceAtMost(w - pad - discRadius)
+        val discCy = pad + sleeveSize / 2f
+        drawVinylDisc(canvas, discCx, discCy, discRadius, accentColor)
+        drawRoundedArtwork(canvas, artwork, pad, pad, sleeveSize, sleeveSize * 0.12f, accentColor)
+        return out
+    }
+
+    /**
+     * Renders a standalone Comet progress strip (track + glow + bright tip bloom)
+     * sized for its own native RemoteViews slot.
+     */
+    fun renderCometStrip(
+        widthPx: Int,
+        heightPx: Int,
+        fraction: Float,
+        accentColor: Int,
+        trackHeightPx: Float,
+    ): Bitmap {
+        val w = widthPx.coerceAtLeast(24)
+        val h = heightPx.coerceAtLeast(12)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val padX = (trackHeightPx * 2.8f).coerceAtMost(w * 0.12f)
+        drawCometProgress(
+            canvas = Canvas(out),
+            left = padX,
+            right = (w - padX).coerceAtLeast(padX + 1f),
+            centerY = h / 2f,
+            trackH = trackHeightPx,
+            fraction = fraction,
+            accentColor = accentColor,
+        )
+        return out
+    }
+
+    /** Renders a crisp square rounded album thumbnail for Bento's bottom Resume pill. */
+    fun renderRoundedThumb(
+        sizePx: Int,
+        artwork: Bitmap?,
+        radiusPx: Float,
+        fallbackColor: Int,
+    ): Bitmap {
+        val s = sizePx.coerceAtLeast(24)
+        val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        drawRoundedArtwork(Canvas(out), artwork, 0f, 0f, s.toFloat(), radiusPx, fallbackColor)
+        return out
+    }
+
+    /** Renders the 7-day gradient sparkline bars for Bento's native stats tile. */
+    fun renderSparkline(
+        widthPx: Int,
+        heightPx: Int,
+        weekDailyMs: List<Long>,
+    ): Bitmap {
+        val w = widthPx.coerceAtLeast(48)
+        val h = heightPx.coerceAtLeast(24)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val bars = if (weekDailyMs.size == 7) weekDailyMs else List(7) { 0L }
+        val totalMs = bars.sum()
+        val maxBar = (bars.maxOrNull() ?: 0L).coerceAtLeast(1L)
+        val slotW = w / 7f
+        val barW = (slotW * 0.44f).coerceAtLeast(6f)
+        val r = barW / 2f
+        val topPad = 2f
+        val bottomPad = 2f
+        val usableH = (h - topPad - bottomPad).coerceAtLeast(10f)
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(38, 255, 255, 255) }
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, topPad, 0f, h - bottomPad,
+                Color.rgb(190, 130, 255), Color.rgb(255, 118, 152),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        bars.forEachIndexed { idx, ms ->
+            val cx = slotW * idx + slotW / 2f
+            canvas.drawRoundRect(RectF(cx - r, topPad, cx + r, h - bottomPad), r, r, trackPaint)
+            val frac = if (totalMs <= 0L) 0.14f else (ms.toFloat() / maxBar.toFloat()).coerceIn(0.12f, 1f)
+            val barTop = (h - bottomPad) - usableH * frac
+            canvas.drawRoundRect(RectF(cx - r, barTop, cx + r, h - bottomPad), r, r, fillPaint)
+        }
+        return out
+    }
+
+    /**
+     * Renders a crisp square gradient Quick Mix icon tile (`0` = Supermix, `1` = Liked,
+     * `2` = Library) meant for a `fitCenter` ImageView so it scales automatically across
+     * phones, foldables, and tablets without clipping or distorting.
+     */
+    fun renderMixTile(sizePx: Int, index: Int): Bitmap {
+        val s = sizePx.coerceAtLeast(48)
+        val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val (c1, c2) = when (index) {
+            0 -> Color.rgb(122, 92, 255) to Color.rgb(255, 112, 166)
+            1 -> Color.rgb(255, 64, 112) to Color.rgb(132, 92, 255)
+            else -> Color.rgb(48, 178, 255) to Color.rgb(168, 86, 255)
+        }
+        val rect = RectF(0f, 0f, s.toFloat(), s.toFloat())
+        val radius = s * 0.23f
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, s.toFloat(), s.toFloat(), c1, c2, Shader.TileMode.CLAMP)
+        }
+        canvas.drawRoundRect(rect, radius, radius, bgPaint)
+        drawMixGlyph(canvas, index, s / 2f, s / 2f, s * 0.25f)
+        return out
+    }
+
+    internal fun shiftHuePublic(color: Int, delta: Float): Int = shiftHue(color, delta)
+
     private const val COMPACT_PAD_DP = 12f
     private const val COMPACT_BOTTOM_STACK_DP = 72f
     // Matches widget_vinyl_compact.xml: paddingRight (10) + next (28) + margins (4+4) + toggle (30) + prev (28) + glow gap (8).

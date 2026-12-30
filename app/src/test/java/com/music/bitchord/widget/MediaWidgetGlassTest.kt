@@ -2,6 +2,7 @@ package com.music.bitchord.widget
 
 import com.music.bitchord.data.NerdStats
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -69,5 +70,32 @@ class MediaWidgetGlassTest {
         val shortH = (150 * density).toInt()
         val sleeve = MediaWidgetGlass.compactSleeveSize(w, shortH, density)
         assertTrue(12f * density + sleeve <= shortH - 72f * density + 0.01f)
+    }
+
+    @Test
+    fun `vinyl glass picks wide layout only for genuinely wide spans`() {
+        // Tablet 2×2 (~240×220dp) stays compact instead of collapsing into wide layout.
+        assertFalse(MediaWidgetGlass.useWideVinylLayout(240, 220))
+        assertFalse(MediaWidgetGlass.useWideVinylLayout(260, 210))
+        // Phone 2×2 stays compact.
+        assertFalse(MediaWidgetGlass.useWideVinylLayout(160, 160))
+        // Phone 3×2 (~250×150dp) uses wide layout without Shuffle so Next never clips.
+        assertTrue(MediaWidgetGlass.useWideVinylLayout(250, 150))
+        assertFalse(MediaWidgetGlass.showWideShuffle(250))
+        // Phone 4×2 & tablet 4×2 use wide layout with Shuffle.
+        assertTrue(MediaWidgetGlass.useWideVinylLayout(340, 150))
+        assertTrue(MediaWidgetGlass.showWideShuffle(340))
+        assertTrue(MediaWidgetGlass.useWideVinylLayout(560, 220))
+        assertTrue(MediaWidgetGlass.showWideShuffle(560))
+
+        // Narrow 2×2 (110–137dp) switches to compact-narrow without Comet margin.
+        assertTrue(MediaWidgetGlass.useNarrowCompactVinyl(110))
+        assertTrue(MediaWidgetGlass.useNarrowCompactVinyl(116))
+        assertFalse(MediaWidgetGlass.useNarrowCompactVinyl(160))
+
+        // Bento uses compact-height layout under 185dp so Quick Mixes stay visible down to 132dp.
+        assertTrue(MediaWidgetGlass.useCompactBento(132))
+        assertTrue(MediaWidgetGlass.useCompactBento(160))
+        assertFalse(MediaWidgetGlass.useCompactBento(210))
     }
 }

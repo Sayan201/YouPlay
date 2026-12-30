@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="110dp"
+    android:height="110dp"
+    android:viewportWidth="110"
+    android:viewportHeight="110">
+    <!-- Glass card -->
+    <path android:pathData="M16,0 L94,0 A16,16 0 0 1 110,16 L110,94 A16,16 0 0 1 94,110 L16,110 A16,16 0 0 1 0,94 L0,16 A16,16 0 0 1 16,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="0" android:endX="110" android:endY="110" android:type="linear">
+                <item android:color="#FF3A2844" android:offset="0" />
+                <item android:color="#FF181A24" android:offset="0.6" />
+                <item android:color="#FF12141B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M16,0.75 L94,0.75 A15.25,15.25 0 0 1 109.25,16 L109.25,94 A15.25,15.25 0 0 1 94,109.25 L16,109.25 A15.25,15.25 0 0 1 0.75,94 L0.75,16 A15.25,15.25 0 0 1 16,0.75 Z"
+        android:strokeColor="#28FFFFFF"
+        android:strokeWidth="1.2" />
+    <!-- Vinyl disc + sleeve -->
+    <path android:fillColor="#FF14151B" android:pathData="M62,36m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+    <path android:fillColor="#FFE06896" android:pathData="M62,36m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <path android:pathData="M18,12 L50,12 A7,7 0 0 1 57,19 L57,51 A7,7 0 0 1 50,58 L18,58 A7,7 0 0 1 11,51 L11,19 A7,7 0 0 1 18,12 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="11" android:startY="12" android:endX="57" android:endY="58" android:type="linear">
+                <item android:color="#FFB8649C" android:offset="0" />
+                <item android:color="#FF4C447E" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Title, artist, pill -->
+    <path android:pathData="M12,70L68,70" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="5" />
+    <path android:pathData="M12,79L44,79" android:strokeColor="#99FFFFFF" android:strokeLineCap="round" android:strokeWidth="4" />
+    <path android:fillColor="#2EFFFFFF" android:pathData="M73,74 L96,74 A5,5 0 0 1 96,84 L73,84 A5,5 0 0 1 73,74 Z" />
+    <!-- Comet bar + controls -->
+    <path android:pathData="M12,95L38,95" android:strokeColor="#44FFFFFF" android:strokeLineCap="round" android:strokeWidth="2.5" />
+    <path android:pathData="M12,95L26,95" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:strokeWidth="2.5" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M75,95m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <path android:fillColor="#FF14151B" android:pathData="M72.5,90.5L80,95L72.5,99.5Z" />
+    <path android:fillColor="#CCFFFFFF" android:pathData="M56,91.5L56,98.5L51,95Z" />
+    <path android:fillColor="#CCFFFFFF" android:pathData="M94,91.5L94,98.5L99,95Z" />
+</vector>
