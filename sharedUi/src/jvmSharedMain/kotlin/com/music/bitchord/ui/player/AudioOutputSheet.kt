@@ -343,7 +343,7 @@ internal fun AudioOutputSheet(
             ),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // Full-overlay liquid metaball surface (active only while morphing out of / into the Audio Options button).
+        // Full-overlay liquid metaball neck (fades cleanly under the real glass sheet).
         if (morph.isMorphing) {
             val morphGlassModifier = if (!reduceDynamicBlur) {
                 PlayerPlatform.host.playerModalMorphGlassModifier(
@@ -358,7 +358,7 @@ internal fun AudioOutputSheet(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = morph.surfaceAlpha()
+                        alpha = morph.surfaceAlpha() * (1f - morph.settledBlend())
                         translationY = animatedDragYState.value
                     }
                     .liquidDropsMask(
@@ -392,10 +392,10 @@ internal fun AudioOutputSheet(
             hazeState = hazeState,
             accentColor = accentColor,
             reduceDynamicBlur = reduceDynamicBlur,
-            freezeGeometry = { dismissing || dragY > 0f || morph.isMorphing },
+            freezeGeometry = { dismissing || dragY > 0f || (morph.isMorphing && morph.settledBlend() < 0.99f) },
         )
 
-        Column(
+        Box(
             modifier = Modifier
                 .widthIn(max = DRAWER_MAX_WIDTH)
                 .fillMaxWidth()
@@ -410,9 +410,7 @@ internal fun AudioOutputSheet(
                 }
                 .onSizeChanged { sheetHeight = it.height }
                 .graphicsLayer {
-                    val p = morph.share()
                     val isMorph = morph.isMorphing
-                    alpha = if (morph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
                     if (!reduceAnimation && isMorph) {
                         val away = morph.contentOffset()
                         translationX = away.x
@@ -427,39 +425,53 @@ internal fun AudioOutputSheet(
                         scaleY = 1f
                     }
                 }
-                .elasticMenuTouch(enabled = !reduceAnimation && !isVolumeInteracting)
-                .then(
-                    if (morph.isSettledOpen) {
-                        Modifier
-                            .shadow(elevation = 24.dp, shape = AUDIO_SHEET_SHAPE, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
-                            .then(surfaceModifier)
-                    } else {
-                        Modifier
-                    },
-                )
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                )
-                .pointerInput(sheetHeight) {
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            if (sheetHeight > 0 && dragY > sheetHeight * SHEET_DISMISS_FRACTION) {
-                                requestDismiss()
-                            } else {
-                                dragY = 0f
-                            }
-                        },
-                        onDragCancel = { dragY = 0f },
-                    ) { _, delta ->
-                        dragY = (dragY + delta).coerceAtLeast(0f)
-                    }
-                }
-                .padding(horizontal = 16.dp)
-                .padding(top = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .elasticMenuTouch(enabled = !reduceAnimation && !isVolumeInteracting),
         ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        alpha = if (morph.isSettledOpen) 1f else morph.settledBlend()
+                    }
+                    .shadow(
+                        elevation = 24.dp,
+                        shape = AUDIO_SHEET_SHAPE,
+                        ambientColor = Color.Black.copy(alpha = 0.35f),
+                        spotColor = Color.Black.copy(alpha = 0.35f),
+                    )
+                    .then(surfaceModifier),
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val p = morph.share()
+                        alpha = if (morph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
+                    }
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {},
+                    )
+                    .pointerInput(sheetHeight) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (sheetHeight > 0 && dragY > sheetHeight * SHEET_DISMISS_FRACTION) {
+                                    requestDismiss()
+                                } else {
+                                    dragY = 0f
+                                }
+                            },
+                            onDragCancel = { dragY = 0f },
+                        ) { _, delta ->
+                            dragY = (dragY + delta).coerceAtLeast(0f)
+                        }
+                    }
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             Box(
                 Modifier
                     .padding(bottom = 12.dp)
@@ -581,6 +593,7 @@ internal fun AudioOutputSheet(
                     )
                 }
             }
+        }
         }
     }
 }

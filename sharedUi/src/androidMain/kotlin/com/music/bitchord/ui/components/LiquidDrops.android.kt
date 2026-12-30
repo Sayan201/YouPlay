@@ -80,21 +80,21 @@ half4 main(float2 coord) {
     }
     // Premium Liquid Glass rim: crisp Fresnel specular edge with subtle chromatic split
     // plus a soft inner curved highlight band matching settled AGSL lens panels.
-    float rEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 0.55 - 0.85));
-    float gEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 0.55));
-    float bEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 0.55 + 0.85));
+    float rEdge = 1.0 - smoothstep(0.0, 1.8, abs(d + 0.5 - 0.65));
+    float gEdge = 1.0 - smoothstep(0.0, 1.8, abs(d + 0.5));
+    float bEdge = 1.0 - smoothstep(0.0, 1.8, abs(d + 0.5 + 0.65));
     float rimPeak = max(rEdge, max(gEdge, bEdge));
-    float rimStrength = min(uRimColor.a * 1.45, 0.90) * dirLight * insideMask;
+    float rimStrength = min(uRimColor.a * 1.10, 0.55) * dirLight * insideMask;
     float rimA = rimPeak * rimStrength;
-    float innerDepth = smoothstep(-16.0, 0.0, d) * insideMask;
-    float topSheen = pow(clamp(dot(n, lightDir) * 0.5 + 0.5, 0.0, 1.0), 2.2);
-    float sheenA = innerDepth * topSheen * 0.20;
+    float innerDepth = smoothstep(-10.0, 0.0, d) * insideMask;
+    float topSheen = pow(clamp(dot(n, lightDir) * 0.5 + 0.5, 0.0, 1.0), 2.4);
+    float sheenA = innerDepth * topSheen * 0.06;
     float totalA = clamp(rimA + sheenA, 0.0, 1.0);
     if (totalA <= 0.001) return half4(0.0);
     float3 rimCol = float3(
-        mix(uRimColor.r, 1.0, 0.65) * rEdge,
-        mix(uRimColor.g, 1.0, 0.60) * gEdge,
-        mix(uRimColor.b, 1.0, 0.72) * bEdge
+        mix(uRimColor.r, 1.0, 0.45) * rEdge,
+        mix(uRimColor.g, 1.0, 0.40) * gEdge,
+        mix(uRimColor.b, 1.0, 0.55) * bEdge
     ) * rimStrength;
     float3 premul = clamp(rimCol + float3(sheenA), 0.0, totalA);
     return half4(half3(premul), half(totalA));

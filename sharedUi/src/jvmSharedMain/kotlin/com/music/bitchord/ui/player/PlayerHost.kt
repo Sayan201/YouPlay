@@ -211,17 +211,6 @@ interface PlayerHost {
     }
 
     /**
-     * Provides a non-recursive background-only backdrop so always-visible player controls
-     * can sample live AGSL refraction/chromatic aberration when Premium Glass is active.
-     */
-    @Composable
-    fun ProvidePlayerControlBackdrop(
-        content: @Composable (controlBackdropSourceModifier: Modifier) -> Unit,
-    ) {
-        content(Modifier)
-    }
-
-    /**
      * Returns a Liquid Glass modal surface modifier when Liquid Glass is active
      * and dynamic blur is permitted, or `null` to fall back to Haze/solid tinting.
      */
@@ -255,13 +244,6 @@ interface PlayerHost {
         accentColor: Color? = null,
         showBorder: Boolean = true,
     ): Modifier? = null
-
-    /**
-     * True when [playerControlGlassModifier] renders its own refracted backdrop directly
-     * (so callers skip stacking a duplicate Haze blur underneath the control).
-     */
-    @Composable
-    fun playerControlSamplesBackdrop(): Boolean = false
 
     /** Spoken-word (podcast & audiobook) playback speed multiplier. */
     val playbackSpeed: StateFlow<Float> get() = DefaultPlaybackSpeed

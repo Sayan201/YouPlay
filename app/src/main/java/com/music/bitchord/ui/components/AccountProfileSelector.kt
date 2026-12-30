@@ -81,6 +81,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.res.Configuration
@@ -106,6 +107,8 @@ fun AccountProfileSelector(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
     drawSurface: Boolean = true,
+    surfaceAlpha: (() -> Float)? = null,
+    contentAlpha: (() -> Float)? = null,
     onCardBoundsChanged: ((Rect) -> Unit)? = null,
     cardModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
@@ -143,6 +146,15 @@ fun AccountProfileSelector(
             ),
         contentAlignment = if (isLandscape) Alignment.Center else Alignment.TopCenter,
     ) {
+        val cardBgModifier = when {
+            !drawSurface -> Modifier
+            reduceDynamicBlur -> Modifier.background(MaterialTheme.colorScheme.surface)
+            liquidGlass && isGlassSupported() -> Modifier.liquidGlass(shape = shape, interactive = true)
+            else -> Modifier.optimizedHazeEffect(
+                state = hazeState,
+                style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
+            )
+        }
         Surface(
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -162,23 +174,29 @@ fun AccountProfileSelector(
                 .then(cardModifier)
                 .elasticMenuTouch(enabled = !reduceAnimation)
                 .clip(shape)
-                .then(
-                    when {
-                        !drawSurface -> Modifier
-                        reduceDynamicBlur -> Modifier.background(MaterialTheme.colorScheme.surface)
-                        liquidGlass && isGlassSupported() -> Modifier.liquidGlass(shape = shape, interactive = true)
-                        else -> Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
-                        )
-                    },
-                )
+                .then(if (surfaceAlpha == null) cardBgModifier else Modifier)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
                 ),
         ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (surfaceAlpha != null) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = surfaceAlpha() }
+                            .then(cardBgModifier),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            if (contentAlpha != null) alpha = contentAlpha()
+                        },
+                ) {
             if (isLandscape) {
                 // Two-column layout in landscape: Left = Accounts & Profiles, Right = Actions
                 Row(
@@ -331,6 +349,8 @@ fun AccountProfileSelector(
                         )
                     }
                     item { SelectorAction(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings) }
+                }
+            }
                 }
             }
         }

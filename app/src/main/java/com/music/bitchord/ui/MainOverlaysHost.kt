@@ -542,7 +542,9 @@ internal fun MainDialogsHost(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = accountMorph.surfaceAlpha() }
+                        .graphicsLayer {
+                            alpha = accountMorph.surfaceAlpha() * (1f - accountMorph.settledBlend())
+                        }
                         .liquidDropsMask(
                             drops = accountMorph::drops,
                             rimColor = rimColor,
@@ -565,8 +567,6 @@ internal fun MainDialogsHost(
                 )
             }
             val cardTransform = Modifier.graphicsLayer {
-                val p = accountMorph.share()
-                alpha = if (accountMorph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
                 transformOrigin = TransformOrigin.Center
                 if (!reduceAnimation && accountMorph.isMorphing) {
                     val away = accountMorph.contentOffset()
@@ -596,7 +596,12 @@ internal fun MainDialogsHost(
                     onOpenSettings()
                 },
                 onDismiss = onDismissAccountSelector,
-                drawSurface = !accountMorph.isMorphing,
+                drawSurface = true,
+                surfaceAlpha = { if (accountMorph.isSettledOpen) 1f else accountMorph.settledBlend() },
+                contentAlpha = {
+                    val p = accountMorph.share()
+                    if (accountMorph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
+                },
                 onCardBoundsChanged = { bounds ->
                     if (accountCardBoundsInWindow != bounds) {
                         accountCardBoundsInWindow = bounds

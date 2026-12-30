@@ -50,13 +50,9 @@ import com.music.bitchord.playback.QualityUpgradeBridge
 import com.music.bitchord.playback.SponsorBlockPlaybackBridge
 import com.music.bitchord.playback.localVolumeTarget
 import com.music.bitchord.playback.cast.CastController
-import com.music.bitchord.ui.components.LocalPlayerControlBackdrop
 import com.music.bitchord.ui.components.LocalPlayerOverlayBackdrop
-import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
-import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberPacedPlayerBackdropBinding
 import com.music.bitchord.ui.components.isGlassSupported
-import com.music.bitchord.ui.components.isPlayerControlRefractionActive
 import com.music.bitchord.ui.components.rememberPlayerControlLiquidGlassModifier
 import com.music.bitchord.ui.components.rememberPlayerLiquidGlassMorphModifier
 import com.music.bitchord.ui.components.rememberPlayerLiquidGlassSurfaceModifier
@@ -424,27 +420,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     }
 
     @Composable
-    override fun ProvidePlayerControlBackdrop(
-        content: @Composable (controlBackdropSourceModifier: Modifier) -> Unit,
-    ) {
-        val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-        val glassEnabled by liquidGlassFlow.collectAsStateWithLifecycle()
-        val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
-        val active = glassEnabled &&
-            premiumGlass &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !reduceDynamicBlur
-        if (!active) {
-            content(Modifier)
-            return
-        }
-        val controlBackdrop = rememberLayerBackdrop()
-        CompositionLocalProvider(LocalPlayerControlBackdrop provides controlBackdrop) {
-            content(Modifier.layerBackdrop(controlBackdrop))
-        }
-    }
-
-    @Composable
     override fun playerModalGlassModifier(
         shape: CornerBasedShape,
         accentColor: Color?,
@@ -476,9 +451,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         accentColor = accentColor,
         showBorder = showBorder,
     )
-
-    @Composable
-    override fun playerControlSamplesBackdrop(): Boolean = isPlayerControlRefractionActive()
 }
 
 private const val PLAYER_OVERLAY_STILL_RELEASE_MS = 400L

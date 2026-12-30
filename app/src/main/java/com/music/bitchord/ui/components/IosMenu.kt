@@ -983,13 +983,15 @@ fun <T : Any> IosMenuPopover(
                         onClick = onDismiss,
                     ),
             )
-            // [1] Full-overlay liquid metaball surface (mounted only while morphing).
+            // [1] Full-overlay liquid metaball neck (fades cleanly under the real glass panel).
             Box(Modifier.fillMaxSize()) {
                 if (morph.isMorphing) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer { alpha = morph.surfaceAlpha() }
+                            .graphicsLayer {
+                                alpha = morph.surfaceAlpha() * (1f - morph.settledBlend())
+                            }
                             .liquidDropsMask(
                                 drops = morph::drops,
                                 rimColor = morphRim,
@@ -1097,15 +1099,25 @@ fun <T : Any> IosMenuPopover(
         )
 
         val settledLayer: GraphicsLayerScope.() -> Unit = {
-            alpha = if (morph.isSettledOpen) 1f else 0f
-            if (!reduceMotion && morph.isSettledOpen) {
-                transformOrigin = TransformOrigin(1f, pivotY)
-                applyElasticMenuTouch(
-                    state = menuTouch,
-                    pivotX = 1f,
-                    pivotY = pivotY,
-                    baseScale = 1f,
-                )
+            alpha = if (morph.isSettledOpen) 1f else morph.settledBlend()
+            if (!reduceMotion) {
+                if (morph.isMorphing) {
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    val away = morph.contentOffset()
+                    translationX = away.x
+                    translationY = away.y
+                    val s = morph.contentScale()
+                    scaleX = s
+                    scaleY = s
+                } else {
+                    transformOrigin = TransformOrigin(1f, pivotY)
+                    applyElasticMenuTouch(
+                        state = menuTouch,
+                        pivotX = 1f,
+                        pivotY = pivotY,
+                        baseScale = 1f,
+                    )
+                }
             }
         }
         val contentLayer: GraphicsLayerScope.() -> Unit = {

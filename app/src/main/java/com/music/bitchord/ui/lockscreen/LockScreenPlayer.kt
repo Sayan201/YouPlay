@@ -154,7 +154,6 @@ import com.music.bitchord.playback.rememberPlayerState
 import com.music.bitchord.ui.components.CastDialog
 import com.music.bitchord.ui.components.LocalAppBackdrop
 import com.music.bitchord.ui.components.LocalAppHazeState
-import com.music.bitchord.ui.components.LocalPlayerControlBackdrop
 import com.music.bitchord.ui.components.LocalPlayerOverlayBackdrop
 import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
@@ -382,7 +381,6 @@ internal fun LockScreenPlayer(
                         CompositionLocalProvider(
                             LocalAppBackdrop provides backdrop,
                             LocalPlayerOverlayBackdrop provides backdrop,
-                            LocalPlayerControlBackdrop provides backdrop,
                             LocalAppHazeState provides haze,
                             LocalGlassLight provides glassLight,
                         ) {
@@ -1942,7 +1940,6 @@ private fun LockScreenPreviewCanvas(
         CompositionLocalProvider(
             LocalAppBackdrop provides backdrop,
             LocalPlayerOverlayBackdrop provides backdrop,
-            LocalPlayerControlBackdrop provides backdrop,
             LocalAppHazeState provides haze,
             LocalGlassLight provides previewGlassLight,
         ) {

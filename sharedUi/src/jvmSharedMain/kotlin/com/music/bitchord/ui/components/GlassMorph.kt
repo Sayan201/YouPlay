@@ -135,7 +135,7 @@ class LiquidMorph {
             scale.advance(seconds)
         }
 
-        val rests: Boolean get() = all.all { it.rests(0.25f) } && scale.rests(0.002f)
+        val rests: Boolean get() = all.all { it.rests(0.6f) } && scale.rests(0.006f)
 
         val rect: Rect
             get() {
@@ -430,9 +430,9 @@ class LiquidMorph {
                 val rested = cues.isEmpty() &&
                     panelDrop.rests &&
                     buttonDrop.rests &&
-                    progress.rests(0.004f) &&
-                    fusion.rests(0.5f) &&
-                    faded.rests(0.008f)
+                    progress.rests(0.008f) &&
+                    fusion.rests(1.0f) &&
+                    faded.rests(0.015f)
                 if (rested) {
                     moving = false
                     if (!isOpen) {
@@ -469,6 +469,17 @@ class LiquidMorph {
     fun share(): Float {
         frame
         return progress.value.coerceIn(0f, 1f)
+    }
+
+    /**
+     * 0..1 blend factor for handing off from the gooey metaball neck to the panel's
+     * real rounded-rect `liquidGlass` surface early in the bloom (zero late pop).
+     */
+    fun settledBlend(): Float {
+        frame
+        if (!visible) return 0f
+        if (!moving && isOpen) return 1f
+        return ((progress.value - 0.12f) / 0.30f).coerceIn(0f, 1f)
     }
 
     /** 0..1 opacity for the glass surface itself (fades cleanly on retract). */

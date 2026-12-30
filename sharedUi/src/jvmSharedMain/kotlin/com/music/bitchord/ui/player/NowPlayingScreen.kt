@@ -1104,41 +1104,38 @@ fun NowPlayingScreen(
                     }
                     .background(Color.Black),
             ) {
-                PlayerPlatform.host.ProvidePlayerControlBackdrop { controlBackdropSource ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(backdropSourceModifier),
                 ) {
-                Box(modifier = Modifier.fillMaxSize().then(controlBackdropSource)) {
-                    PortraitBackdrop(
-                        legacyMesh = legacyMeshBackdrop,
-                        tablet = tabletArtworkBackdrop,
-                        panelOpen = panels.lyricsOpen || panels.queueOpen,
-                        collapseP = p,
-                        canvasFirstPortrait = canvasFirstPortrait,
-                        spotifyCanvasPresentation = spotifyCanvasOpaque,
-                        isWavePlay = isWavePlay,
-                        isPlaying = isPlaying,
-                        synesthesiaPalette = synesthesiaPalette,
-                        trackKey = song.videoId,
-                        imageUrl = remoteArt,
-                        artPx = artPx,
-                        meshLiveFrames = meshLiveFrames,
-                        seam = {
-                            if (canvasFirstPortrait) {
-                                renderedCanvasBottom
-                            } else {
-                                lerp(0.dp, measures.heroHeight * (1f - HERO_FADE_FRACTION * 0.45f), heroT.value)
-                            }
-                        },
-                        lift = { BACKDROP_LIFT * (1f - heroT.value) },
-                        liftFrom = { measures.cardBottom },
-                        fullArtworkBlur = fullArtworkBlurContent,
-                        playerHaze = playerHaze,
-                        backdropLayer = backdropLayer,
-                    )
-                }
+                PortraitBackdrop(
+                    legacyMesh = legacyMeshBackdrop,
+                    tablet = tabletArtworkBackdrop,
+                    panelOpen = panels.lyricsOpen || panels.queueOpen,
+                    collapseP = p,
+                    canvasFirstPortrait = canvasFirstPortrait,
+                    spotifyCanvasPresentation = spotifyCanvasOpaque,
+                    isWavePlay = isWavePlay,
+                    isPlaying = isPlaying,
+                    synesthesiaPalette = synesthesiaPalette,
+                    trackKey = song.videoId,
+                    imageUrl = remoteArt,
+                    artPx = artPx,
+                    meshLiveFrames = meshLiveFrames,
+                    seam = {
+                        if (canvasFirstPortrait) {
+                            renderedCanvasBottom
+                        } else {
+                            lerp(0.dp, measures.heroHeight * (1f - HERO_FADE_FRACTION * 0.45f), heroT.value)
+                        }
+                    },
+                    lift = { BACKDROP_LIFT * (1f - heroT.value) },
+                    liftFrom = { measures.cardBottom },
+                    fullArtworkBlur = fullArtworkBlurContent,
+                    playerHaze = playerHaze,
+                    backdropLayer = backdropLayer,
+                )
 
             if (videoHeroMode && measures.heroHeight > 0.dp && !collapse.pastHalf) {
                 Box(
@@ -1981,7 +1978,6 @@ fun NowPlayingScreen(
                             .padding(end = 16.dp, bottom = 14.dp),
                     )
                 }
-            }
             }
             }
             playerOverlays()
