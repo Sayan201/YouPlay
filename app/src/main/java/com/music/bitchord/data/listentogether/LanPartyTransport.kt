@@ -326,15 +326,21 @@ internal object LanPartyTransport {
         return map
     }
 
-    internal fun readHttpBody(input: InputStream, headers: Map<String, String>): ByteArray {
+    internal fun readHttpBody(
+        input: InputStream,
+        headers: Map<String, String>,
+        maxBytes: Int = MAX_HTTP_BODY_BYTES,
+    ): ByteArray {
         val contentLen = headers["content-length"]?.toIntOrNull()
         if (contentLen != null) {
             if (contentLen <= 0) return ByteArray(0)
+            require(contentLen <= maxBytes) { "HTTP body too large: $contentLen > $maxBytes" }
             return readFully(input, contentLen)
         }
         val transferEncoding = headers["transfer-encoding"]?.lowercase().orEmpty()
         if ("chunked" in transferEncoding) {
             val out = ByteArrayOutputStream()
+            var total = 0
             while (true) {
                 val sizeLine = readAsciiLine(input)?.trim()?.substringBefore(';') ?: break
                 val size = sizeLine.toIntOrNull(16) ?: break
@@ -342,13 +348,26 @@ internal object LanPartyTransport {
                     readAsciiLine(input) // trailing CRLF
                     break
                 }
+                require(size >= 0 && total + size <= maxBytes) { "HTTP body too large" }
                 out.write(readFully(input, size))
+                total += size
                 readAsciiLine(input) // CRLF after chunk
             }
             return out.toByteArray()
         }
-        return input.readBytes()
+        // No framing: read with a hard cap instead of unbounded readBytes().
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            require(out.size() + n <= maxBytes) { "HTTP body too large" }
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
+
+    private const val MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024
 
     internal fun readByteOrEof(input: InputStream): Int {
         val b = input.read()
