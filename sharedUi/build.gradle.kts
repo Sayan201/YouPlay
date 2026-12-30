@@ -87,7 +87,7 @@ kotlin {
             api("io.coil-kt.coil3:coil-compose:3.7.0")
             api("dev.chrisbanes.haze:haze:2.2.0")
             api("dev.chrisbanes.haze:haze-blur:2.2.0")
-            api("dev.chrisbanes.haze:haze-materials:2.2.0")
+            api("dev.chrisbanes.haze:haze-blur-materials:2.2.0")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }
