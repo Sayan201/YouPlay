@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,7 +118,7 @@ fun IosSwitch(
     val pressed by interaction.collectIsPressedAsState()
     val host = AppUi.hostOrNull
     val reduceAnimation = if (host != null) {
-        host.reduceAnimation.collectAsState().value
+        host.reduceAnimation.collectAsStateWithLifecycle().value
     } else {
         false
     }
