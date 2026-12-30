@@ -632,6 +632,32 @@ object ListenTogether {
     @Volatile
     private var localServerOwned = false
 
+    private fun isOwnedLocalServerTarget(targetBase: String, targetCode: String): Boolean {
+        if (!localServerOwned) return false
+        val ownedPort = localServer.port
+        if (ownedPort <= 0) return false
+        val activeCode = localServer.activePartyCode ?: return false
+        if (!targetCode.equals(activeCode, ignoreCase = true)) return false
+        return runCatching {
+            val uri = URI(targetBase)
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "http" && scheme != "ws") return@runCatching false
+            val port = if (uri.port > 0) uri.port else 80
+            if (port != ownedPort) return@runCatching false
+            val host = uri.host?.lowercase()?.removePrefix("[")?.removeSuffix("]") ?: return@runCatching false
+            if (host == "localhost" || host == "127.0.0.1" || host == "::1") return@runCatching true
+            val ifaces = java.net.NetworkInterface.getNetworkInterfaces() ?: return@runCatching false
+            while (ifaces.hasMoreElements()) {
+                val addrs = ifaces.nextElement().inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val ip = addrs.nextElement().hostAddress?.substringBefore('%')?.lowercase() ?: continue
+                    if (ip == host) return@runCatching true
+                }
+            }
+            false
+        }.getOrDefault(false)
+    }
+
     private fun stopOwnedLocalServer() {
         if (!localServerOwned) return
         LocalPartyDiscovery.stopAdvertising()
@@ -1166,7 +1192,9 @@ object ListenTogether {
                 session = null
                 runCatching { lanSession?.close() }
                 lanSession = null
-                stopOwnedLocalServer()
+                if (!isOwnedLocalServerTarget(targetBase, membership.code)) {
+                    stopOwnedLocalServer()
+                }
 
                 // Commit active party server authority
                 activePartyServerBase = targetBase
