@@ -36,6 +36,7 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Lightweight embedded HTTP/1.1 + RFC 6455 WebSocket party server hosted on the
@@ -75,6 +76,7 @@ class LocalPartyServer(
     private var party: HostedParty? = null
     private val partyLock = Any()
     private val sockets = ConcurrentHashMap<String, ClientSocket>()
+    private val closingSockets = ConcurrentHashMap.newKeySet<ClientSocket>()
 
     data class LiveStats(val code: String, val hostName: String, val memberCount: Int, val maxMembers: Int)
 
@@ -135,6 +137,8 @@ class LocalPartyServer(
         heartbeatExec = null
         sockets.values.forEach { it.close() }
         sockets.clear()
+        closingSockets.toList().forEach { it.close() }
+        closingSockets.clear()
         synchronized(partyLock) {
             party = null
             activePartyCode = null
@@ -161,12 +165,13 @@ class LocalPartyServer(
             val headers = LanPartyTransport.readHeaders(input)
             val origin = headers["origin"]
 
+            if (!origin.isNullOrBlank() && allowedOrigin(origin) == null) {
+                writeHttp(output, 403, "text/plain", "", origin)
+                return
+            }
+
             if (method == "OPTIONS") {
-                if (origin != null && allowedOrigin(origin) == null) {
-                    writeHttp(output, 403, "text/plain", "", origin)
-                } else {
-                    writeHttp(output, 204, "text/plain", "", origin)
-                }
+                writeHttp(output, 204, "text/plain", "", origin)
                 return
             }
 
@@ -256,7 +261,9 @@ class LocalPartyServer(
         val snapshot: PartySnapshot
         val youWire: PartyMember
         val staleSockets: List<ClientSocket>
+        val oldCode: String?
         synchronized(partyLock) {
+            oldCode = party?.code
             val newParty = HostedParty(
                 code = code,
                 createdAtMs = now,
@@ -277,10 +284,12 @@ class LocalPartyServer(
             staleSockets = sockets.values.toList()
             sockets.clear()
         }
-        staleSockets.forEach {
-            runCatching { it.sendText("""{"type":"bye","reason":"party_replaced"}""") }
-            it.close()
-        }
+        val byeFrame = buildJsonObject {
+            put("type", "bye")
+            put("reason", "party_replaced")
+            if (oldCode != null) put("code", oldCode)
+        }.toString()
+        closeWithByeAsync(staleSockets, byeFrame)
         val membership = PartyMembership(code = code, token = token, you = youWire, party = snapshot, serverMs = now)
         writeJson(output, 201, json.encodeToString(membership), origin)
     }
@@ -412,6 +421,7 @@ class LocalPartyServer(
         val now = nowMs()
         var authError: Triple<Int, String, String>? = null
         var authed: HostedMember? = null
+        var authedParty: HostedParty? = null
         var welcomeJson: String? = null
         var membersJson: String? = null
         synchronized(partyLock) {
@@ -428,6 +438,7 @@ class LocalPartyServer(
             val member = found.copy(connected = true, lastSeenMs = now)
             p.members[member.memberId] = member
             authed = member
+            authedParty = p
             welcomeJson = buildJsonObject {
                 put("type", "welcome")
                 put("you", json.encodeToJsonElement(member.toWire()))
@@ -454,7 +465,21 @@ class LocalPartyServer(
         socket.soTimeout = 0
 
         val client = ClientSocket(member.memberId, socket, output)
-        sockets.put(member.memberId, client)?.close()
+        var displaced: ClientSocket? = null
+        val registered = synchronized(partyLock) {
+            val current = party
+            if (running.get() && current != null && current === authedParty && current.members.containsKey(member.memberId)) {
+                displaced = sockets.put(member.memberId, client)
+                true
+            } else {
+                false
+            }
+        }
+        displaced?.close()
+        if (!registered) {
+            client.close()
+            return
+        }
         client.sendText(welcome)
         broadcast(membersFrame)
 
@@ -713,8 +738,7 @@ class LocalPartyServer(
 
         errorToSend?.let { client.sendText(it) }
         kickTarget?.let {
-            runCatching { it.sendText("""{"type":"bye","reason":"kicked"}""") }
-            it.close()
+            closeWithByeAsync(listOf(it), """{"type":"bye","reason":"kicked"}""")
         }
         if (outQueue != null) broadcast(outQueue)
         if (outState != null) broadcast(outState)
@@ -878,6 +902,45 @@ class LocalPartyServer(
         repeat(CODE_LENGTH) { append(CODE_ALPHABET[rng.nextInt(CODE_ALPHABET.length)]) }
     }
 
+    private fun closeWithByeAsync(targets: List<ClientSocket>, byeJson: String?) {
+        if (targets.isEmpty()) return
+        if (byeJson == null) {
+            targets.forEach { it.close() }
+            return
+        }
+        val exec = pool
+        if (exec == null) {
+            targets.forEach { it.close() }
+            return
+        }
+        val scheduler = heartbeatExec
+        targets.forEach { target ->
+            if (!closingSockets.add(target)) return@forEach
+            val killer = runCatching {
+                scheduler?.schedule({
+                    closingSockets.remove(target)
+                    target.close()
+                }, CLOSE_GRACE_MS, TimeUnit.MILLISECONDS)
+            }.getOrNull()
+            try {
+                exec.execute {
+                    try {
+                        target.sendText(byeJson)
+                        target.sendCloseIfOpen()
+                    } finally {
+                        killer?.cancel(false)
+                        closingSockets.remove(target)
+                        target.close()
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                killer?.cancel(false)
+                closingSockets.remove(target)
+                target.close()
+            }
+        }
+    }
+
     private fun randomHex(bytes: Int): String =
         ByteArray(bytes).also { rng.nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
@@ -886,34 +949,58 @@ class LocalPartyServer(
         private val socket: Socket,
         private val output: BufferedOutputStream,
     ) {
-        private val lock = Any()
+        private val writeLock = ReentrantLock()
+        private val closed = AtomicBoolean(false)
+
         fun sendText(text: String) = sendFrame(0x1, text.toByteArray(StandardCharsets.UTF_8))
+
         fun sendFrame(opcode: Int, payload: ByteArray) {
+            if (closed.get()) return
             runCatching {
-                synchronized(lock) {
-                    output.write(0x80 or (opcode and 0x0F))
-                    val len = payload.size
-                    when {
-                        len <= 125 -> output.write(len)
-                        len <= 65535 -> {
-                            output.write(126)
-                            output.write((len ushr 8) and 0xFF)
-                            output.write(len and 0xFF)
-                        }
-                        else -> {
-                            output.write(127)
-                            val l = len.toLong()
-                            for (shift in 56 downTo 0 step 8) output.write(((l ushr shift) and 0xFF).toInt())
-                        }
-                    }
-                    output.write(payload)
-                    output.flush()
+                writeLock.lock()
+                try {
+                    if (closed.get()) return
+                    writeFrameLocked(opcode, payload)
+                } finally {
+                    writeLock.unlock()
                 }
             }
         }
 
+        fun sendCloseIfOpen() {
+            if (closed.get() || !writeLock.tryLock()) return
+            try {
+                if (closed.get()) return
+                runCatching { writeFrameLocked(0x8, ByteArray(0)) }
+            } finally {
+                writeLock.unlock()
+            }
+        }
+
+        private fun writeFrameLocked(opcode: Int, payload: ByteArray) {
+            output.write(0x80 or (opcode and 0x0F))
+            val len = payload.size
+            when {
+                len <= 125 -> output.write(len)
+                len <= 65535 -> {
+                    output.write(126)
+                    output.write((len ushr 8) and 0xFF)
+                    output.write(len and 0xFF)
+                }
+                else -> {
+                    output.write(127)
+                    val l = len.toLong()
+                    for (shift in 56 downTo 0 step 8) output.write(((l ushr shift) and 0xFF).toInt())
+                }
+            }
+            output.write(payload)
+            output.flush()
+        }
+
         fun close() {
-            runCatching { sendFrame(0x8, ByteArray(0)) }
+            if (!closed.compareAndSet(false, true)) return
+            // Never wait on writeLock or socket output here: closing the socket
+            // is what unblocks a sender stalled on a full TCP send buffer.
             runCatching { socket.close() }
         }
     }
@@ -1020,6 +1107,7 @@ class LocalPartyServer(
         private const val MAX_CLIENT_THREADS = 32
         private const val MAX_REQUEST_BODY_BYTES = 1 shl 20
         private const val MAX_WS_FRAME_BYTES = 8L * 1024L * 1024L
+        private const val CLOSE_GRACE_MS = 250L
         private val ALLOWED_WEB_ORIGINS = setOf(
             "https://bitchord.kushagrasingh.in",
             "https://sayan201.github.io",

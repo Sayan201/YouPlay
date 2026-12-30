@@ -8,8 +8,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.net.Socket
+import java.nio.charset.StandardCharsets
 
 class LocalPartyTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }
@@ -149,6 +153,48 @@ class LocalPartyTest {
                 LanPartyTransport.get("$base/api/parties/${hostMember.code}/preview").body,
             )
             assertEquals(1, afterLeave.memberCount)
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `readHttpBody rejects chunked size overflow without allocating`() {
+        val payload = "1\r\nx\r\n7fffffff\r\n".toByteArray(StandardCharsets.US_ASCII)
+        val headers = mapOf("transfer-encoding" to "chunked")
+        assertThrows(IllegalArgumentException::class.java) {
+            LanPartyTransport.readHttpBody(ByteArrayInputStream(payload), headers, maxBytes = 1 shl 20)
+        }
+    }
+
+    @Test(timeout = 10_000)
+    fun `LocalPartyServer rejects disallowed Origin before routing`() {
+        val server = LocalPartyServer(nowMs = { 1_000_000L })
+        val port = server.start(preferredPort = 0)
+        try {
+            val hostReq = JoinRequest(userId = "host", deviceId = "dev-1", displayName = "Host")
+            val created = LanPartyTransport.post("http://127.0.0.1:$port/api/parties", json.encodeToString(hostReq))
+            assertEquals(201, created.statusCode)
+            val originalCode = json.decodeFromString(PartyMembership.serializer(), created.body).code
+
+            val evilBody = json.encodeToString(JoinRequest(userId = "evil", deviceId = "dev-x", displayName = "Evil"))
+            val rawPost = buildString {
+                append("POST /api/parties HTTP/1.1\r\n")
+                append("Host: 127.0.0.1:$port\r\n")
+                append("Origin: https://evil.example\r\n")
+                append("Content-Type: text/plain\r\n")
+                append("Content-Length: ${evilBody.toByteArray(StandardCharsets.UTF_8).size}\r\n")
+                append("Connection: close\r\n\r\n")
+                append(evilBody)
+            }
+            val response = Socket("127.0.0.1", port).use { s ->
+                s.soTimeout = 3_000
+                s.getOutputStream().write(rawPost.toByteArray(StandardCharsets.UTF_8))
+                s.getOutputStream().flush()
+                String(s.getInputStream().readBytes(), StandardCharsets.US_ASCII)
+            }
+            assertTrue(response.startsWith("HTTP/1.1 403 "))
+            assertEquals(originalCode, server.activePartyCode)
         } finally {
             server.stop()
         }

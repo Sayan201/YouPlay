@@ -348,7 +348,7 @@ internal object LanPartyTransport {
                     readAsciiLine(input) // trailing CRLF
                     break
                 }
-                require(size >= 0 && total + size <= maxBytes) { "HTTP body too large" }
+                require(size >= 0 && size <= maxBytes - total) { "HTTP body too large" }
                 out.write(readFully(input, size))
                 total += size
                 readAsciiLine(input) // CRLF after chunk

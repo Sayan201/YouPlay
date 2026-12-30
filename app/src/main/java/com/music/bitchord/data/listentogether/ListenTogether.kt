@@ -1199,9 +1199,17 @@ object ListenTogether {
     }
 
     /** Give up this device's slot. The party carries on without it. */
-    suspend fun leaveParty() = switchMutex.withLock {
+    suspend fun leaveParty() = leavePartyInternal(expectedCode = null, stopLocalServer = true)
+
+    private suspend fun leavePartyInternal(
+        expectedCode: String?,
+        stopLocalServer: Boolean,
+    ) = switchMutex.withLock {
         withContext(Dispatchers.IO) {
             val code = _state.value.code
+            if (expectedCode != null && !expectedCode.equals(code, ignoreCase = true)) {
+                return@withContext
+            }
             val held = token
             val currentServer = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase())
             val wasHosting = hostingLocal
@@ -1211,7 +1219,7 @@ object ListenTogether {
             session = null
             runCatching { lanSession?.close() }
             lanSession = null
-            if (wasHosting) {
+            if (wasHosting && stopLocalServer) {
                 LocalPartyDiscovery.stopAdvertising()
                 localServer.stop()
             }
@@ -1220,7 +1228,7 @@ object ListenTogether {
             activePartyServerBase = null
             clearPartySession()
             _state.value = State()
-            if (!wasHosting && code != null && held != null) {
+            if (!wasHosting && stopLocalServer && code != null && held != null) {
                 releaseStaleSlotOnServer(currentServer, code, held)
             }
         }
@@ -1663,10 +1671,19 @@ object ListenTogether {
                 // A removal is the one kind worth remembering: the code goes on
                 // this device's own shut-out list before the state carrying it
                 // is torn down. See [recentKicks].
-                if (frame["reason"]?.jsonPrimitive?.content == "kicked") {
+                val byeReason = frame["reason"]?.jsonPrimitive?.content
+                val byeCode = frame["code"]?.jsonPrimitive?.content
+                if (byeReason == "kicked") {
                     _state.value.code?.let(::recordKick)
                 }
-                scope.launch { leaveParty() }
+                val expectedCode = byeCode ?: _state.value.code
+                val stopHostedServer = byeReason != "party_replaced"
+                scope.launch {
+                    leavePartyInternal(
+                        expectedCode = expectedCode,
+                        stopLocalServer = stopHostedServer,
+                    )
+                }
             }
         }
     }

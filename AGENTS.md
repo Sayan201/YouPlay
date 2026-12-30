@@ -48,7 +48,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
 - **IPv4 forced**: `gradle.properties` sets `-Djava.net.preferIPv4Stack=true`.
 - **FFmpeg `.so` rebuild**: Checked-in under `app/src/main/jniLibs/`; rebuild via `native/ffmpeg/build.sh` (NDK + `librempeg`).
 - **CI user preferences**: Prefer `abi=arm64-v8a` when dispatching `android-build.yml`, and share the GitHub Actions run link instead of auto-downloading APK artifacts.
-- **Local party server hardening (`LocalPartyServer`)**: Bounded 32-thread client pool, CORS restricted to known web origins + loopback (no wildcard), 1 MB request body cap, masked-frame enforcement, token compares in constant time, deviceId rejoin also requires matching userId, and `handleWebSocket`/`handleControl` never write socket I/O while holding `partyLock`.
+- **Local party server hardening (`LocalPartyServer`)**: Bounded 32-thread client pool, disallowed non-blank `Origin` rejected with 403 before routing (CORS restricted to known web origins + loopback, no wildcard), overflow-safe 1 MB request body cap, masked-frame enforcement, token compares in constant time, deviceId rejoin also requires matching userId, lock-free `ClientSocket.close()` + bounded async `bye` cleanup (`party_replaced` includes old `code` so displaced hosts don't stop replacement servers), WS registration rechecks party/membership under `partyLock`, and `handleWebSocket`/`handleControl` never write socket I/O while holding `partyLock`.
 
 ## Conventions, Build, Test & CI
 
