@@ -49,10 +49,15 @@ import com.music.bitchord.playback.QualityUpgradeBridge
 import com.music.bitchord.playback.SponsorBlockPlaybackBridge
 import com.music.bitchord.playback.localVolumeTarget
 import com.music.bitchord.playback.cast.CastController
+import com.music.bitchord.ui.components.LocalPlayerControlBackdrop
 import com.music.bitchord.ui.components.LocalPlayerOverlayBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberPacedPlayerBackdropBinding
 import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.isPlayerControlRefractionActive
 import com.music.bitchord.ui.components.rememberPlayerControlLiquidGlassModifier
+import com.music.bitchord.ui.components.rememberPlayerLiquidGlassMorphModifier
 import com.music.bitchord.ui.components.rememberPlayerLiquidGlassSurfaceModifier
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +136,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val playerAnimationSpeed get() = AppSettings.playerAnimationSpeed
         override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
         override val liquidGlass get() = liquidGlassFlow
+        override val premiumGlass get() = AppSettings.premiumGlass
         override val liquidGlassIntensity get() = AppSettings.liquidGlassIntensity
         override val showNerdStats get() = AppSettings.showNerdStats
         override val smartAnalysis get() = AppSettings.smartAnalysis
@@ -417,12 +423,42 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     }
 
     @Composable
+    override fun ProvidePlayerControlBackdrop(
+        content: @Composable (controlBackdropSourceModifier: Modifier) -> Unit,
+    ) {
+        val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+        val glassEnabled by liquidGlassFlow.collectAsStateWithLifecycle()
+        val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+        val active = glassEnabled &&
+            premiumGlass &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !reduceDynamicBlur
+        if (!active) {
+            content(Modifier)
+            return
+        }
+        val controlBackdrop = rememberLayerBackdrop()
+        CompositionLocalProvider(LocalPlayerControlBackdrop provides controlBackdrop) {
+            content(Modifier.layerBackdrop(controlBackdrop))
+        }
+    }
+
+    @Composable
     override fun playerModalGlassModifier(
         shape: CornerBasedShape,
         accentColor: Color?,
         freezeGeometry: () -> Boolean,
     ): Modifier? = rememberPlayerLiquidGlassSurfaceModifier(
         shape = shape,
+        accentColor = accentColor,
+        freezeGeometry = freezeGeometry,
+    )
+
+    @Composable
+    override fun playerModalMorphGlassModifier(
+        accentColor: Color?,
+        freezeGeometry: () -> Boolean,
+    ): Modifier? = rememberPlayerLiquidGlassMorphModifier(
         accentColor = accentColor,
         freezeGeometry = freezeGeometry,
     )
@@ -437,6 +473,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         accentColor = accentColor,
         showBorder = showBorder,
     )
+
+    @Composable
+    override fun playerControlSamplesBackdrop(): Boolean = isPlayerControlRefractionActive()
 }
 
 private const val PLAYER_OVERLAY_STILL_RELEASE_MS = 400L

@@ -1200,7 +1200,8 @@ private fun PodcastActionRow(
         accentColor = accentColor,
         showBorder = false,
     )
-    val hazeMod = if (!reduceDynamicBlur) {
+    val refractsOwnBackdrop = PlayerPlatform.host.playerControlSamplesBackdrop()
+    val hazeMod = if (!reduceDynamicBlur && !refractsOwnBackdrop) {
         Modifier.optimizedHazeEffect(state = hazeState, style = HazeMaterials.ultraThin())
     } else {
         Modifier
@@ -1584,10 +1585,11 @@ private fun PodcastFrostedDroplet(
         accentColor = if (highlighted) accentColor else null,
         showBorder = false,
     )
+    val refractsOwnBackdrop = PlayerPlatform.host.playerControlSamplesBackdrop()
     val surface = if (liquid != null) {
         Modifier
             .clip(CircleShape)
-            .then(if (!reduceDynamicBlur) Modifier.optimizedHazeEffect(hazeState, HazeMaterials.ultraThin()) else Modifier)
+            .then(if (!reduceDynamicBlur && !refractsOwnBackdrop) Modifier.optimizedHazeEffect(hazeState, HazeMaterials.ultraThin()) else Modifier)
             .then(liquid)
     } else {
         Modifier

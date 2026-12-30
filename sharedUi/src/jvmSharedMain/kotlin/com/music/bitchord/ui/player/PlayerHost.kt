@@ -210,12 +210,34 @@ interface PlayerHost {
     }
 
     /**
+     * Provides a non-recursive background-only backdrop so always-visible player controls
+     * can sample live AGSL refraction/chromatic aberration when Premium Glass is active.
+     */
+    @Composable
+    fun ProvidePlayerControlBackdrop(
+        content: @Composable (controlBackdropSourceModifier: Modifier) -> Unit,
+    ) {
+        content(Modifier)
+    }
+
+    /**
      * Returns a Liquid Glass modal surface modifier when Liquid Glass is active
      * and dynamic blur is permitted, or `null` to fall back to Haze/solid tinting.
      */
     @Composable
     fun playerModalGlassModifier(
         shape: CornerBasedShape,
+        accentColor: Color?,
+        freezeGeometry: () -> Boolean = { false },
+    ): Modifier? = null
+
+    /**
+     * Returns the borderless full-overlay Liquid Glass modifier used under a
+     * [com.music.bitchord.ui.components.liquidDropsMask] morph so the opening/closing
+     * jelly blob matches the settled modal surface identically from frame 1.
+     */
+    @Composable
+    fun playerModalMorphGlassModifier(
         accentColor: Color?,
         freezeGeometry: () -> Boolean = { false },
     ): Modifier? = null
@@ -231,6 +253,13 @@ interface PlayerHost {
         accentColor: Color? = null,
         showBorder: Boolean = true,
     ): Modifier? = null
+
+    /**
+     * True when [playerControlGlassModifier] renders its own refracted backdrop directly
+     * (so callers skip stacking a duplicate Haze blur underneath the control).
+     */
+    @Composable
+    fun playerControlSamplesBackdrop(): Boolean = false
 
     /** Spoken-word (podcast & audiobook) playback speed multiplier. */
     val playbackSpeed: StateFlow<Float> get() = DefaultPlaybackSpeed
@@ -320,6 +349,7 @@ interface PlayerSettingsSource {
     val playerAnimationSpeed: StateFlow<Float> get() = DEFAULT_PLAYER_ANIMATION_SPEED
     val reduceDynamicBlur: StateFlow<Boolean>
     val liquidGlass: StateFlow<Boolean> get() = DEFAULT_LIQUID_GLASS
+    val premiumGlass: StateFlow<Boolean> get() = DEFAULT_PREMIUM_GLASS
     val liquidGlassIntensity: StateFlow<Float> get() = DEFAULT_LIQUID_GLASS_INTENSITY
     val showNerdStats: StateFlow<Boolean>
     val smartAnalysis: StateFlow<SmartAnalysis>
@@ -382,6 +412,7 @@ private val DEFAULT_HIDDEN_PLAYER_CARDS = MutableStateFlow<Set<String>>(emptySet
 
 private val DEFAULT_PLAYER_ANIMATION_SPEED = MutableStateFlow(1.0f)
 private val DEFAULT_LIQUID_GLASS = MutableStateFlow(true)
+private val DEFAULT_PREMIUM_GLASS = MutableStateFlow(false)
 private val DEFAULT_LIQUID_GLASS_INTENSITY = MutableStateFlow(0.20f)
 private val ZERO_IDLE_FRAME_MS = MutableStateFlow(0L)
 private val DEFAULT_PLAYER_WAVE_STYLE = MutableStateFlow(PlayerWaveStyle.SAMY_WAVE)

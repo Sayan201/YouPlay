@@ -34,6 +34,7 @@ uniform float4 uButton;
 uniform float  uButtonR;
 uniform float  uBlend;
 uniform float  uDrawMode;
+uniform float  uPremium;
 uniform float4 uRimColor;
 
 float sdRoundBox(float2 p, float2 b, float r) {
@@ -60,8 +61,8 @@ half4 main(float2 coord) {
         float cov = clamp(0.5 - d, 0.0, 1.0);
         return half4(half(cov), half(cov), half(cov), half(cov));
     }
-    float edge = 1.0 - smoothstep(0.0, 1.65, abs(d + 0.5));
-    if (edge <= 0.001) return half4(0.0);
+    if (d > 2.6 || (uPremium < 0.5 && d < -2.6)) return half4(0.0);
+    if (uPremium >= 0.5 && d < -18.0) return half4(0.0);
     float insideMask = clamp(0.5 - d, 0.0, 1.0);
     float eps = 1.0;
     float gx = dropsSdf(coord + float2(eps, 0.0)) - dropsSdf(coord - float2(eps, 0.0));
@@ -69,9 +70,34 @@ half4 main(float2 coord) {
     float2 g = float2(gx, gy);
     float gl = length(g);
     float2 n = gl > 0.0001 ? g / gl : float2(0.0, -1.0);
-    float dirLight = clamp(dot(n, normalize(float2(-0.55, -0.83))) * 0.5 + 0.5, 0.25, 1.0);
-    float a = edge * insideMask * dirLight * uRimColor.a;
-    return half4(half3(uRimColor.rgb * a), half(a));
+    float2 lightDir = normalize(float2(-0.55, -0.83));
+    float dirLight = clamp(dot(n, lightDir) * 0.5 + 0.5, 0.25, 1.0);
+    if (uPremium < 0.5) {
+        float edge = 1.0 - smoothstep(0.0, 1.65, abs(d + 0.5));
+        if (edge <= 0.001) return half4(0.0);
+        float a = edge * insideMask * dirLight * uRimColor.a;
+        return half4(half3(uRimColor.rgb * a), half(a));
+    }
+    // Premium Liquid Glass rim: crisp Fresnel specular edge with subtle chromatic split
+    // plus a soft inner curved highlight band matching settled AGSL lens panels.
+    float rEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 0.55 - 0.85));
+    float gEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 0.55));
+    float bEdge = 1.0 - smoothstep(0.0, 2.0, abs(d + 0.55 + 0.85));
+    float rimPeak = max(rEdge, max(gEdge, bEdge));
+    float rimStrength = min(uRimColor.a * 1.45, 0.90) * dirLight * insideMask;
+    float rimA = rimPeak * rimStrength;
+    float innerDepth = smoothstep(-16.0, 0.0, d) * insideMask;
+    float topSheen = pow(clamp(dot(n, lightDir) * 0.5 + 0.5, 0.0, 1.0), 2.2);
+    float sheenA = innerDepth * topSheen * 0.20;
+    float totalA = clamp(rimA + sheenA, 0.0, 1.0);
+    if (totalA <= 0.001) return half4(0.0);
+    float3 rimCol = float3(
+        mix(uRimColor.r, 1.0, 0.65) * rEdge,
+        mix(uRimColor.g, 1.0, 0.60) * gEdge,
+        mix(uRimColor.b, 1.0, 0.72) * bEdge
+    ) * rimStrength;
+    float3 premul = clamp(rimCol + float3(sheenA), 0.0, totalA);
+    return half4(half3(premul), half(totalA));
 }
 """
 
@@ -82,10 +108,11 @@ actual fun Modifier.liquidDropsMask(
     drops: () -> GlassDrops,
     rimColor: Color,
     enabled: Boolean,
+    premium: Boolean,
 ): Modifier {
     if (!enabled) return this
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        liquidDropsMaskApi33(drops, rimColor)
+        liquidDropsMaskApi33(drops, rimColor, premium)
     } else {
         liquidDropsMaskFallback(drops, rimColor)
     }
@@ -96,6 +123,7 @@ actual fun Modifier.liquidDropsMask(
 private fun Modifier.liquidDropsMaskApi33(
     drops: () -> GlassDrops,
     rimColor: Color,
+    premium: Boolean,
 ): Modifier {
     // Two separate shader instances so mask and rim commands never race on shared uniforms.
     val maskPair = remember {
@@ -127,6 +155,7 @@ private fun Modifier.liquidDropsMaskApi33(
         maskShader.setFloatUniform("uButtonR", d.buttonRadius.coerceAtLeast(0f))
         maskShader.setFloatUniform("uBlend", d.blend.coerceAtLeast(0f))
         maskShader.setFloatUniform("uDrawMode", 0f)
+        maskShader.setFloatUniform("uPremium", if (premium) 1f else 0f)
         maskShader.setFloatUniform("uRimColor", rimColor.red, rimColor.green, rimColor.blue, rimColor.alpha)
 
         val rimShader = rimPair.first
@@ -136,6 +165,7 @@ private fun Modifier.liquidDropsMaskApi33(
         rimShader.setFloatUniform("uButtonR", d.buttonRadius.coerceAtLeast(0f))
         rimShader.setFloatUniform("uBlend", d.blend.coerceAtLeast(0f))
         rimShader.setFloatUniform("uDrawMode", 1f)
+        rimShader.setFloatUniform("uPremium", if (premium) 1f else 0f)
         rimShader.setFloatUniform("uRimColor", rimColor.red, rimColor.green, rimColor.blue, rimColor.alpha)
 
         drawIntoCanvas { canvas ->

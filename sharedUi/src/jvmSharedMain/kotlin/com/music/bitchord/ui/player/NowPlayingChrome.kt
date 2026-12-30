@@ -367,6 +367,7 @@ internal fun Modifier.playerLiquidGlassSurface(
         accentColor = accentColor,
         showBorder = showBorder,
     )
+    val refractsOwnBackdrop = PlayerPlatform.host.playerControlSamplesBackdrop()
     val glowAlpha = activeGlow.coerceIn(0f, 1f)
     val glowBrush = remember(accentColor, glowAlpha) {
         if (accentColor != null && glowAlpha > 0.01f) {
@@ -385,10 +386,10 @@ internal fun Modifier.playerLiquidGlassSurface(
         Modifier
             .clip(shape)
             .let { mod ->
-                if (hazeAvailable && hazeState != null) {
-                    mod.optimizedHazeEffect(state = hazeState, style = frostStyle)
-                } else {
-                    mod.background(Color.White.copy(alpha = if (isBrightBackdrop) 0.16f else 0.06f), shape)
+                when {
+                    refractsOwnBackdrop -> mod
+                    hazeAvailable && hazeState != null -> mod.optimizedHazeEffect(state = hazeState, style = frostStyle)
+                    else -> mod.background(Color.White.copy(alpha = if (isBrightBackdrop) 0.16f else 0.06f), shape)
                 }
             }
             .then(liquidGlassMod)

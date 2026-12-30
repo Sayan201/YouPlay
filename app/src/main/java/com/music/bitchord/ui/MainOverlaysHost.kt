@@ -14,6 +14,7 @@ package com.music.bitchord.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +48,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
@@ -84,7 +86,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.LiquidMorph
+import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.liquidDropsMask
+import com.music.bitchord.ui.components.liquidGlass
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import com.music.bitchord.R
 import com.music.bitchord.auth.DiscordLoginScreen
@@ -429,6 +433,10 @@ internal fun MainDialogsHost(
     }
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlassActive by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+    val isLiquidGlassAccount = liquidGlassActive && isGlassSupported()
+    val isPremiumGlassAccount = isLiquidGlassAccount && premiumGlassActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val accountMorph = remember { LiquidMorph() }
     var keepAccountOverlay by remember { mutableStateOf(false) }
     var accountSelectorAnchor by remember { mutableStateOf<Rect?>(null) }
@@ -503,7 +511,11 @@ internal fun MainDialogsHost(
 
     if (keepAccountOverlay) {
         val surfaceColor = MaterialTheme.colorScheme.surface
-        val rimColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+        val rimColor = if (isPremiumGlassAccount) {
+            Color.White.copy(alpha = 0.42f)
+        } else {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+        }
         Box(
             Modifier
                 .fillMaxSize()
@@ -535,12 +547,16 @@ internal fun MainDialogsHost(
                             drops = accountMorph::drops,
                             rimColor = rimColor,
                             enabled = true,
+                            premium = isPremiumGlassAccount,
                         )
                         .then(
-                            if (reduceDynamicBlur) {
-                                Modifier.background(surfaceColor.copy(alpha = 0.96f))
-                            } else {
-                                Modifier.optimizedHazeEffect(
+                            when {
+                                reduceDynamicBlur -> Modifier.background(surfaceColor.copy(alpha = 0.96f))
+                                isLiquidGlassAccount -> Modifier.liquidGlass(
+                                    shape = RoundedCornerShape(0.dp),
+                                    castsShadow = false,
+                                )
+                                else -> Modifier.optimizedHazeEffect(
                                     state = hazeState,
                                     style = HazeMaterials.thin(surfaceColor),
                                 )

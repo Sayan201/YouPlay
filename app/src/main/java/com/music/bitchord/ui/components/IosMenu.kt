@@ -10,6 +10,7 @@
  */
 package com.music.bitchord.ui.components
 
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import com.music.bitchord.ui.player.additiveChrome
@@ -863,7 +864,9 @@ fun <T : Any> IosMenuPopover(
     } else null
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlassActive by AppSettings.premiumGlass.collectAsStateWithLifecycle()
     val isLiquidGlassOn = liquidGlassActive && isGlassSupported()
+    val isPremiumGlass = isLiquidGlassOn && premiumGlassActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
     val context = LocalContext.current
     val appReduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -909,9 +912,32 @@ fun <T : Any> IosMenuPopover(
     val plain = false
     val scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f)
     val baseFill = songArtworkPalette?.background ?: iosMenuColors().fill
-    val morphRim = if (dark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.14f)
+    val morphRim = if (dark) {
+        Color.White.copy(alpha = if (isPremiumGlass) 0.42f else 0.28f)
+    } else {
+        Color.Black.copy(alpha = if (isPremiumGlass) 0.20f else 0.14f)
+    }
     val hazeMorphStyle = remember(baseFill, dark) { menuFrost(baseFill, alpha = if (dark) 0.50f else 0.64f) }
     val morphSurfaceModifier = when {
+        !reduceDynamicBlur && isLiquidGlassOn && backdrop != null -> {
+            val liquidMorph = Modifier.liquidGlass(
+                shape = RoundedCornerShape(0.dp),
+                backdrop = backdrop,
+                castsShadow = false,
+            )
+            if (songArtworkPalette != null && songArtworkPalette.accent != Color.Unspecified) {
+                liquidMorph.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            songArtworkPalette.accent.copy(alpha = 0.08f),
+                            songArtworkPalette.background.copy(alpha = 0.16f),
+                        ),
+                    ),
+                )
+            } else {
+                liquidMorph
+            }
+        }
         !reduceDynamicBlur && backdrop != null && isGlassSupported() ->
             Modifier.menuBackdropFrost(
                 backdrop = backdrop,
@@ -950,18 +976,23 @@ fun <T : Any> IosMenuPopover(
                         onClick = onDismiss,
                     ),
             )
-            // [1] Full-overlay liquid metaball surface (active only while morphing).
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = if (morph.isMorphing) morph.surfaceAlpha() else 0f }
-                    .liquidDropsMask(
-                        drops = morph::drops,
-                        rimColor = morphRim,
-                        enabled = morph.isMorphing,
+            // [1] Full-overlay liquid metaball surface (mounted only while morphing).
+            Box(Modifier.fillMaxSize()) {
+                if (morph.isMorphing) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = morph.surfaceAlpha() }
+                            .liquidDropsMask(
+                                drops = morph::drops,
+                                rimColor = morphRim,
+                                enabled = true,
+                                premium = isPremiumGlass,
+                            )
+                            .then(morphSurfaceModifier),
                     )
-                    .then(morphSurfaceModifier),
-            )
+                }
+            }
             // [2] Settled shadow plate (drawn once the morph settles open).
             Box(Modifier.iosMenuShadow(IosMenuShadowShape))
             // [3] Settled rounded-rect panel material (zero extra shader cost when open).

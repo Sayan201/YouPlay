@@ -203,9 +203,11 @@ internal fun AudioOutputSheet(
     val autoSwitchHqAudio = PlayerSettings.autoSwitchHqAudio?.collectAsStateWithLifecycle()?.value
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlass by PlayerSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlass by PlayerSettings.premiumGlass.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val animationSpeed by PlayerSettings.playerAnimationSpeed.collectAsStateWithLifecycle()
     val useLiquidGlassSurface = liquidGlass && !reduceDynamicBlur
+    val usePremiumGlass = useLiquidGlassSurface && premiumGlass
 
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -238,8 +240,12 @@ internal fun AudioOutputSheet(
         lerpColor(Color(0xFF14151B), effectiveAccent, 0.16f)
     }
     val morphFrostStyle = remember(tintedDarkBase) { menuFrost(tintedDarkBase, alpha = 0.22f) }
-    val morphRim = remember(reduceDynamicBlur, effectiveAccent) {
-        if (reduceDynamicBlur) effectiveAccent.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.34f)
+    val morphRim = remember(reduceDynamicBlur, effectiveAccent, usePremiumGlass) {
+        when {
+            reduceDynamicBlur -> effectiveAccent.copy(alpha = 0.36f)
+            usePremiumGlass -> Color.White.copy(alpha = 0.46f)
+            else -> Color.White.copy(alpha = 0.34f)
+        }
     }
 
     val placeMorph: () -> Unit = {
@@ -338,6 +344,14 @@ internal fun AudioOutputSheet(
     ) {
         // Full-overlay liquid metaball surface (active only while morphing out of / into the Audio Options button).
         if (morph.isMorphing) {
+            val morphGlassModifier = if (!reduceDynamicBlur) {
+                PlayerPlatform.host.playerModalMorphGlassModifier(
+                    accentColor = accentColor,
+                    freezeGeometry = { dismissing || dragY > 0f },
+                )
+            } else {
+                null
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -349,12 +363,13 @@ internal fun AudioOutputSheet(
                         drops = morph::drops,
                         rimColor = morphRim,
                         enabled = true,
+                        premium = usePremiumGlass,
                     )
                     .then(
-                        if (reduceDynamicBlur) {
-                            Modifier.background(tintedDarkBase.copy(alpha = 0.95f))
-                        } else {
-                            Modifier
+                        when {
+                            reduceDynamicBlur -> Modifier.background(tintedDarkBase.copy(alpha = 0.95f))
+                            morphGlassModifier != null -> morphGlassModifier
+                            else -> Modifier
                                 .optimizedHazeEffect(state = hazeState, style = morphFrostStyle)
                                 .background(
                                     Brush.verticalGradient(

@@ -13,6 +13,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -68,6 +69,13 @@ val LocalAppHazeState = staticCompositionLocalOf<HazeState?> { null }
  * (Audio options, Audio Pipeline, Cast, Video quality, Lyrics style).
  */
 val LocalPlayerOverlayBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+
+/**
+ * Non-recursive background-only backdrop (artwork/mesh/blur) behind always-visible
+ * player controls so Premium Glass buttons can run real AGSL refraction without
+ * sampling themselves.
+ */
+val LocalPlayerControlBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /**
  * Where a [liquidGlass] surface composed under it also records the glass it
@@ -460,11 +468,76 @@ internal fun rememberPlayerLiquidGlassSurfaceModifier(
 }
 
 /**
+ * Borderless full-overlay counterpart to [rememberPlayerLiquidGlassSurfaceModifier]
+ * used under `liquidDropsMask` during open/close morphs so the jelly blob already
+ * carries the exact Premium Liquid Glass blur, saturation, tint, and gloss from frame 1.
+ */
+@Composable
+internal fun rememberPlayerLiquidGlassMorphModifier(
+    accentColor: Color?,
+    freezeGeometry: () -> Boolean = { false },
+): Modifier? {
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
+    val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val enabled = (liquidGlassActive || dockStyle == DockStyle.LIQUID || LocalLiquidGlassEnabled.current) &&
+        isGlassSupported() &&
+        !reduceDynamicBlur
+    if (!enabled) return null
+
+    val effectiveAccent = accentColor ?: Color(0xFF4F5D8A)
+    val tintedDarkBase = remember(effectiveAccent) {
+        lerpColor(Color(0xFF13141B), effectiveAccent, 0.18f)
+    }
+    val washGradient = remember(effectiveAccent, tintedDarkBase) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.13f),
+                effectiveAccent.copy(alpha = 0.09f),
+                tintedDarkBase.copy(alpha = 0.22f),
+                Color.White.copy(alpha = 0.04f),
+            ),
+        )
+    }
+    val activeBackdrop = LocalPlayerOverlayBackdrop.current ?: LocalAppBackdrop.current
+
+    return Modifier
+        .liquidGlass(
+            shape = RoundedCornerShape(0.dp),
+            backdrop = activeBackdrop,
+            freezeGeometry = freezeGeometry,
+            surfaceTintOverride = tintedDarkBase,
+            surfaceOpacityOverride = 0.36f,
+            castsShadow = false,
+        )
+        .background(washGradient)
+}
+
+/**
+ * True when [rememberPlayerControlLiquidGlassModifier] will sample [LocalPlayerControlBackdrop]
+ * directly via AGSL `drawBackdrop` (so callers skip stacking a duplicate Haze blur).
+ */
+@Composable
+internal fun isPlayerControlRefractionActive(): Boolean {
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
+    val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+    return (liquidGlassActive || dockStyle == DockStyle.LIQUID || LocalLiquidGlassEnabled.current) &&
+        premiumGlass &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        !reduceDynamicBlur &&
+        LocalPlayerControlBackdrop.current != null
+}
+
+/**
  * Crystal-clear Liquid Glass surface modifier for always-visible player controls (top bar buttons,
- * quality pill, header action pill, transport droplets, and bottom action pills), matching NexText's
- * lower capsule aesthetic: milky crystal film, subtle 3D body depth, and directional specular rim
- * without any opaque dark-gray paint wash.
- * Returns `null` when Liquid Glass is disabled or unsupported.
+ * quality pill, header action pill, transport droplets, and bottom action pills).
+ *
+ * When Premium Glass is enabled on Android 13+ and [LocalPlayerControlBackdrop] is provided,
+ * runs live AGSL lens refraction, chromatic aberration, vibrancy, and directional specular
+ * highlights directly against the player's background layer. Otherwise falls back to the
+ * lightweight crystal sheen + highlight rim.
  */
 @Composable
 internal fun rememberPlayerControlLiquidGlassModifier(
@@ -478,29 +551,82 @@ internal fun rememberPlayerControlLiquidGlassModifier(
         isGlassSupported()
     if (!enabled) return null
 
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val premiumGlass by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+    val isPremium = premiumGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     val intensity by AppSettings.liquidGlassIntensity.collectAsStateWithLifecycle()
-    val filmAlpha = (0.05f + 0.08f * intensity).coerceIn(0.05f, 0.14f)
-    val glassBodyBrush = remember(accentColor, filmAlpha) {
+    val controlBackdrop = LocalPlayerControlBackdrop.current
+    val density = LocalDensity.current
+    val glassLightAngle = LocalGlassLight.current
+
+    val filmAlpha = if (isPremium) {
+        (0.06f + 0.08f * intensity).coerceIn(0.06f, 0.14f)
+    } else {
+        (0.05f + 0.08f * intensity).coerceIn(0.05f, 0.14f)
+    }
+    val glassBodyBrush = remember(accentColor, filmAlpha, isPremium) {
         Brush.verticalGradient(
-            0.00f to Color.White.copy(alpha = filmAlpha + 0.09f),
+            0.00f to Color.White.copy(alpha = filmAlpha + if (isPremium) 0.13f else 0.09f),
             0.42f to (accentColor?.copy(alpha = 0.06f) ?: Color.White.copy(alpha = filmAlpha)),
             0.78f to Color.White.copy(alpha = filmAlpha * 0.45f),
             1.00f to Color.Black.copy(alpha = 0.06f),
         )
     }
-    val rimBrush = remember(accentColor) {
+    val rimBrush = remember(accentColor, isPremium) {
         Brush.verticalGradient(
-            0.00f to Color.White.copy(alpha = 0.48f),
-            0.35f to (accentColor?.copy(alpha = 0.20f) ?: Color.White.copy(alpha = 0.14f)),
+            0.00f to Color.White.copy(alpha = if (isPremium) 0.62f else 0.48f),
+            0.35f to (accentColor?.copy(alpha = if (isPremium) 0.26f else 0.20f) ?: Color.White.copy(alpha = if (isPremium) 0.20f else 0.14f)),
             0.70f to Color.White.copy(alpha = 0.08f),
-            1.00f to Color.White.copy(alpha = 0.26f),
+            1.00f to Color.White.copy(alpha = if (isPremium) 0.34f else 0.26f),
         )
     }
+
+    if (isPremium && !reduceDynamicBlur && controlBackdrop != null) {
+        val blurPx = with(density) { (BLUR_RADIUS_DP * (0.28f + 0.65f * intensity)).dp.toPx() } * GLASS_RESOLUTION_SCALE
+        val lensHeightPx = with(density) { lerp(8f, 15f, intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+        val lensAmountPx = with(density) { lerp(16f, 28f, intensity).dp.toPx() } * GLASS_RESOLUTION_SCALE
+        return Modifier
+            .clip(shape)
+            .drawBackdrop(
+                backdrop = controlBackdrop,
+                shape = { shape },
+                effects = {
+                    colorControls(saturation = 1.55f)
+                    blur(blurPx)
+                    lens(
+                        refractionHeight = lensHeightPx,
+                        refractionAmount = lensAmountPx,
+                        depthEffect = true,
+                        chromaticAberration = true,
+                        chromaticAberrationAmount = 1.65f,
+                    )
+                },
+                highlight = {
+                    Highlight(style = HighlightStyle.Default(angle = glassLightAngle()))
+                },
+                shadow = { null },
+                onDrawSurface = {
+                    drawRect(brush = glassBodyBrush, size = size)
+                },
+                backdropScale = GLASS_RESOLUTION_SCALE,
+                frozen = {
+                    GlassMotion.sheet.frozen() || GlassMotion.nav.frozen()
+                },
+            )
+            .then(
+                if (showBorder) {
+                    Modifier.border(0.85.dp, rimBrush, shape)
+                } else {
+                    Modifier
+                },
+            )
+    }
+
     val shapeProvider = remember(shape) { ShapeProvider { shape } }
-    val controlHighlight = remember(showBorder) {
+    val baseHighlight = remember(showBorder, isPremium) {
         val base = Highlight(
             style = HighlightStyle.Default(
-                color = Color.White.copy(alpha = 0.58f),
+                color = Color.White.copy(alpha = if (isPremium) 0.72f else 0.58f),
                 blendMode = BlendMode.SrcOver,
             ),
         )
@@ -513,7 +639,19 @@ internal fun rememberPlayerControlLiquidGlassModifier(
         .then(
             HighlightElement(
                 shapeProvider = shapeProvider,
-                highlight = { controlHighlight },
+                highlight = {
+                    if (isPremium) {
+                        baseHighlight.copy(
+                            style = HighlightStyle.Default(
+                                color = Color.White.copy(alpha = 0.72f),
+                                blendMode = BlendMode.SrcOver,
+                                angle = glassLightAngle(),
+                            ),
+                        )
+                    } else {
+                        baseHighlight
+                    }
+                },
             ),
         )
         .then(

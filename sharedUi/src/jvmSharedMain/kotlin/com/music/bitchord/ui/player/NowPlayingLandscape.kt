@@ -391,6 +391,7 @@ internal fun LandscapeAndVideoNowPlaying(
         LocalLikeBurstState provides likeBurstState,
         LocalPlayerHazeState provides playerHaze,
     ) {
+        PlayerPlatform.host.ProvidePlayerControlBackdrop { controlBackdropSource ->
         Box(modifier = modifier.fillMaxSize().then(dockHost)) {
             val landscapeFontScale by PlayerSettings.landscapeFontScale.collectAsStateWithLifecycle()
 
@@ -421,7 +422,7 @@ internal fun LandscapeAndVideoNowPlaying(
                 ),
                 palette = synesthesiaPalette,
                 background = { backgroundModifier ->
-                    Box(modifier = backgroundModifier) {
+                    Box(modifier = backgroundModifier.then(controlBackdropSource)) {
                         MeshGradientBackground(
                             palette = synesthesiaPalette,
                             trackKey = song.videoId,
@@ -901,6 +902,7 @@ internal fun LandscapeAndVideoNowPlaying(
                 },
             )
             playerOverlays()
+        }
         }
     }
 }

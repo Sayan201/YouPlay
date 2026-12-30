@@ -21,6 +21,7 @@ actual fun Modifier.liquidDropsMask(
     drops: () -> GlassDrops,
     rimColor: Color,
     enabled: Boolean,
+    premium: Boolean,
 ): Modifier {
     if (!enabled) return this
     val panelPath = remember { Path() }

@@ -24,4 +24,5 @@ expect fun Modifier.liquidDropsMask(
     drops: () -> GlassDrops,
     rimColor: Color,
     enabled: Boolean = true,
+    premium: Boolean = false,
 ): Modifier
