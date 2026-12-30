@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,5 +38,31 @@ class FlexSpringTest {
         spring.snap(0.5f)
         assertEquals(0.5f, spring.value, 0f)
         assertEquals(0f, spring.velocity, 0f)
+    }
+
+    @Test
+    fun `single slow step splits at cue boundary identically to separate steps`() {
+        val panel = Rect(0f, 100f, 300f, 500f)
+        val button = Rect(240f, 20f, 288f, 68f)
+
+        val coarse = LiquidMorph().apply {
+            place(panel = panel, button = button, cornerPx = 24f, anchorY = 0f, density = 1f)
+            open()
+            step(0.1f)
+        }
+        val split = LiquidMorph().apply {
+            place(panel = panel, button = button, cornerPx = 24f, anchorY = 0f, density = 1f)
+            open()
+            step(0.055f)
+            step(0.045f)
+        }
+
+        assertEquals(split.share(), coarse.share(), 1e-4f)
+        val splitDrop = split.drops().panel
+        val coarseDrop = coarse.drops().panel
+        assertEquals(splitDrop.left, coarseDrop.left, 1e-2f)
+        assertEquals(splitDrop.top, coarseDrop.top, 1e-2f)
+        assertEquals(splitDrop.width, coarseDrop.width, 1e-2f)
+        assertEquals(splitDrop.height, coarseDrop.height, 1e-2f)
     }
 }

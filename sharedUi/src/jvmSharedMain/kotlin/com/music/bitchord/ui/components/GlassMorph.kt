@@ -358,6 +358,39 @@ class LiquidMorph {
         frame++
     }
 
+    private fun advanceSprings(dt: Float) {
+        panelDrop.advance(dt)
+        buttonDrop.advance(dt)
+        progress.advance(dt)
+        fusion.advance(dt)
+        faded.advance(dt)
+    }
+
+    /**
+     * Advances springs by [dt] seconds, splitting the step at scheduled cue
+     * boundaries so each cue fires only after the springs reach its timestamp.
+     */
+    internal fun step(dt: Float) {
+        if (dt <= 0f) return
+        var remaining = dt
+        while (remaining > 0f) {
+            val nextCueTime = cues.firstOrNull()?.first
+            if (nextCueTime != null && nextCueTime <= elapsed + remaining) {
+                val subStep = (nextCueTime - elapsed).coerceAtLeast(0f)
+                if (subStep > 0f) advanceSprings(subStep)
+                elapsed = maxOf(elapsed, nextCueTime)
+                remaining -= subStep
+                while (cues.isNotEmpty() && cues.first().first <= elapsed) {
+                    cues.removeFirst().second.invoke()
+                }
+            } else {
+                advanceSprings(remaining)
+                elapsed += remaining
+                remaining = 0f
+            }
+        }
+    }
+
     /**
      * Steps the springs on display frames until everything settles.
      * Respects both the caller's [speed] multiplier (0.5x–2.0x) and the system
@@ -382,15 +415,7 @@ class LiquidMorph {
                 val rawDt = if (lastNanos == 0L) 1f / 60f else ((now - lastNanos) / 1_000_000_000f).coerceIn(0.001f, LONGEST_FRAME_S)
                 val dt = (rawDt * rate).coerceIn(0.001f, MAX_SCALED_DT_S)
                 lastNanos = now
-                elapsed += dt
-                while (cues.isNotEmpty() && cues.first().first <= elapsed) {
-                    cues.removeFirst().second.invoke()
-                }
-                panelDrop.advance(dt)
-                buttonDrop.advance(dt)
-                progress.advance(dt)
-                fusion.advance(dt)
-                faded.advance(dt)
+                step(dt)
                 val rested = cues.isEmpty() &&
                     panelDrop.rests &&
                     buttonDrop.rests &&
