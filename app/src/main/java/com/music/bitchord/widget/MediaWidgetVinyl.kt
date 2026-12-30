@@ -114,6 +114,7 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
             for (id in ids) {
                 val (wDp, hDp) = measureDp(context, manager, id, fallbackW, fallbackH)
                 val isWide = MediaWidgetGlass.useWideVinylLayout(wDp, hDp)
+                val isNarrowCompact = !isWide && MediaWidgetGlass.useNarrowCompactVinyl(wDp)
                 val showShuffle = isWide && MediaWidgetGlass.showWideShuffle(wDp)
                 val density = context.resources.displayMetrics.density
                 val rawW = (wDp * density).roundToInt().coerceAtLeast(1)
@@ -151,7 +152,7 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
                 val frames = drawn ?: lastFrames[id]
                 if (drawn != null) lastFrames[id] = drawn
                 runCatching {
-                    manager.updateAppWidget(id, views(context, snapshot, isWide, showShuffle, frames))
+                    manager.updateAppWidget(id, views(context, snapshot, isWide, isNarrowCompact, showShuffle, frames))
                 }
             }
         }
@@ -160,15 +161,22 @@ abstract class MediaWidgetVinyl : AppWidgetProvider() {
             context: Context,
             snapshot: MediaWidgetSnapshot,
             isWide: Boolean,
+            isNarrowCompact: Boolean,
             showShuffle: Boolean,
             frames: VinylFrames?,
         ): RemoteViews {
-            val layout = if (isWide) R.layout.widget_vinyl_wide else R.layout.widget_vinyl_compact
+            val layout = when {
+                isWide -> R.layout.widget_vinyl_wide
+                isNarrowCompact -> R.layout.widget_vinyl_compact_narrow
+                else -> R.layout.widget_vinyl_compact
+            }
             return RemoteViews(context.packageName, layout).apply {
                 if (frames != null) {
                     setImageViewBitmap(R.id.widget_vinyl_bg, frames.bg)
                     setImageViewBitmap(R.id.widget_vinyl_art, frames.art)
-                    setImageViewBitmap(R.id.widget_vinyl_comet, frames.comet)
+                    if (!isNarrowCompact) {
+                        setImageViewBitmap(R.id.widget_vinyl_comet, frames.comet)
+                    }
                 }
                 setTextViewText(
                     R.id.widget_title,

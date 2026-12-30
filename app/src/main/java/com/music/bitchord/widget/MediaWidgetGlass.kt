@@ -103,6 +103,8 @@ internal object MediaWidgetGlass {
     internal const val VINYL_WIDE_MIN_DP = 235
     internal const val VINYL_WIDE_MIN_ASPECT = 1.32f
     internal const val VINYL_WIDE_SHUFFLE_MIN_DP = 305
+    internal const val VINYL_COMPACT_NARROW_MAX_DP = 138
+    internal const val BENTO_COMPACT_MAX_HEIGHT_DP = 185
 
     /**
      * Picks the horizontal 4×2 Vinyl Glass layout only when the widget is both
@@ -118,6 +120,12 @@ internal object MediaWidgetGlass {
 
     /** Shows the optional Shuffle button only when 4 buttons fit comfortably with breathing room. */
     internal fun showWideShuffle(wDp: Int): Boolean = wDp >= VINYL_WIDE_SHUFFLE_MIN_DP
+
+    /** Drops the inline Comet bar on narrow 2×2 spans so transport controls fit inside 110dp. */
+    internal fun useNarrowCompactVinyl(wDp: Int): Boolean = wDp < VINYL_COMPACT_NARROW_MAX_DP
+
+    /** Uses tighter Quick Mix icon/bar sizing on compact Bento heights down to 132dp. */
+    internal fun useCompactBento(hDp: Int): Boolean = hDp < BENTO_COMPACT_MAX_HEIGHT_DP
 
     /**
      * Renders only the frosted obsidian glass card backdrop + ambient radial tints +

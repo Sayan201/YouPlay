@@ -87,5 +87,15 @@ class MediaWidgetGlassTest {
         assertTrue(MediaWidgetGlass.showWideShuffle(340))
         assertTrue(MediaWidgetGlass.useWideVinylLayout(560, 220))
         assertTrue(MediaWidgetGlass.showWideShuffle(560))
+
+        // Narrow 2×2 (110–137dp) switches to compact-narrow without Comet margin.
+        assertTrue(MediaWidgetGlass.useNarrowCompactVinyl(110))
+        assertTrue(MediaWidgetGlass.useNarrowCompactVinyl(116))
+        assertFalse(MediaWidgetGlass.useNarrowCompactVinyl(160))
+
+        // Bento uses compact-height layout under 185dp so Quick Mixes stay visible down to 132dp.
+        assertTrue(MediaWidgetGlass.useCompactBento(132))
+        assertTrue(MediaWidgetGlass.useCompactBento(160))
+        assertFalse(MediaWidgetGlass.useCompactBento(210))
     }
 }

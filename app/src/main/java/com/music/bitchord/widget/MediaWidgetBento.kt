@@ -121,19 +121,21 @@ class MediaWidgetBento : AppWidgetProvider() {
                 val hPx = (rawH * scale).roundToInt().coerceAtLeast(1)
                 val cornerPx = context.resources.getDimension(R.dimen.widget_corner_radius) * scale
 
+                val compact = MediaWidgetGlass.useCompactBento(hDp)
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
                     val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, (128 * density).roundToInt())
                     val bg = MediaWidgetGlass.renderGlassBackdrop(wPx, hPx, cornerPx, accent, coral, 0.14f)
                     val sparkW = (wPx * 0.42f).roundToInt().coerceAtLeast(160)
                     val sparkH = (hPx * 0.28f).roundToInt().coerceAtLeast(60)
                     val sparkline = MediaWidgetGlass.renderSparkline(sparkW, sparkH, weekMs)
-                    val thumbSize = (32f * density).roundToInt().coerceIn(72, 160)
+                    val thumbDp = if (compact) 24f else 32f
+                    val thumbSize = (thumbDp * density).roundToInt().coerceIn(56, 160)
                     val thumb = MediaWidgetGlass.renderRoundedThumb(thumbSize, cover, thumbSize * 0.24f, accent)
                     BentoFrames(bg = bg, sparkline = sparkline, thumb = thumb)
                 }
                 val frames = drawn ?: lastFrames[id]
                 if (drawn != null) lastFrames[id] = drawn
-                runCatching { manager.updateAppWidget(id, views(context, snapshot, totalMs, frames)) }
+                runCatching { manager.updateAppWidget(id, views(context, snapshot, totalMs, compact, frames)) }
             }
         }
 
@@ -141,9 +143,13 @@ class MediaWidgetBento : AppWidgetProvider() {
             context: Context,
             snapshot: MediaWidgetSnapshot,
             totalMs: Long,
+            compact: Boolean,
             frames: BentoFrames?,
         ): RemoteViews =
-            RemoteViews(context.packageName, R.layout.widget_bento).apply {
+            RemoteViews(
+                context.packageName,
+                if (compact) R.layout.widget_bento_compact else R.layout.widget_bento,
+            ).apply {
                 if (frames != null) {
                     setImageViewBitmap(R.id.widget_bento_bg, frames.bg)
                     setImageViewBitmap(R.id.widget_bento_sparkline, frames.sparkline)
