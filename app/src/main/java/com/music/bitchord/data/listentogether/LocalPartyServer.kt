@@ -59,6 +59,7 @@ class LocalPartyServer(
     private var acceptThread: Thread? = null
     private var pool: java.util.concurrent.ExecutorService? = null
     private var heartbeatExec: ScheduledExecutorService? = null
+    private var closeDeadlineExec: ScheduledExecutorService? = null
 
     @Volatile
     var port: Int = 0
@@ -128,6 +129,9 @@ class LocalPartyServer(
         }.also { exec ->
             exec.scheduleAtFixedRate({ broadcastHeartbeat() }, 3, 4, TimeUnit.SECONDS)
         }
+        closeDeadlineExec = Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "YouPlay-LocalPartyCloseDeadline").apply { isDaemon = true }
+        }
         return port
     }
 
@@ -135,6 +139,8 @@ class LocalPartyServer(
         if (!running.getAndSet(false)) return
         heartbeatExec?.shutdownNow()
         heartbeatExec = null
+        closeDeadlineExec?.shutdownNow()
+        closeDeadlineExec = null
         sockets.values.forEach { it.close() }
         sockets.clear()
         closingSockets.toList().forEach { it.close() }
@@ -845,7 +851,7 @@ class LocalPartyServer(
         return runCatching {
             val uri = java.net.URI(value)
             val scheme = uri.scheme?.lowercase()
-            val host = uri.host?.lowercase()
+            val host = uri.host?.lowercase()?.removePrefix("[")?.removeSuffix("]")
             if ((scheme == "http" || scheme == "https") &&
                 (host == "localhost" || host == "127.0.0.1" || host == "::1")
             ) value else null
@@ -913,7 +919,7 @@ class LocalPartyServer(
             targets.forEach { it.close() }
             return
         }
-        val scheduler = heartbeatExec
+        val scheduler = closeDeadlineExec
         targets.forEach { target ->
             if (!closingSockets.add(target)) return@forEach
             val killer = runCatching {

@@ -72,6 +72,8 @@ object LocalPartyDiscovery {
     private var registrationListener: NsdManager.RegistrationListener? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
     @Volatile private var hostedCode: String? = null
+    @Volatile private var registeredNsdCode: String? = null
+    @Volatile private var registeredNsdHost: String? = null
 
     fun startAdvertising(context: Context, statsProvider: () -> LocalPartyServer.LiveStats?, port: Int) {
         stopAdvertising()
@@ -81,23 +83,7 @@ object LocalPartyDiscovery {
         val mgr = context.applicationContext.getSystemService(NsdManager::class.java)
         nsdManager = mgr
         if (mgr != null) {
-            runCatching {
-                val info = NsdServiceInfo().apply {
-                    serviceName = "YouPlay-${initial.code}"
-                    serviceType = NSD_TYPE
-                    this.port = port
-                    setAttribute("code", initial.code)
-                    setAttribute("host", initial.hostName.take(32))
-                }
-                val listener = object : NsdManager.RegistrationListener {
-                    override fun onRegistrationFailed(serviceInfo: NsdServiceInfo?, errorCode: Int) {}
-                    override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo?, errorCode: Int) {}
-                    override fun onServiceRegistered(serviceInfo: NsdServiceInfo?) {}
-                    override fun onServiceUnregistered(serviceInfo: NsdServiceInfo?) {}
-                }
-                registrationListener = listener
-                mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
-            }
+            updateNsdRegistration(mgr, initial, port)
         }
 
         advertiseJob = scope.launch {
@@ -106,6 +92,11 @@ object LocalPartyDiscovery {
                 while (isActive) {
                     val live = statsProvider() ?: break
                     hostedCode = live.code
+                    nsdManager?.let { currentMgr ->
+                        if (live.code != registeredNsdCode || live.hostName != registeredNsdHost) {
+                            updateNsdRegistration(currentMgr, live, port)
+                        }
+                    }
                     val payload = json.encodeToString(
                         LanBeacon(
                             code = live.code,
@@ -134,12 +125,57 @@ object LocalPartyDiscovery {
         }
     }
 
+    fun refreshAdvertising(statsProvider: () -> LocalPartyServer.LiveStats?, port: Int) {
+        val live = statsProvider() ?: return
+        hostedCode = live.code
+        val mgr = nsdManager ?: return
+        if (live.code != registeredNsdCode || live.hostName != registeredNsdHost) {
+            updateNsdRegistration(mgr, live, port)
+        }
+    }
+
+    private fun updateNsdRegistration(mgr: NsdManager, stats: LocalPartyServer.LiveStats, port: Int) {
+        synchronized(lock) {
+            val prev = registrationListener
+            registrationListener = null
+            if (prev != null) {
+                runCatching { mgr.unregisterService(prev) }
+            }
+            registeredNsdCode = null
+            registeredNsdHost = null
+            runCatching {
+                val info = NsdServiceInfo().apply {
+                    serviceName = "YouPlay-${stats.code}"
+                    serviceType = NSD_TYPE
+                    this.port = port
+                    setAttribute("code", stats.code)
+                    setAttribute("host", stats.hostName.take(32))
+                }
+                val listener = object : NsdManager.RegistrationListener {
+                    override fun onRegistrationFailed(serviceInfo: NsdServiceInfo?, errorCode: Int) {}
+                    override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo?, errorCode: Int) {}
+                    override fun onServiceRegistered(serviceInfo: NsdServiceInfo?) {}
+                    override fun onServiceUnregistered(serviceInfo: NsdServiceInfo?) {}
+                }
+                registrationListener = listener
+                registeredNsdCode = stats.code
+                registeredNsdHost = stats.hostName
+                mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+            }
+        }
+    }
+
     fun stopAdvertising() {
         hostedCode = null
         advertiseJob?.cancel()
         advertiseJob = null
-        val listener = registrationListener
-        registrationListener = null
+        val listener = synchronized(lock) {
+            registeredNsdCode = null
+            registeredNsdHost = null
+            val current = registrationListener
+            registrationListener = null
+            current
+        }
         if (listener != null) {
             runCatching { nsdManager?.unregisterService(listener) }
         }

@@ -629,6 +629,16 @@ object ListenTogether {
     private val localServer = LocalPartyServer()
     @Volatile
     private var hostingLocal = false
+    @Volatile
+    private var localServerOwned = false
+
+    private fun stopOwnedLocalServer() {
+        if (!localServerOwned) return
+        LocalPartyDiscovery.stopAdvertising()
+        localServer.stop()
+        localServerOwned = false
+        hostingLocal = false
+    }
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -807,6 +817,7 @@ object ListenTogether {
             runCatching {
                 val lanIp = findLocalLanIpv4()
                 val boundPort = localServer.start()
+                localServerOwned = true
                 hostingLocal = true
                 val loopbackBase = "http://127.0.0.1:$boundPort"
                 val shareableUrl = lanIp?.let { "http://$it:$boundPort" }
@@ -849,11 +860,7 @@ object ListenTogether {
                 connect()
                 membership.code
             }.onFailure { failure ->
-                if (hostingLocal) {
-                    LocalPartyDiscovery.stopAdvertising()
-                    localServer.stop()
-                    hostingLocal = false
-                }
+                stopOwnedLocalServer()
                 _state.update { it.copy(error = failure.displayMessage()) }
             }
         }
@@ -1159,11 +1166,7 @@ object ListenTogether {
                 session = null
                 runCatching { lanSession?.close() }
                 lanSession = null
-                if (hostingLocal) {
-                    LocalPartyDiscovery.stopAdvertising()
-                    localServer.stop()
-                    hostingLocal = false
-                }
+                stopOwnedLocalServer()
 
                 // Commit active party server authority
                 activePartyServerBase = targetBase
@@ -1219,9 +1222,10 @@ object ListenTogether {
             session = null
             runCatching { lanSession?.close() }
             lanSession = null
-            if (wasHosting && stopLocalServer) {
-                LocalPartyDiscovery.stopAdvertising()
-                localServer.stop()
+            if (stopLocalServer) {
+                stopOwnedLocalServer()
+            } else if (localServerOwned) {
+                LocalPartyDiscovery.refreshAdvertising(localServer::liveStats, localServer.port)
             }
             clock.reset()
             token = null

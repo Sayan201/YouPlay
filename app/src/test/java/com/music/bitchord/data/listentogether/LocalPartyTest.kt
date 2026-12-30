@@ -199,4 +199,28 @@ class LocalPartyTest {
             server.stop()
         }
     }
+
+    @Test(timeout = 10_000)
+    fun `LocalPartyServer accepts IPv6 loopback Origin`() {
+        val server = LocalPartyServer(nowMs = { 1_000_000L })
+        val port = server.start(preferredPort = 0)
+        try {
+            val rawOptions = buildString {
+                append("OPTIONS /healthz HTTP/1.1\r\n")
+                append("Host: 127.0.0.1:$port\r\n")
+                append("Origin: http://[::1]:3000\r\n")
+                append("Connection: close\r\n\r\n")
+            }
+            val response = Socket("127.0.0.1", port).use { s ->
+                s.soTimeout = 3_000
+                s.getOutputStream().write(rawOptions.toByteArray(StandardCharsets.UTF_8))
+                s.getOutputStream().flush()
+                String(s.getInputStream().readBytes(), StandardCharsets.US_ASCII)
+            }
+            assertTrue(response.startsWith("HTTP/1.1 204 "))
+            assertTrue(response.contains("Access-Control-Allow-Origin: http://[::1]:3000"))
+        } finally {
+            server.stop()
+        }
+    }
 }
