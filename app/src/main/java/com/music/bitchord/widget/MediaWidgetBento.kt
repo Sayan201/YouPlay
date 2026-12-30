@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
@@ -24,8 +25,9 @@ import kotlin.math.roundToInt
 
 /**
  * Widget #4: **Listening Bento & Quick Mixes** (4×2).
- * Real 7-day listening sparkline from [ListeningStats], 1-tap shortcuts to
- * Supermix / Liked / Library (tapping the listening bars opens Replay), and a Resume pill at the bottom.
+ * Uses native `RemoteViews` tiles, header, and bottom Resume pill thumbnail so
+ * alignment stays crisp across phones and tablets; only the glass backdrop and
+ * 7-day sparkline bars are drawn into bitmaps.
  */
 class MediaWidgetBento : AppWidgetProvider() {
 
@@ -43,11 +45,11 @@ class MediaWidgetBento : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
-        for (id in ids) lastArt.remove(id)
+        for (id in ids) lastFrames.remove(id)
     }
 
     override fun onDisabled(context: Context) {
-        lastArt.clear()
+        lastFrames.clear()
         MediaWidget.clearArtIfUnused(context)
     }
 
@@ -63,13 +65,19 @@ class MediaWidgetBento : AppWidgetProvider() {
         }
     }
 
+    private data class BentoFrames(
+        val bg: Bitmap,
+        val sparkline: Bitmap,
+        val thumb: Bitmap,
+    )
+
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        private val lastArt = ConcurrentHashMap<Int, Bitmap>()
+        private val lastFrames = ConcurrentHashMap<Int, BentoFrames>()
         @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
 
         init {
-            com.music.bitchord.util.MemoryPressure.register { lastArt.clear() }
+            com.music.bitchord.util.MemoryPressure.register { lastFrames.clear() }
         }
 
         private const val FALLBACK_W_DP = 280
@@ -94,7 +102,11 @@ class MediaWidgetBento : AppWidgetProvider() {
             val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
             val snapshot = MediaWidgetSnapshot.load(context)
             val weekMs = runCatching { ListeningStats.recentWeekDailyMs() }.getOrElse { List(7) { 0L } }
+            val totalMs = weekMs.sum()
             val density = context.resources.displayMetrics.density
+            val accent = Color.rgb(184, 118, 255)
+            val coral = Color.rgb(255, 86, 126)
+
             for (id in ids) {
                 val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
                 val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -110,18 +122,37 @@ class MediaWidgetBento : AppWidgetProvider() {
                 val cornerPx = context.resources.getDimension(R.dimen.widget_corner_radius) * scale
 
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
-                    val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, minOf(wPx, hPx))
-                    MediaWidgetGlass.renderBento(context, snapshot, weekMs, wPx, hPx, cornerPx, cover)
+                    val cover = MediaWidgetArt.loadArtworkBitmap(context, snapshot.artworkUrl, (128 * density).roundToInt())
+                    val bg = MediaWidgetGlass.renderGlassBackdrop(wPx, hPx, cornerPx, accent, coral, 0.14f)
+                    val sparkW = (wPx * 0.42f).roundToInt().coerceAtLeast(160)
+                    val sparkH = (hPx * 0.28f).roundToInt().coerceAtLeast(60)
+                    val sparkline = MediaWidgetGlass.renderSparkline(sparkW, sparkH, weekMs)
+                    val thumbSize = (32f * density).roundToInt().coerceIn(72, 160)
+                    val thumb = MediaWidgetGlass.renderRoundedThumb(thumbSize, cover, thumbSize * 0.24f, accent)
+                    BentoFrames(bg = bg, sparkline = sparkline, thumb = thumb)
                 }
-                val art = drawn ?: lastArt[id]
-                if (drawn != null) lastArt[id] = drawn
-                runCatching { manager.updateAppWidget(id, views(context, snapshot, art)) }
+                val frames = drawn ?: lastFrames[id]
+                if (drawn != null) lastFrames[id] = drawn
+                runCatching { manager.updateAppWidget(id, views(context, snapshot, totalMs, frames)) }
             }
         }
 
-        private fun views(context: Context, snapshot: MediaWidgetSnapshot, art: Bitmap?): RemoteViews =
+        private fun views(
+            context: Context,
+            snapshot: MediaWidgetSnapshot,
+            totalMs: Long,
+            frames: BentoFrames?,
+        ): RemoteViews =
             RemoteViews(context.packageName, R.layout.widget_bento).apply {
-                if (art != null) setImageViewBitmap(R.id.widget_bento_bg, art)
+                if (frames != null) {
+                    setImageViewBitmap(R.id.widget_bento_bg, frames.bg)
+                    setImageViewBitmap(R.id.widget_bento_sparkline, frames.sparkline)
+                    setImageViewBitmap(R.id.widget_bento_thumb, frames.thumb)
+                }
+                setTextViewText(
+                    R.id.widget_bento_stat_value,
+                    if (totalMs > 0L) MediaWidgetGlass.formatDurationSummary(totalMs) else "No plays yet",
+                )
                 setTextViewText(
                     R.id.widget_bento_resume_title,
                     if (snapshot.hasTrack) "Resume • ${snapshot.title}" else context.getString(R.string.widget_open_bitchord),

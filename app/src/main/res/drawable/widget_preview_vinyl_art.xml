@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="142dp"
+    android:height="100dp"
+    android:viewportWidth="142"
+    android:viewportHeight="100">
+
+    <!-- Peeking glossy vinyl disc -->
+    <path
+        android:fillColor="#FF14151B"
+        android:pathData="M94,50m-43,0a43,43 0,1 1,86 0a43,43 0,1 1,-86 0" />
+    <path
+        android:pathData="M94,50m-37,0a37,37 0,1 1,74 0a37,37 0,1 1,-74 0"
+        android:strokeColor="#22FFFFFF"
+        android:strokeWidth="1" />
+    <path
+        android:pathData="M94,50m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0"
+        android:strokeColor="#22FFFFFF"
+        android:strokeWidth="1" />
+    <path
+        android:pathData="M94,50m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0"
+        android:strokeColor="#22FFFFFF"
+        android:strokeWidth="1" />
+    <path
+        android:fillColor="#FFE06896"
+        android:pathData="M94,50m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
+    <path
+        android:fillColor="#FF12141A"
+        android:pathData="M94,50m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+
+    <!-- Rounded square album cover sleeve -->
+    <path android:pathData="M14,4 L84,4 A10,10 0 0 1 94,14 L94,86 A10,10 0 0 1 84,96 L14,96 A10,10 0 0 1 4,86 L4,14 A10,10 0 0 1 14,4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="94"
+                android:endY="96"
+                android:startX="4"
+                android:startY="4"
+                android:type="linear">
+                <item android:color="#FFB8649C" android:offset="0" />
+                <item android:color="#FF504884" android:offset="0.55" />
+                <item android:color="#FF1C1F2E" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M14,4 L84,4 A10,10 0 0 1 94,14 L94,86 A10,10 0 0 1 84,96 L14,96 A10,10 0 0 1 4,86 L4,14 A10,10 0 0 1 14,4 Z"
+        android:strokeColor="#38FFFFFF"
+        android:strokeWidth="1" />
+    <!-- Subtle music note hint inside sleeve -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M56,34 L56,57.5 A6.5,6.5 0 1 1 52,51.5 L52,39 L40,42 L40,61.5 A6.5,6.5 0 1 1 36,55.5 L36,38.5 Z" />
+</vector>

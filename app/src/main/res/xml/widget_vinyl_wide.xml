@@ -6,6 +6,8 @@
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minWidth="250dp"
+    android:previewImage="@drawable/widget_preview_vinyl_wide"
+    android:previewLayout="@layout/widget_vinyl_wide_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="4"
