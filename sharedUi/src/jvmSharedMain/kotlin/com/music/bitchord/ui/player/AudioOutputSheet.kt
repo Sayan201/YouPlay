@@ -275,6 +275,8 @@ internal fun AudioOutputSheet(
         }
     }
 
+    val speed = animationSpeed.coerceIn(0.5f, 2.0f)
+
     LaunchedEffect(Unit) {
         if (reduceAnimation) {
             morph.snapOpen()
@@ -283,7 +285,7 @@ internal fun AudioOutputSheet(
             withFrameNanos { }
             placeMorph()
             morph.open()
-            morph.runFrames()
+            morph.runFrames(speed)
         }
     }
 
@@ -297,7 +299,7 @@ internal fun AudioOutputSheet(
                 scope.launch {
                     placeMorph()
                     morph.close()
-                    morph.runFrames()
+                    morph.runFrames(speed)
                     onDismiss()
                 }
             }

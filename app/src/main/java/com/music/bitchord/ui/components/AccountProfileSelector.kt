@@ -84,6 +84,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.res.Configuration
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -103,6 +106,8 @@ fun AccountProfileSelector(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
     drawSurface: Boolean = true,
+    onCardBoundsChanged: ((Rect) -> Unit)? = null,
+    cardModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
@@ -151,6 +156,10 @@ fun AccountProfileSelector(
                 )
                 .widthIn(max = if (isLandscape) 560.dp else 420.dp)
                 .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    onCardBoundsChanged?.invoke(coords.boundsInWindow())
+                }
+                .then(cardModifier)
                 .elasticMenuTouch(enabled = !reduceAnimation)
                 .clip(shape)
                 .then(

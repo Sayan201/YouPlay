@@ -432,6 +432,7 @@ internal fun MainDialogsHost(
     val accountMorph = remember { LiquidMorph() }
     var keepAccountOverlay by remember { mutableStateOf(false) }
     var accountSelectorAnchor by remember { mutableStateOf<Rect?>(null) }
+    var accountCardBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
     val accountDensity = LocalDensity.current
     var accountOverlayOffset by remember { mutableStateOf(Offset.Zero) }
     var accountOverlayWidth by remember { mutableIntStateOf(0) }
@@ -445,7 +446,9 @@ internal fun MainDialogsHost(
             val cardW = (accountOverlayWidth - sidePad * 2f).coerceIn(1f, maxCardW)
             val cardH = with(accountDensity) { 360.dp.toPx() }.coerceAtMost(accountOverlayHeight * 0.65f)
             val cardLeft = (accountOverlayWidth - cardW) / 2f
-            val panelRect = Rect(cardLeft, topPad, cardLeft + cardW, topPad + cardH)
+            val panelRect = accountCardBoundsInWindow
+                ?.translate(-accountOverlayOffset)
+                ?: Rect(cardLeft, topPad, cardLeft + cardW, topPad + cardH)
             val localAnchor = accountSelectorAnchor?.translate(-accountOverlayOffset)
             val minDropPx = with(accountDensity) { 40.dp.toPx() }
             val buttonRect = if (localAnchor != null) {
@@ -494,6 +497,7 @@ internal fun MainDialogsHost(
                 accountMorph.runFrames()
             }
             keepAccountOverlay = false
+            accountCardBoundsInWindow = null
         }
     }
 
@@ -544,44 +548,47 @@ internal fun MainDialogsHost(
                         ),
                 )
             }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val p = accountMorph.share()
-                        alpha = if (accountMorph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
-                        if (!reduceAnimation && accountMorph.isMorphing) {
-                            val away = accountMorph.contentOffset()
-                            translationX = away.x
-                            translationY = away.y
-                            val s = accountMorph.contentScale()
-                            scaleX = s
-                            scaleY = s
-                        }
-                    },
-            ) {
-                AccountProfileSelector(
-                    accounts = googleAccounts,
-                    activeAccountId = activeAccountId,
-                    activeProfileId = activeProfileId,
-                    hazeState = hazeState,
-                    onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
-                    onAddAccount = {
-                        onDismissAccountSelector()
-                        onWebSessionChange(WebSessionMode.SIGN_IN)
-                    },
-                    onRemoveAccount = { selected ->
-                        viewModel.removeAccount(selected.accountId)
-                        onDismissAccountSelector()
-                    },
-                    onOpenSettings = {
-                        onDismissAccountSelector()
-                        onOpenSettings()
-                    },
-                    onDismiss = onDismissAccountSelector,
-                    drawSurface = !accountMorph.isMorphing,
-                )
+            val cardTransform = Modifier.graphicsLayer {
+                val p = accountMorph.share()
+                alpha = if (accountMorph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
+                transformOrigin = TransformOrigin.Center
+                if (!reduceAnimation && accountMorph.isMorphing) {
+                    val away = accountMorph.contentOffset()
+                    translationX = away.x
+                    translationY = away.y
+                    val s = accountMorph.contentScale()
+                    scaleX = s
+                    scaleY = s
+                }
             }
+            AccountProfileSelector(
+                accounts = googleAccounts,
+                activeAccountId = activeAccountId,
+                activeProfileId = activeProfileId,
+                hazeState = hazeState,
+                onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
+                onAddAccount = {
+                    onDismissAccountSelector()
+                    onWebSessionChange(WebSessionMode.SIGN_IN)
+                },
+                onRemoveAccount = { selected ->
+                    viewModel.removeAccount(selected.accountId)
+                    onDismissAccountSelector()
+                },
+                onOpenSettings = {
+                    onDismissAccountSelector()
+                    onOpenSettings()
+                },
+                onDismiss = onDismissAccountSelector,
+                drawSurface = !accountMorph.isMorphing,
+                onCardBoundsChanged = { bounds ->
+                    if (accountCardBoundsInWindow != bounds) {
+                        accountCardBoundsInWindow = bounds
+                        placeAccountMorph()
+                    }
+                },
+                cardModifier = cardTransform,
+            )
         }
     }
 
