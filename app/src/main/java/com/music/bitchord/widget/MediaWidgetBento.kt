@@ -25,9 +25,9 @@ import kotlin.math.roundToInt
 
 /**
  * Widget #4: **Listening Bento & Quick Mixes** (4×2).
- * Uses native `RemoteViews` tiles, header, and bottom Resume pill thumbnail so
- * alignment stays crisp across phones and tablets; only the glass backdrop and
- * 7-day sparkline bars are drawn into bitmaps.
+ * Uses native `RemoteViews` tiles, header, and bottom Resume pill (with prev / play / next
+ * controls and square album thumbnail) so alignment stays crisp across phones and tablets;
+ * Quick Mix tiles render as square `fitCenter` bitmaps so they scale cleanly with display size.
  */
 class MediaWidgetBento : AppWidgetProvider() {
 
@@ -74,6 +74,13 @@ class MediaWidgetBento : AppWidgetProvider() {
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val lastFrames = ConcurrentHashMap<Int, BentoFrames>()
+        private val mixTiles: List<Bitmap> by lazy {
+            listOf(
+                MediaWidgetGlass.renderMixTile(MIX_TILE_PX, 0),
+                MediaWidgetGlass.renderMixTile(MIX_TILE_PX, 1),
+                MediaWidgetGlass.renderMixTile(MIX_TILE_PX, 2),
+            )
+        }
         @Volatile private var refreshJob: kotlinx.coroutines.Job? = null
 
         init {
@@ -84,6 +91,9 @@ class MediaWidgetBento : AppWidgetProvider() {
         private const val FALLBACK_H_DP = 160
         private const val RENDER_TIMEOUT_MS = 8_000L
         private const val MAX_BITMAP_PX = 1_200f
+        private const val MIX_TILE_PX = 192
+        private const val ALPHA_ENABLED = 255
+        private const val ALPHA_DISABLED = 90
 
         internal fun refresh(context: Context) {
             val app = context.applicationContext
@@ -155,6 +165,9 @@ class MediaWidgetBento : AppWidgetProvider() {
                     setImageViewBitmap(R.id.widget_bento_sparkline, frames.sparkline)
                     setImageViewBitmap(R.id.widget_bento_thumb, frames.thumb)
                 }
+                setImageViewBitmap(R.id.widget_bento_supermix_icon, mixTiles[0])
+                setImageViewBitmap(R.id.widget_bento_liked_icon, mixTiles[1])
+                setImageViewBitmap(R.id.widget_bento_library_icon, mixTiles[2])
                 setTextViewText(
                     R.id.widget_bento_stat_value,
                     if (totalMs > 0L) MediaWidgetGlass.formatDurationSummary(totalMs) else "No plays yet",
@@ -171,7 +184,16 @@ class MediaWidgetBento : AppWidgetProvider() {
                     R.id.widget_toggle,
                     if (snapshot.isPlaying) R.drawable.ic_widget_pause_dark else R.drawable.ic_widget_play_dark,
                 )
+                setContentDescription(
+                    R.id.widget_toggle,
+                    context.getString(if (snapshot.isPlaying) R.string.widget_pause else R.string.widget_play),
+                )
+                setInt(R.id.widget_previous, "setImageAlpha", if (snapshot.hasPrevious) ALPHA_ENABLED else ALPHA_DISABLED)
+                setInt(R.id.widget_next, "setImageAlpha", if (snapshot.hasNext) ALPHA_ENABLED else ALPHA_DISABLED)
+                setInt(R.id.widget_toggle, "setImageAlpha", if (snapshot.hasTrack) ALPHA_ENABLED else ALPHA_DISABLED)
+                setOnClickPendingIntent(R.id.widget_previous, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_PREVIOUS))
                 setOnClickPendingIntent(R.id.widget_toggle, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_TOGGLE))
+                setOnClickPendingIntent(R.id.widget_next, MediaWidgetActions.pendingIntent(context, MediaWidgetActions.ACTION_NEXT))
                 setOnClickPendingIntent(R.id.widget_bento_supermix, shortcutIntent(context, 31, PlayerDeepLink.DEST_SUPERMIX))
                 setOnClickPendingIntent(R.id.widget_bento_liked, shortcutIntent(context, 32, PlayerDeepLink.DEST_LIKED))
                 setOnClickPendingIntent(R.id.widget_bento_replay, shortcutIntent(context, 33, PlayerDeepLink.DEST_LIBRARY))

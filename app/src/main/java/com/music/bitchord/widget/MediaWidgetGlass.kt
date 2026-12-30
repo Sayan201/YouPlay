@@ -256,6 +256,30 @@ internal object MediaWidgetGlass {
         return out
     }
 
+    /**
+     * Renders a crisp square gradient Quick Mix icon tile (`0` = Supermix, `1` = Liked,
+     * `2` = Library) meant for a `fitCenter` ImageView so it scales automatically across
+     * phones, foldables, and tablets without clipping or distorting.
+     */
+    fun renderMixTile(sizePx: Int, index: Int): Bitmap {
+        val s = sizePx.coerceAtLeast(48)
+        val out = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val (c1, c2) = when (index) {
+            0 -> Color.rgb(122, 92, 255) to Color.rgb(255, 112, 166)
+            1 -> Color.rgb(255, 64, 112) to Color.rgb(132, 92, 255)
+            else -> Color.rgb(48, 178, 255) to Color.rgb(168, 86, 255)
+        }
+        val rect = RectF(0f, 0f, s.toFloat(), s.toFloat())
+        val radius = s * 0.23f
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, s.toFloat(), s.toFloat(), c1, c2, Shader.TileMode.CLAMP)
+        }
+        canvas.drawRoundRect(rect, radius, radius, bgPaint)
+        drawMixGlyph(canvas, index, s / 2f, s / 2f, s * 0.25f)
+        return out
+    }
+
     internal fun shiftHuePublic(color: Int, delta: Float): Int = shiftHue(color, delta)
 
     private const val COMPACT_PAD_DP = 12f

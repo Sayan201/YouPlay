@@ -253,12 +253,30 @@
             </LinearLayout>
 
             <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="@drawable/widget_transport_button"
+                android:contentDescription="@string/widget_previous"
+                android:padding="5dp"
+                android:src="@drawable/ic_widget_previous" />
+
+            <ImageView
                 android:layout_width="28dp"
                 android:layout_height="28dp"
+                android:layout_marginLeft="3dp"
+                android:layout_marginRight="3dp"
                 android:background="@drawable/widget_play_circle_white"
                 android:contentDescription="@string/widget_play"
                 android:padding="6.5dp"
                 android:src="@drawable/ic_widget_play_dark" />
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="@drawable/widget_transport_button"
+                android:contentDescription="@string/widget_next"
+                android:padding="5dp"
+                android:src="@drawable/ic_widget_next" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
