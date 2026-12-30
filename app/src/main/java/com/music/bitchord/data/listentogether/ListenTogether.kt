@@ -629,6 +629,42 @@ object ListenTogether {
     private val localServer = LocalPartyServer()
     @Volatile
     private var hostingLocal = false
+    @Volatile
+    private var localServerOwned = false
+
+    private fun isOwnedLocalServerTarget(targetBase: String, targetCode: String): Boolean {
+        if (!localServerOwned) return false
+        val ownedPort = localServer.port
+        if (ownedPort <= 0) return false
+        val activeCode = localServer.activePartyCode ?: return false
+        if (!targetCode.equals(activeCode, ignoreCase = true)) return false
+        return runCatching {
+            val uri = URI(targetBase)
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "http" && scheme != "ws") return@runCatching false
+            val port = if (uri.port > 0) uri.port else 80
+            if (port != ownedPort) return@runCatching false
+            val host = uri.host?.lowercase()?.removePrefix("[")?.removeSuffix("]") ?: return@runCatching false
+            if (host == "localhost" || host == "127.0.0.1" || host == "::1") return@runCatching true
+            val ifaces = java.net.NetworkInterface.getNetworkInterfaces() ?: return@runCatching false
+            while (ifaces.hasMoreElements()) {
+                val addrs = ifaces.nextElement().inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val ip = addrs.nextElement().hostAddress?.substringBefore('%')?.lowercase() ?: continue
+                    if (ip == host) return@runCatching true
+                }
+            }
+            false
+        }.getOrDefault(false)
+    }
+
+    private fun stopOwnedLocalServer() {
+        if (!localServerOwned) return
+        LocalPartyDiscovery.stopAdvertising()
+        localServer.stop()
+        localServerOwned = false
+        hostingLocal = false
+    }
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -807,6 +843,7 @@ object ListenTogether {
             runCatching {
                 val lanIp = findLocalLanIpv4()
                 val boundPort = localServer.start()
+                localServerOwned = true
                 hostingLocal = true
                 val loopbackBase = "http://127.0.0.1:$boundPort"
                 val shareableUrl = lanIp?.let { "http://$it:$boundPort" }
@@ -849,11 +886,7 @@ object ListenTogether {
                 connect()
                 membership.code
             }.onFailure { failure ->
-                if (hostingLocal) {
-                    LocalPartyDiscovery.stopAdvertising()
-                    localServer.stop()
-                    hostingLocal = false
-                }
+                stopOwnedLocalServer()
                 _state.update { it.copy(error = failure.displayMessage()) }
             }
         }
@@ -1159,10 +1192,8 @@ object ListenTogether {
                 session = null
                 runCatching { lanSession?.close() }
                 lanSession = null
-                if (hostingLocal) {
-                    LocalPartyDiscovery.stopAdvertising()
-                    localServer.stop()
-                    hostingLocal = false
+                if (!isOwnedLocalServerTarget(targetBase, membership.code)) {
+                    stopOwnedLocalServer()
                 }
 
                 // Commit active party server authority
@@ -1199,9 +1230,17 @@ object ListenTogether {
     }
 
     /** Give up this device's slot. The party carries on without it. */
-    suspend fun leaveParty() = switchMutex.withLock {
+    suspend fun leaveParty() = leavePartyInternal(expectedCode = null, stopLocalServer = true)
+
+    private suspend fun leavePartyInternal(
+        expectedCode: String?,
+        stopLocalServer: Boolean,
+    ) = switchMutex.withLock {
         withContext(Dispatchers.IO) {
             val code = _state.value.code
+            if (expectedCode != null && !expectedCode.equals(code, ignoreCase = true)) {
+                return@withContext
+            }
             val held = token
             val currentServer = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase())
             val wasHosting = hostingLocal
@@ -1211,16 +1250,17 @@ object ListenTogether {
             session = null
             runCatching { lanSession?.close() }
             lanSession = null
-            if (wasHosting) {
-                LocalPartyDiscovery.stopAdvertising()
-                localServer.stop()
+            if (stopLocalServer) {
+                stopOwnedLocalServer()
+            } else if (localServerOwned) {
+                LocalPartyDiscovery.refreshAdvertising(localServer::liveStats, localServer.port)
             }
             clock.reset()
             token = null
             activePartyServerBase = null
             clearPartySession()
             _state.value = State()
-            if (!wasHosting && code != null && held != null) {
+            if (!wasHosting && stopLocalServer && code != null && held != null) {
                 releaseStaleSlotOnServer(currentServer, code, held)
             }
         }
@@ -1663,10 +1703,19 @@ object ListenTogether {
                 // A removal is the one kind worth remembering: the code goes on
                 // this device's own shut-out list before the state carrying it
                 // is torn down. See [recentKicks].
-                if (frame["reason"]?.jsonPrimitive?.content == "kicked") {
+                val byeReason = frame["reason"]?.jsonPrimitive?.content
+                val byeCode = frame["code"]?.jsonPrimitive?.content
+                if (byeReason == "kicked") {
                     _state.value.code?.let(::recordKick)
                 }
-                scope.launch { leaveParty() }
+                val expectedCode = byeCode ?: _state.value.code
+                val stopHostedServer = byeReason != "party_replaced"
+                scope.launch {
+                    leavePartyInternal(
+                        expectedCode = expectedCode,
+                        stopLocalServer = stopHostedServer,
+                    )
+                }
             }
         }
     }

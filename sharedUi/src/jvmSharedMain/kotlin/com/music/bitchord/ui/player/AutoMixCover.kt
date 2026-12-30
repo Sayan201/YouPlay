@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.painter.Painter
@@ -323,7 +324,7 @@ internal fun AutoMixIncomingStill(
     generation: Long,
     blur: Boolean = true,
 ) {
-    val appReduced = PlayerSettings.reduceAnimation.collectAsState()
+    val appReduced = PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val systemMotion = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val reducedMotion = remember(appReduced, systemMotion) { { appReduced.value || systemMotion?.scaleFactor == 0f } }
     val soft = if (blur && !blurEffectSupported) {
