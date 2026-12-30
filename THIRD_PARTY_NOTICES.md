@@ -77,7 +77,7 @@ YouPlay (`Copyright (C) 2026 Sayan (@Sayan201)`) — downstream fork of ChordPla
 
 ### Copyleft & Weak-Copyleft Dependencies
 - **InnerTubeX** (`com.github.MetrolistGroup.innertubex:innertubex-android:v0.14.0` / `innertubex:v0.14.0`) — MetrolistGroup — **GPL-3.0**
-- **NewPipeExtractor** (`com.github.TeamNewPipe:NewPipeExtractor:v0.26.3`) — Team NewPipe — **GPL-3.0-or-later**
+- **NewPipeExtractor** (`com.github.TeamNewPipe:NewPipeExtractor:v0.27.2`) — Team NewPipe — **GPL-3.0-or-later**
 - **Mozilla Rhino** (`org.mozilla:rhino:1.8.1`, `org.mozilla:rhino-engine:1.8.1`) — Mozilla Foundation & Rhino contributors — **MPL-2.0** ([LICENSES/MPL-2.0.txt](LICENSES/MPL-2.0.txt))
 
 ### Permissive Dependencies (Apache-2.0 / MIT / BSD / Unlicense)

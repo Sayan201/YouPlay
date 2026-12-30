@@ -303,12 +303,12 @@ val newPipeExtractorRaw = configurations.create("newPipeExtractorRaw") {
     isCanBeConsumed = false
 }
 dependencies {
-    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
+    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
 }
 val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>(
     "stripNewPipeExtractorUtils"
 ) {
-    archiveFileName.set("NewPipeExtractor-v0.26.3-noutils.jar")
+    archiveFileName.set("NewPipeExtractor-v0.27.2-noutils.jar")
     destinationDirectory.set(layout.buildDirectory.dir("stripped-libs"))
     from(provider { newPipeExtractorRaw.map { zipTree(it) } }) {
         // The class itself, plus any nested or synthetic siblings the upstream
@@ -414,11 +414,10 @@ dependencies {
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.14.0")
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
-    // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
-    // "Could not parse deobfuscation function" on the current player build, which blocks
-    // WEB_REMIX's ciphered formats entirely. v0.26.3 solves the same signatures cleanly
-    // against the same player JS — confirmed side by side against PixelMusic-ref, which
-    // pins v0.26.3 and doesn't hit the parse failure.
+    // Upgraded from v0.26.3 to v0.27.2 (Java 17, updated n-sig parsing, service worker
+    // client version extraction, HTTP status validation, Kotlin 2.5.0). Transitive deps
+    // verified against NewPipeExtractor-v0.27.2.pom (rhino stays 1.8.1 upstream; 1.9.0+
+    // raises Android minSdk note #1423).
     //
     // Consumed as a stripped jar rather than as the module, so its own
     // Utils.class does not reach dexing. See newPipeExtractorStripped above; the
