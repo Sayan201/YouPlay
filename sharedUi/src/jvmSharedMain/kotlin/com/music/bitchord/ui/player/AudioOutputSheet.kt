@@ -69,6 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -76,7 +78,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,7 +93,9 @@ import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.components.LiquidMorph
 import com.music.bitchord.ui.components.elasticMenuTouch
+import com.music.bitchord.ui.components.liquidDropsMask
 import com.music.bitchord.ui.components.menuFrost
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import com.music.bitchord.ui.haptics.Haptic
@@ -99,6 +105,7 @@ import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameNanos
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -186,6 +193,7 @@ internal fun AudioOutputSheet(
     onOpenCast: () -> Unit,
     onOpenSources: (() -> Unit)? = null,
     accentColor: Color? = null,
+    anchor: Rect? = null,
     modifier: Modifier = Modifier,
 ) {
     val outputs = rememberAudioOutputs()
@@ -195,18 +203,27 @@ internal fun AudioOutputSheet(
     val autoSwitchHqAudio = PlayerSettings.autoSwitchHqAudio?.collectAsStateWithLifecycle()?.value
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlass by PlayerSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlass by PlayerSettings.premiumGlass.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val animationSpeed by PlayerSettings.playerAnimationSpeed.collectAsStateWithLifecycle()
     val useLiquidGlassSurface = liquidGlass && !reduceDynamicBlur
+    val usePremiumGlass = useLiquidGlassSurface && premiumGlass
 
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val slideOffsetPx = with(density) { 44.dp.toPx() }
-    val enterProgress = remember { Animatable(0f) }
+    val sheetCornerPx = with(density) { 30.dp.toPx() }
+    val minDropPx = with(density) { 42.dp.toPx() }
+    val morph = remember { LiquidMorph() }
     var dismissing by remember { mutableStateOf(false) }
 
-    var dragY by remember { mutableFloatStateOf(0f) }
+    var overlayOffset by remember { mutableStateOf(Offset.Zero) }
+    var overlayWidth by remember { mutableIntStateOf(0) }
+    var overlayHeight by remember { mutableIntStateOf(0) }
+    var sheetPosInOverlay by remember { mutableStateOf(Offset.Zero) }
+    var sheetWidth by remember { mutableIntStateOf(0) }
     var sheetHeight by remember { mutableIntStateOf(0) }
+
+    var dragY by remember { mutableFloatStateOf(0f) }
     var isVolumeInteracting by remember { mutableStateOf(false) }
     val animatedDragYState = animateFloatAsState(
         targetValue = dragY,
@@ -218,34 +235,78 @@ internal fun AudioOutputSheet(
     )
     val scrollState = rememberScrollState()
 
+    val effectiveAccent = accentColor ?: Color(0xFF4F5D8A)
+    val tintedDarkBase = remember(effectiveAccent) {
+        lerpColor(Color(0xFF14151B), effectiveAccent, 0.16f)
+    }
+    val morphFrostStyle = remember(tintedDarkBase) { menuFrost(tintedDarkBase, alpha = 0.22f) }
+    val morphRim = remember(reduceDynamicBlur, effectiveAccent, usePremiumGlass) {
+        when {
+            reduceDynamicBlur -> effectiveAccent.copy(alpha = 0.36f)
+            usePremiumGlass -> Color.White.copy(alpha = 0.46f)
+            else -> Color.White.copy(alpha = 0.34f)
+        }
+    }
+
+    val placeMorph: () -> Unit = {
+        if (overlayWidth > 0 && overlayHeight > 0 && sheetWidth > 0 && sheetHeight > 0) {
+            val panelRect = Rect(
+                sheetPosInOverlay.x,
+                sheetPosInOverlay.y,
+                sheetPosInOverlay.x + sheetWidth,
+                sheetPosInOverlay.y + sheetHeight,
+            )
+            val localAnchor = anchor?.translate(-overlayOffset)
+            val buttonRect = if (localAnchor != null) {
+                val bw = localAnchor.width.coerceAtLeast(minDropPx)
+                val bh = localAnchor.height.coerceAtLeast(minDropPx)
+                Rect(
+                    localAnchor.center.x - bw / 2f,
+                    localAnchor.center.y - bh / 2f,
+                    localAnchor.center.x + bw / 2f,
+                    localAnchor.center.y + bh / 2f,
+                )
+            } else {
+                val cx = overlayWidth / 2f
+                val cy = (overlayHeight - with(density) { 40.dp.toPx() }).coerceAtLeast(minDropPx)
+                Rect(cx - minDropPx * 0.9f, cy - minDropPx / 2f, cx + minDropPx * 0.9f, cy + minDropPx / 2f)
+            }
+            morph.place(
+                panel = panelRect,
+                button = buttonRect,
+                cornerPx = sheetCornerPx,
+                anchorY = 1f,
+                density = density.density,
+            )
+        }
+    }
+
     val speed = animationSpeed.coerceIn(0.5f, 2.0f)
 
     LaunchedEffect(Unit) {
         if (reduceAnimation) {
-            enterProgress.snapTo(1f)
+            morph.snapOpen()
         } else {
-            enterProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.86f,
-                    stiffness = 460f * speed * speed,
-                ),
-            )
+            withFrameNanos { }
+            withFrameNanos { }
+            placeMorph()
+            morph.open()
+            morph.runFrames(speed)
         }
     }
 
     val requestDismiss: () -> Unit = {
         if (!dismissing) {
             dismissing = true
+            dragY = 0f
             if (reduceAnimation) {
+                morph.snapClosed()
                 onDismiss()
             } else {
                 scope.launch {
-                    val outDuration = (200f / speed).roundToInt().coerceIn(80, 340)
-                    enterProgress.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(durationMillis = outDuration, easing = DreamyEaseOutEasing),
-                    )
+                    placeMorph()
+                    morph.close()
+                    morph.runFrames(speed)
                     onDismiss()
                 }
             }
@@ -258,10 +319,16 @@ internal fun AudioOutputSheet(
         modifier = modifier
             .fillMaxSize()
             .containSheetGestures()
+            .onGloballyPositioned {
+                overlayOffset = it.positionInWindow()
+                overlayWidth = it.size.width
+                overlayHeight = it.size.height
+                placeMorph()
+            }
             // Read animated progress only in draw/layer phases so open, close,
             // and drag animations never recompose the sheet body every frame.
             .drawBehind {
-                val p = enterProgress.value.coerceIn(0f, 1f)
+                val p = morph.share()
                 val dragAlpha = if (sheetHeight > 0) {
                     (1f - animatedDragYState.value / sheetHeight).coerceIn(0f, 1f)
                 } else {
@@ -276,59 +343,135 @@ internal fun AudioOutputSheet(
             ),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // Full-overlay liquid metaball neck (fades cleanly under the real glass sheet).
+        if (morph.isMorphing) {
+            val morphGlassModifier = if (!reduceDynamicBlur) {
+                PlayerPlatform.host.playerModalMorphGlassModifier(
+                    accentColor = accentColor,
+                    freezeGeometry = { dismissing || dragY > 0f },
+                    panelBounds = { morph.drops().panel },
+                )
+            } else {
+                null
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = morph.surfaceAlpha() * (1f - morph.settledBlend())
+                        translationY = animatedDragYState.value
+                    }
+                    .liquidDropsMask(
+                        drops = morph::drops,
+                        rimColor = morphRim,
+                        enabled = true,
+                        premium = usePremiumGlass,
+                    )
+                    .then(
+                        when {
+                            reduceDynamicBlur -> Modifier.background(tintedDarkBase.copy(alpha = 0.95f))
+                            morphGlassModifier != null -> morphGlassModifier
+                            else -> Modifier
+                                .optimizedHazeEffect(state = hazeState, style = morphFrostStyle)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = 0.20f),
+                                            effectiveAccent.copy(alpha = 0.14f),
+                                            tintedDarkBase.copy(alpha = 0.28f),
+                                        ),
+                                    ),
+                                )
+                        },
+                    ),
+            )
+        }
+
         val surfaceModifier = playerModalSurfaceModifier(
             shape = AUDIO_SHEET_SHAPE,
             hazeState = hazeState,
             accentColor = accentColor,
             reduceDynamicBlur = reduceDynamicBlur,
-            freezeGeometry = { dismissing || dragY > 0f || enterProgress.isRunning },
+            freezeGeometry = { dismissing || dragY > 0f || (morph.isMorphing && morph.settledBlend() < 0.99f) },
         )
 
-        Column(
+        Box(
             modifier = Modifier
                 .widthIn(max = DRAWER_MAX_WIDTH)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .heightIn(max = 560.dp)
+                .onGloballyPositioned { coords ->
+                    sheetPosInOverlay = coords.positionInWindow() - overlayOffset
+                    sheetWidth = coords.size.width
+                    sheetHeight = coords.size.height
+                    placeMorph()
+                }
                 .onSizeChanged { sheetHeight = it.height }
                 .graphicsLayer {
-                    val p = enterProgress.value.coerceIn(0f, 1f)
-                    alpha = p
-                    val enterOffset = if (reduceAnimation) 0f else (1f - p) * slideOffsetPx
-                    translationY = enterOffset + animatedDragYState.value
-                    if (!reduceAnimation) {
-                        val s = lerp(0.95f, 1f, p)
+                    val isMorph = morph.isMorphing
+                    if (!reduceAnimation && isMorph) {
+                        val away = morph.contentOffset()
+                        translationX = away.x
+                        translationY = away.y + animatedDragYState.value
+                        val s = morph.contentScale()
                         scaleX = s
                         scaleY = s
+                    } else {
+                        translationX = 0f
+                        translationY = animatedDragYState.value
+                        scaleX = 1f
+                        scaleY = 1f
                     }
                 }
-                .elasticMenuTouch(enabled = !reduceAnimation && !isVolumeInteracting)
-                .shadow(elevation = 24.dp, shape = AUDIO_SHEET_SHAPE, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
-                .then(surfaceModifier)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                )
-                .pointerInput(sheetHeight) {
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            if (sheetHeight > 0 && dragY > sheetHeight * SHEET_DISMISS_FRACTION) {
-                                requestDismiss()
-                            } else {
-                                dragY = 0f
-                            }
-                        },
-                        onDragCancel = { dragY = 0f },
-                    ) { _, delta ->
-                        dragY = (dragY + delta).coerceAtLeast(0f)
-                    }
-                }
-                .padding(horizontal = 16.dp)
-                .padding(top = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .elasticMenuTouch(enabled = !reduceAnimation && !isVolumeInteracting),
         ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        alpha = if (morph.isSettledOpen) 1f else morph.settledBlend()
+                    }
+                    .shadow(
+                        elevation = 24.dp,
+                        shape = AUDIO_SHEET_SHAPE,
+                        ambientColor = Color.Black.copy(alpha = 0.35f),
+                        spotColor = Color.Black.copy(alpha = 0.35f),
+                    )
+                    .then(surfaceModifier),
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val p = morph.share()
+                        alpha = if (morph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
+                    }
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {},
+                    )
+                    .pointerInput(sheetHeight) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (sheetHeight > 0 && dragY > sheetHeight * SHEET_DISMISS_FRACTION) {
+                                    requestDismiss()
+                                } else {
+                                    dragY = 0f
+                                }
+                            },
+                            onDragCancel = { dragY = 0f },
+                        ) { _, delta ->
+                            dragY = (dragY + delta).coerceAtLeast(0f)
+                        }
+                    }
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             Box(
                 Modifier
                     .padding(bottom = 12.dp)
@@ -450,6 +593,7 @@ internal fun AudioOutputSheet(
                     )
                 }
             }
+        }
         }
     }
 }

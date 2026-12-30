@@ -14,6 +14,7 @@ package com.music.bitchord.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +48,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
@@ -59,22 +61,35 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.ui.components.LiquidMorph
+import com.music.bitchord.ui.components.isGlassSupported
+import com.music.bitchord.ui.components.liquidDropsMask
+import com.music.bitchord.ui.components.liquidGlass
+import com.music.bitchord.ui.components.optimizedHazeEffect
 import com.music.bitchord.R
 import com.music.bitchord.auth.DiscordLoginScreen
 import com.music.bitchord.auth.GoogleAccountSession
@@ -90,6 +105,7 @@ import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.webdav.WebDavUploads
+import com.music.bitchord.ui.components.AccountAnchor
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.AppLanguageDialog
 import com.music.bitchord.ui.components.BulkAddProgressDialog
@@ -416,84 +432,185 @@ internal fun MainDialogsHost(
         BackHandler(onBack = onDismissAccountSelector)
     }
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val popEaseOut = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val premiumGlassActive by AppSettings.premiumGlass.collectAsStateWithLifecycle()
+    val isLiquidGlassAccount = liquidGlassActive && isGlassSupported()
+    val isPremiumGlassAccount = isLiquidGlassAccount && premiumGlassActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val accountMorph = remember { LiquidMorph() }
+    var keepAccountOverlay by remember { mutableStateOf(false) }
+    var accountSelectorAnchor by remember { mutableStateOf<Rect?>(null) }
+    var accountCardBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+    val accountDensity = LocalDensity.current
+    var accountOverlayOffset by remember { mutableStateOf(Offset.Zero) }
+    var accountOverlayWidth by remember { mutableIntStateOf(0) }
+    var accountOverlayHeight by remember { mutableIntStateOf(0) }
 
-    AnimatedVisibility(
-        visible = showAccountSelector,
-        enter = if (reduceAnimation) {
-            EnterTransition.None
+    val placeAccountMorph: () -> Unit = {
+        if (accountOverlayWidth > 0 && accountOverlayHeight > 0) {
+            val sidePad = with(accountDensity) { 20.dp.toPx() }
+            val topPad = with(accountDensity) { 56.dp.toPx() }
+            val maxCardW = with(accountDensity) { 420.dp.toPx() }
+            val cardW = (accountOverlayWidth - sidePad * 2f).coerceIn(1f, maxCardW)
+            val cardH = with(accountDensity) { 360.dp.toPx() }.coerceAtMost(accountOverlayHeight * 0.65f)
+            val cardLeft = (accountOverlayWidth - cardW) / 2f
+            val panelRect = accountCardBoundsInWindow
+                ?.translate(-accountOverlayOffset)
+                ?: Rect(cardLeft, topPad, cardLeft + cardW, topPad + cardH)
+            val localAnchor = accountSelectorAnchor?.translate(-accountOverlayOffset)
+            val minDropPx = with(accountDensity) { 40.dp.toPx() }
+            val buttonRect = if (localAnchor != null) {
+                val bw = localAnchor.width.coerceAtLeast(minDropPx)
+                val bh = localAnchor.height.coerceAtLeast(minDropPx)
+                Rect(
+                    localAnchor.center.x - bw / 2f,
+                    localAnchor.center.y - bh / 2f,
+                    localAnchor.center.x + bw / 2f,
+                    localAnchor.center.y + bh / 2f,
+                )
+            } else {
+                val cx = (panelRect.right - with(accountDensity) { 28.dp.toPx() })
+                val cy = with(accountDensity) { 32.dp.toPx() }
+                Rect(cx - minDropPx / 2f, cy - minDropPx / 2f, cx + minDropPx / 2f, cy + minDropPx / 2f)
+            }
+            accountMorph.place(
+                panel = panelRect,
+                button = buttonRect,
+                cornerPx = with(accountDensity) { 28.dp.toPx() },
+                anchorY = 0f,
+                density = accountDensity.density,
+            )
+        }
+    }
+
+    LaunchedEffect(showAccountSelector) {
+        if (showAccountSelector) {
+            accountSelectorAnchor = AccountAnchor.consume()
+            keepAccountOverlay = true
+            if (reduceAnimation) {
+                accountMorph.snapOpen()
+            } else {
+                withFrameNanos { }
+                withFrameNanos { }
+                placeAccountMorph()
+                accountMorph.open()
+                accountMorph.runFrames()
+            }
+        } else if (keepAccountOverlay) {
+            if (reduceAnimation) {
+                accountMorph.snapClosed()
+            } else {
+                placeAccountMorph()
+                accountMorph.close()
+                accountMorph.runFrames()
+            }
+            keepAccountOverlay = false
+            accountCardBoundsInWindow = null
+        }
+    }
+
+    if (keepAccountOverlay) {
+        val surfaceColor = MaterialTheme.colorScheme.surface
+        val rimColor = if (isPremiumGlassAccount) {
+            Color.White.copy(alpha = 0.42f)
         } else {
-            fadeIn(animationSpec = tween(durationMillis = 220, easing = popEaseOut))
-        },
-        exit = if (reduceAnimation) {
-            ExitTransition.None
-        } else {
-            fadeOut(animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing))
-        },
-    ) {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.48f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismissAccountSelector,
-                ),
-        )
-    }
-
-    AnimatedVisibility(
-        visible = showAccountSelector,
-        enter = if (reduceAnimation) {
-            EnterTransition.None
-        } else {
-            fadeIn(animationSpec = tween(durationMillis = 180, easing = popEaseOut)) +
-                scaleIn(
-                    initialScale = 0.90f,
-                    transformOrigin = TransformOrigin(0.85f, 0.08f),
-                    animationSpec = tween(durationMillis = 280, easing = popEaseOut),
-                ) +
-                slideInVertically(
-                    initialOffsetY = { -it / 16 },
-                    animationSpec = tween(durationMillis = 280, easing = popEaseOut),
+                .onGloballyPositioned {
+                    accountOverlayOffset = it.positionInWindow()
+                    accountOverlayWidth = it.size.width
+                    accountOverlayHeight = it.size.height
+                    placeAccountMorph()
+                },
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = accountMorph.share() }
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.48f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = showAccountSelector,
+                        onClick = onDismissAccountSelector,
+                    ),
+            )
+            if (accountMorph.isMorphing) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = accountMorph.surfaceAlpha() * (1f - accountMorph.settledBlend())
+                        }
+                        .liquidDropsMask(
+                            drops = accountMorph::drops,
+                            rimColor = rimColor,
+                            enabled = true,
+                            premium = isPremiumGlassAccount,
+                        )
+                        .then(
+                            when {
+                                reduceDynamicBlur -> Modifier.background(surfaceColor.copy(alpha = 0.96f))
+                                isLiquidGlassAccount -> Modifier.liquidGlass(
+                                    shape = RoundedCornerShape(0.dp),
+                                    castsShadow = false,
+                                )
+                                else -> Modifier.optimizedHazeEffect(
+                                    state = hazeState,
+                                    style = HazeMaterials.thin(surfaceColor),
+                                )
+                            },
+                        ),
                 )
-        },
-        exit = if (reduceAnimation) {
-            ExitTransition.None
-        } else {
-            fadeOut(animationSpec = tween(durationMillis = 150, easing = FastOutLinearInEasing)) +
-                scaleOut(
-                    targetScale = 0.94f,
-                    transformOrigin = TransformOrigin(0.85f, 0.08f),
-                    animationSpec = tween(durationMillis = 170, easing = FastOutLinearInEasing),
-                ) +
-                slideOutVertically(
-                    targetOffsetY = { -it / 24 },
-                    animationSpec = tween(durationMillis = 170, easing = FastOutLinearInEasing),
-                )
-        },
-    ) {
-        AccountProfileSelector(
-            accounts = googleAccounts,
-            activeAccountId = activeAccountId,
-            activeProfileId = activeProfileId,
-            hazeState = hazeState,
-            onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
-            onAddAccount = {
-                onDismissAccountSelector()
-                onWebSessionChange(WebSessionMode.SIGN_IN)
-            },
-            onRemoveAccount = { selected ->
-                viewModel.removeAccount(selected.accountId)
-                onDismissAccountSelector()
-            },
-            onOpenSettings = {
-                onDismissAccountSelector()
-                onOpenSettings()
-            },
-            onDismiss = onDismissAccountSelector,
-        )
+            }
+            val cardTransform = Modifier.graphicsLayer {
+                transformOrigin = TransformOrigin.Center
+                if (!reduceAnimation && accountMorph.isMorphing) {
+                    val away = accountMorph.contentOffset()
+                    translationX = away.x
+                    translationY = away.y
+                    val s = accountMorph.contentScale()
+                    scaleX = s
+                    scaleY = s
+                }
+            }
+            AccountProfileSelector(
+                accounts = googleAccounts,
+                activeAccountId = activeAccountId,
+                activeProfileId = activeProfileId,
+                hazeState = hazeState,
+                onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
+                onAddAccount = {
+                    onDismissAccountSelector()
+                    onWebSessionChange(WebSessionMode.SIGN_IN)
+                },
+                onRemoveAccount = { selected ->
+                    viewModel.removeAccount(selected.accountId)
+                    onDismissAccountSelector()
+                },
+                onOpenSettings = {
+                    onDismissAccountSelector()
+                    onOpenSettings()
+                },
+                onDismiss = onDismissAccountSelector,
+                drawSurface = true,
+                surfaceAlpha = { if (accountMorph.isSettledOpen) 1f else accountMorph.settledBlend() },
+                contentAlpha = {
+                    val p = accountMorph.share()
+                    if (accountMorph.isSettledOpen) 1f else ((p - 0.14f) / 0.54f).coerceIn(0f, 1f)
+                },
+                onCardBoundsChanged = { bounds ->
+                    if (accountCardBoundsInWindow != bounds) {
+                        accountCardBoundsInWindow = bounds
+                        placeAccountMorph()
+                    }
+                },
+                cardModifier = cardTransform,
+            )
+        }
     }
 
     if (showAppLanguage) {

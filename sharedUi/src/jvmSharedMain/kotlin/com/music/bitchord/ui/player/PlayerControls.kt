@@ -136,6 +136,7 @@ import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.settings.TrackAnalysisState
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import java.util.Locale
@@ -1422,6 +1423,7 @@ private fun OutputPartyPill(
             iconSize = PILL_EARBUDS_SIZE,
             contentDescription = stringResource(Res.string.audio_output),
             onClick = onOutput,
+            recordMenuAnchor = true,
             interactionSource = outputInteraction,
         )
         PillDivider()
@@ -1475,6 +1477,7 @@ private fun PillSegment(
     width: Dp = PILL_SEGMENT_WIDTH,
     accentColor: Color? = null,
     secondaryAccent: Color? = null,
+    recordMenuAnchor: Boolean = false,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val haptics = rememberHaptics()
@@ -1489,6 +1492,7 @@ private fun PillSegment(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
+            .then(if (recordMenuAnchor) Modifier.menuAnchor() else Modifier)
             .dualShadeHighlight(
                 highlightedFraction = highlightState.fraction,
                 style = highlightState.style,
@@ -1605,6 +1609,7 @@ internal fun OutputCaption(
         ?: stringResource(Res.string.listen_together_jam_unnamed)
     val captionModifier = Modifier
         .fillMaxWidth(0.65f)
+        .menuAnchor()
         .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
     if (!badge.inParty && isHiResOutput) {
         ShimmerText(

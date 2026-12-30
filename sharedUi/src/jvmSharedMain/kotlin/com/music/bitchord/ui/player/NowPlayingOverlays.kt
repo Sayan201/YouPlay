@@ -64,6 +64,7 @@ import com.music.bitchord.sharedui.resources.sponsor_block_skip_prompt
 import com.music.bitchord.sharedui.resources.sponsor_block_skipped
 import com.music.bitchord.sharedui.resources.sponsor_block_unskip
 import com.music.bitchord.ui.LyricsProviderState
+import androidx.compose.ui.geometry.Rect
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
 
@@ -74,6 +75,7 @@ import org.jetbrains.compose.resources.stringResource
 internal class PlayerOverlayState {
     var queueSearch by mutableStateOf(false)
     var audioOutput by mutableStateOf(false)
+    var audioOutputAnchor by mutableStateOf<Rect?>(null)
     var audioPipeline by mutableStateOf(false)
     var cast by mutableStateOf(false)
     var lyricsProviders by mutableStateOf(false)
@@ -125,6 +127,7 @@ internal fun PlayerOverlays(
                 null
             },
             accentColor = accentColor,
+            anchor = overlays.audioOutputAnchor,
         )
     }
     if (overlays.lyricsProviders) {

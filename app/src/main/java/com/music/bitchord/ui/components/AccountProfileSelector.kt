@@ -81,9 +81,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.content.res.Configuration
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -102,6 +106,11 @@ fun AccountProfileSelector(
     onRemoveAccount: (GoogleAccountSession) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
+    drawSurface: Boolean = true,
+    surfaceAlpha: (() -> Float)? = null,
+    contentAlpha: (() -> Float)? = null,
+    onCardBoundsChanged: ((Rect) -> Unit)? = null,
+    cardModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
@@ -137,6 +146,15 @@ fun AccountProfileSelector(
             ),
         contentAlignment = if (isLandscape) Alignment.Center else Alignment.TopCenter,
     ) {
+        val cardBgModifier = when {
+            !drawSurface -> Modifier
+            reduceDynamicBlur -> Modifier.background(MaterialTheme.colorScheme.surface)
+            liquidGlass && isGlassSupported() -> Modifier.liquidGlass(shape = shape, interactive = true)
+            else -> Modifier.optimizedHazeEffect(
+                state = hazeState,
+                style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
+            )
+        }
         Surface(
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -150,26 +168,35 @@ fun AccountProfileSelector(
                 )
                 .widthIn(max = if (isLandscape) 560.dp else 420.dp)
                 .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    onCardBoundsChanged?.invoke(coords.boundsInWindow())
+                }
+                .then(cardModifier)
                 .elasticMenuTouch(enabled = !reduceAnimation)
                 .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else if (liquidGlass && isGlassSupported()) {
-                        Modifier.liquidGlass(shape = shape, interactive = true)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
-                        )
-                    },
-                )
+                .then(if (surfaceAlpha == null) cardBgModifier else Modifier)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
                 ),
         ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                if (surfaceAlpha != null) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = surfaceAlpha() }
+                            .then(cardBgModifier),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            if (contentAlpha != null) alpha = contentAlpha()
+                        },
+                ) {
             if (isLandscape) {
                 // Two-column layout in landscape: Left = Accounts & Profiles, Right = Actions
                 Row(
@@ -322,6 +349,8 @@ fun AccountProfileSelector(
                         )
                     }
                     item { SelectorAction(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings) }
+                }
+            }
                 }
             }
         }

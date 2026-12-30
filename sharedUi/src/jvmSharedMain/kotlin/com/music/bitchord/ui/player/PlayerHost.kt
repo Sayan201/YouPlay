@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
@@ -221,6 +222,18 @@ interface PlayerHost {
     ): Modifier? = null
 
     /**
+     * Returns the borderless full-overlay Liquid Glass modifier used under a
+     * [com.music.bitchord.ui.components.liquidDropsMask] morph so the opening/closing
+     * jelly blob matches the settled modal surface identically from frame 1.
+     */
+    @Composable
+    fun playerModalMorphGlassModifier(
+        accentColor: Color?,
+        freezeGeometry: () -> Boolean = { false },
+        panelBounds: () -> Rect? = { null },
+    ): Modifier? = null
+
+    /**
      * Returns a lightweight Liquid Glass modifier for always-visible player controls
      * (top bar buttons, bottom quality pill, action pill) when Liquid Glass is enabled,
      * or `null` when disabled or unsupported.
@@ -320,6 +333,7 @@ interface PlayerSettingsSource {
     val playerAnimationSpeed: StateFlow<Float> get() = DEFAULT_PLAYER_ANIMATION_SPEED
     val reduceDynamicBlur: StateFlow<Boolean>
     val liquidGlass: StateFlow<Boolean> get() = DEFAULT_LIQUID_GLASS
+    val premiumGlass: StateFlow<Boolean> get() = DEFAULT_PREMIUM_GLASS
     val liquidGlassIntensity: StateFlow<Float> get() = DEFAULT_LIQUID_GLASS_INTENSITY
     val showNerdStats: StateFlow<Boolean>
     val smartAnalysis: StateFlow<SmartAnalysis>
@@ -382,6 +396,7 @@ private val DEFAULT_HIDDEN_PLAYER_CARDS = MutableStateFlow<Set<String>>(emptySet
 
 private val DEFAULT_PLAYER_ANIMATION_SPEED = MutableStateFlow(1.0f)
 private val DEFAULT_LIQUID_GLASS = MutableStateFlow(true)
+private val DEFAULT_PREMIUM_GLASS = MutableStateFlow(false)
 private val DEFAULT_LIQUID_GLASS_INTENSITY = MutableStateFlow(0.20f)
 private val ZERO_IDLE_FRAME_MS = MutableStateFlow(0L)
 private val DEFAULT_PLAYER_WAVE_STYLE = MutableStateFlow(PlayerWaveStyle.SAMY_WAVE)

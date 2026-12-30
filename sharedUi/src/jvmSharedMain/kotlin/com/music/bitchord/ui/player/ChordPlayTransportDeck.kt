@@ -122,6 +122,7 @@ import com.music.bitchord.sharedui.resources.shuffle_on
 import com.music.bitchord.sharedui.resources.widget_next
 import com.music.bitchord.sharedui.resources.widget_previous
 import com.music.bitchord.ui.components.OdometerText
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -2456,6 +2457,7 @@ fun ChordPlayPipelineBottomPill(
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .height(42.dp)
+            .menuAnchor()
             .then(surfaceModifier)
             .clickable(
                 interactionSource = rightInteractionSource,

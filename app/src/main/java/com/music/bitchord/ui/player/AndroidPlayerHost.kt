@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.canvas.CanvasArtwork
@@ -53,6 +54,7 @@ import com.music.bitchord.ui.components.LocalPlayerOverlayBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberPacedPlayerBackdropBinding
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.rememberPlayerControlLiquidGlassModifier
+import com.music.bitchord.ui.components.rememberPlayerLiquidGlassMorphModifier
 import com.music.bitchord.ui.components.rememberPlayerLiquidGlassSurfaceModifier
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +133,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val playerAnimationSpeed get() = AppSettings.playerAnimationSpeed
         override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
         override val liquidGlass get() = liquidGlassFlow
+        override val premiumGlass get() = AppSettings.premiumGlass
         override val liquidGlassIntensity get() = AppSettings.liquidGlassIntensity
         override val showNerdStats get() = AppSettings.showNerdStats
         override val smartAnalysis get() = AppSettings.smartAnalysis
@@ -425,6 +428,17 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         shape = shape,
         accentColor = accentColor,
         freezeGeometry = freezeGeometry,
+    )
+
+    @Composable
+    override fun playerModalMorphGlassModifier(
+        accentColor: Color?,
+        freezeGeometry: () -> Boolean,
+        panelBounds: () -> Rect?,
+    ): Modifier? = rememberPlayerLiquidGlassMorphModifier(
+        accentColor = accentColor,
+        freezeGeometry = freezeGeometry,
+        panelBounds = panelBounds,
     )
 
     @Composable

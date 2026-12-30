@@ -13,6 +13,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -20,6 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -239,6 +243,7 @@ fun Modifier.liquidGlass(
     surfaceOpacityOverride: Float? = null,
     castsShadow: Boolean = true,
     interactive: Boolean = false,
+    surfaceBounds: () -> Rect? = { null },
 ): Modifier {
     val isSupported = isGlassSupported()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -368,7 +373,7 @@ fun Modifier.liquidGlass(
                     refractionHeight = lensHeightPx,
                     refractionAmount = lensAmountPx,
                     depthEffect = true,
-                    chromaticAberration = true,
+                    chromaticAberration = isPremium,
                     chromaticAberrationAmount = dispersionAmount,
                 )
             }
@@ -378,13 +383,22 @@ fun Modifier.liquidGlass(
         },
         shadow = { if (castsShadow) Shadow.Default else null },
         onDrawSurface = {
-            drawRect(color = surfaceTintColor.copy(alpha = surfaceOpacity), size = size)
+            val bounds = surfaceBounds()
+            val boundsValid = bounds != null && bounds.width > 1f && bounds.height > 1f
+            val surfaceTopLeft = if (boundsValid) bounds!!.topLeft else Offset.Zero
+            val surfaceSize = if (boundsValid) bounds!!.size else size
+            drawRect(
+                color = surfaceTintColor.copy(alpha = surfaceOpacity),
+                topLeft = surfaceTopLeft,
+                size = surfaceSize,
+            )
             drawRect(
                 brush = Brush.verticalGradient(
                     0f to Color.White.copy(alpha = glossTopAlpha),
                     0.45f to Color.Transparent,
                 ),
-                size = size,
+                topLeft = surfaceTopLeft,
+                size = surfaceSize,
             )
         },
         exportedBackdrop = exportedBackdrop,
@@ -457,6 +471,61 @@ internal fun rememberPlayerLiquidGlassSurfaceModifier(
         )
         .background(washGradient, shape)
         .border(1.0.dp, rimBrush, shape)
+}
+
+/**
+ * Borderless full-overlay counterpart to [rememberPlayerLiquidGlassSurfaceModifier]
+ * used under `liquidDropsMask` during open/close morphs so the jelly blob already
+ * carries the exact Premium Liquid Glass blur, saturation, tint, and gloss from frame 1.
+ */
+@Composable
+internal fun rememberPlayerLiquidGlassMorphModifier(
+    accentColor: Color?,
+    freezeGeometry: () -> Boolean = { false },
+    panelBounds: () -> Rect? = { null },
+): Modifier? {
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
+    val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val enabled = (liquidGlassActive || dockStyle == DockStyle.LIQUID || LocalLiquidGlassEnabled.current) &&
+        isGlassSupported() &&
+        !reduceDynamicBlur
+    if (!enabled) return null
+
+    val effectiveAccent = accentColor ?: Color(0xFF4F5D8A)
+    val tintedDarkBase = remember(effectiveAccent) {
+        lerpColor(Color(0xFF13141B), effectiveAccent, 0.18f)
+    }
+    val washGradient = remember(effectiveAccent, tintedDarkBase) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.13f),
+                effectiveAccent.copy(alpha = 0.09f),
+                tintedDarkBase.copy(alpha = 0.22f),
+                Color.White.copy(alpha = 0.04f),
+            ),
+        )
+    }
+    val activeBackdrop = LocalPlayerOverlayBackdrop.current ?: LocalAppBackdrop.current
+
+    return Modifier
+        .liquidGlass(
+            shape = RoundedCornerShape(0.dp),
+            backdrop = activeBackdrop,
+            freezeGeometry = freezeGeometry,
+            surfaceTintOverride = tintedDarkBase,
+            surfaceOpacityOverride = 0.36f,
+            castsShadow = false,
+            surfaceBounds = panelBounds,
+        )
+        .drawBehind {
+            val panel = panelBounds()
+            if (panel != null && panel.width > 1f && panel.height > 1f) {
+                drawRect(brush = washGradient, topLeft = panel.topLeft, size = panel.size)
+            } else {
+                drawRect(brush = washGradient)
+            }
+        }
 }
 
 /**
