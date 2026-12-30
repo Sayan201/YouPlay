@@ -83,7 +83,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import com.music.bitchord.ui.components.LiquidMorph
 import com.music.bitchord.ui.components.liquidDropsMask
 import com.music.bitchord.ui.components.optimizedHazeEffect
