@@ -102,6 +102,7 @@ fun AccountProfileSelector(
     onRemoveAccount: (GoogleAccountSession) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
+    drawSurface: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var managing by remember { mutableStateOf(false) }
@@ -153,12 +154,11 @@ fun AccountProfileSelector(
                 .elasticMenuTouch(enabled = !reduceAnimation)
                 .clip(shape)
                 .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else if (liquidGlass && isGlassSupported()) {
-                        Modifier.liquidGlass(shape = shape, interactive = true)
-                    } else {
-                        Modifier.optimizedHazeEffect(
+                    when {
+                        !drawSurface -> Modifier
+                        reduceDynamicBlur -> Modifier.background(MaterialTheme.colorScheme.surface)
+                        liquidGlass && isGlassSupported() -> Modifier.liquidGlass(shape = shape, interactive = true)
+                        else -> Modifier.optimizedHazeEffect(
                             state = hazeState,
                             style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
                         )

@@ -96,8 +96,8 @@ internal fun AudioPopupCard(
             enterProgress.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = 0.86f,
-                    stiffness = 460f * speed * speed,
+                    dampingRatio = 0.68f,
+                    stiffness = 440f * speed * speed,
                 ),
             )
         }
@@ -181,13 +181,20 @@ internal fun AudioPopupCard(
                 .observeElasticMenuTouch(elasticTouch)
                 .graphicsLayer {
                     alpha = p
+                    val raw = enterProgress.value
                     val s = if (reduceAnimation) {
                         1f
                     } else {
-                        translationY = (1f - p) * slideOffsetPx
-                        lerp(0.94f, 1f, p)
+                        translationY = (1f - raw) * slideOffsetPx
+                        lerp(0.86f, 1f, raw)
                     }
                     applyElasticMenuTouch(elasticTouch, baseScale = s)
+                    if (!reduceAnimation && raw > 1f) {
+                        // Gentle jelly squash-and-stretch on spring overshoot.
+                        val over = (raw - 1f).coerceAtMost(0.08f)
+                        scaleX *= 1f + over * 0.45f
+                        scaleY *= 1f - over * 0.30f
+                    }
                 }
                 .shadow(
                     elevation = 24.dp,

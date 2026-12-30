@@ -90,6 +90,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -860,6 +861,7 @@ fun <T : Any> IosMenuPopover(
     val songArtworkPalette = if (!artworkUrl.isNullOrBlank()) {
         rememberArtworkPalette(imageUrl = artworkUrl)
     } else null
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlassActive by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val isLiquidGlassOn = liquidGlassActive && isGlassSupported()
 
@@ -872,33 +874,30 @@ fun <T : Any> IosMenuPopover(
     }
     val reduceMotion = appReduceAnimation || systemAnimationsOff
 
-    val progress = remember { Animatable(0f) }
+    val morph = remember { LiquidMorph() }
     val menuTouch = rememberElasticMenuTouch(enabled = !reduceMotion)
     val dragHover = rememberIosMenuDragHover(reduceMotion = reduceMotion)
     LaunchedEffect(open) {
         if (open) {
-            // The opening frame is the heaviest the menu has: every row
-            // composed and measured, the player pausing its canvas, and the
-            // still the frost blurs taken and read back. Grown from that frame,
-            // the spring — which runs on the clock — jumps across it. So the
-            // panel waits, unseen, for that frame and the still to be done;
-            // not when it is coming back from part-way out. Only a still
-            // the panel will frost with is waited for: with no glass, or the
-            // blur reduced, none is taken.
-            if (progress.value == 0f) {
-                withFrameNanos { }
-                withFrameNanos { }
+            if (reduceMotion) {
+                morph.snapOpen()
+            } else {
+                // Wait for the first layout pass so panelRect & buttonRect are placed
+                // before the two-drop spring launches.
+                if (!morph.isVisible) {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                }
+                morph.open()
+                morph.runFrames()
             }
-            progress.animateTo(
-                1f,
-                if (reduceMotion) {
-                    tween(durationMillis = 120, easing = LinearEasing)
-                } else {
-                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 520f)
-                },
-            )
         } else {
-            progress.animateTo(0f, tween(durationMillis = if (reduceMotion) 100 else 170, easing = FastOutSlowInEasing))
+            if (reduceMotion) {
+                morph.snapClosed()
+            } else if (morph.isVisible) {
+                morph.close()
+                morph.runFrames()
+            }
             last = null
         }
     }
@@ -909,7 +908,23 @@ fun <T : Any> IosMenuPopover(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val plain = false
     val scrim = Color.Black.copy(alpha = if (dark) 0.30f else 0.14f)
+    val baseFill = songArtworkPalette?.background ?: iosMenuColors().fill
+    val morphRim = if (dark) Color.White.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.14f)
+    val hazeMorphStyle = remember(baseFill, dark) { menuFrost(baseFill, alpha = if (dark) 0.50f else 0.64f) }
+    val morphSurfaceModifier = when {
+        !reduceDynamicBlur && backdrop != null && isGlassSupported() ->
+            Modifier.menuBackdropFrost(
+                backdrop = backdrop,
+                shape = RectangleShape,
+                fill = baseFill.copy(alpha = 0.24f),
+                frozen = { true },
+            )
+        !reduceDynamicBlur && hazeState != null ->
+            Modifier.optimizedHazeEffect(state = hazeState, style = hazeMorphStyle)
+        else -> Modifier.background(baseFill.copy(alpha = if (dark) 0.94f else 0.96f))
+    }
     val insets = WindowInsets.safeDrawing
+    val density = LocalDensity.current
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
 
     Layout(
@@ -922,10 +937,11 @@ fun <T : Any> IosMenuPopover(
             // in and pull the whole player down. Taps still go through.
             .containSheetGestures(),
         content = {
+            // [0] Scrim
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
+                    .graphicsLayer { alpha = morph.share() }
                     .background(scrim)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -934,39 +950,39 @@ fun <T : Any> IosMenuPopover(
                         onClick = onDismiss,
                     ),
             )
-            // The panel's shadow, cast by a plate of its own behind it: the
-            // panel is drawn into a layer of its own size (see the placement
-            // below), which would cut a shadow of its own off at its edges.
-            // Cast from a plain rounded rect: a shadow that size is a blur
-            // deep enough that the continuous corner can't be told from it,
-            // and the GPU draws a rounded rect's straight off, where a path's
-            // is a mask the size of the panel rasterized on the CPU — again
-            // at each new scale, every frame of the growth.
+            // [1] Full-overlay liquid metaball surface (active only while morphing).
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (morph.isMorphing) morph.surfaceAlpha() else 0f }
+                    .liquidDropsMask(
+                        drops = morph::drops,
+                        rimColor = morphRim,
+                        enabled = morph.isMorphing,
+                    )
+                    .then(morphSurfaceModifier),
+            )
+            // [2] Settled shadow plate (drawn once the morph settles open).
             Box(Modifier.iosMenuShadow(IosMenuShadowShape))
+            // [3] Settled rounded-rect panel material (zero extra shader cost when open).
+            Box(
+                Modifier.iosMenuPanel(
+                    translucent = true,
+                    backdrop = backdrop,
+                    hazeState = hazeState,
+                    palette = songArtworkPalette,
+                    isLiquidGlass = isLiquidGlassOn,
+                    castsShadow = false,
+                ),
+            )
+            // [4] Menu content — composed once, riding inside the liquid drop during morph.
             Box(
                 Modifier
                     // Taps between rows land on the panel, not the scrim under it.
                     .pointerInput(Unit) {}
-                    .observeElasticMenuTouch(menuTouch)
-                    .iosMenuPanel(
-                        translucent = true,
-                        backdrop = backdrop,
-                        hazeState = hazeState,
-                        palette = songArtworkPalette,
-                        isLiquidGlass = isLiquidGlassOn,
-                        castsShadow = false,
-                    ),
+                    .observeElasticMenuTouch(menuTouch),
                 propagateMinConstraints = true,
             ) {
-                // The rows in a layer of their own. The frost under them is
-                // drawn again on every frame of the growth — it holds the
-                // still in place while the panel scales over it — and drawn
-                // in the same layer, every label and glyph went with it, each
-                // frame at a new scale: rasterized again and uploaded again on
-                // the render thread. Apart, they are drawn once, full size,
-                // and only scaled. On a dark panel that layer is the blend's
-                // own, added onto the frost; on a light one it would wash the
-                // dark labels out, so it stays plain.
                 Box(
                     Modifier.iosMenuDragHoverContainer(dragHover),
                 ) {
@@ -996,49 +1012,94 @@ fun <T : Any> IosMenuPopover(
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
 
         val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
+        val morphPlaceable = measurables[1].measure(Constraints.fixed(width, height))
         val panelWidth = IosMenuWidth.roundToPx().coerceAtMost(width - margin * 2)
-        val panel = measurables[2].measure(
+        val contentPlaceable = measurables[4].measure(
             Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)),
         )
-        val shadowPlate = measurables[1].measure(Constraints.fixed(panel.width, panel.height))
+        val shadowPlate = measurables[2].measure(Constraints.fixed(contentPlaceable.width, contentPlaceable.height))
+        val settledBg = measurables[3].measure(Constraints.fixed(contentPlaceable.width, contentPlaceable.height))
+
         val anchorBounds = menuAnchor?.translate(-overlayOffset)
         val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
-        val panelX = (right - panel.width)
-            .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
-        val lowest = (bottom - panel.height).coerceAtLeast(top)
+        val panelX = (right - contentPlaceable.width)
+            .coerceIn(margin, (width - margin - contentPlaceable.width).coerceAtLeast(margin))
+        val lowest = (bottom - contentPlaceable.height).coerceAtLeast(top)
         val hangsDown = anchorBounds != null && anchorBounds.center.y < height / 2f
         val panelY = if (hangsDown) anchorBounds.top.roundToInt().coerceIn(top, lowest) else lowest
 
-        val growth: GraphicsLayerScope.() -> Unit = {
-            val p = progress.value
-            alpha = (p * 2.5f).coerceIn(0f, 1f)
-            if (!reduceMotion) {
-                val pivotY = if (hangsDown) 0f else 1f
+        val panelRect = Rect(
+            panelX.toFloat(),
+            panelY.toFloat(),
+            (panelX + contentPlaceable.width).toFloat(),
+            (panelY + contentPlaceable.height).toFloat(),
+        )
+        val minDropPx = 38.dp.toPx()
+        val buttonRect = if (anchorBounds != null) {
+            val bw = anchorBounds.width.coerceAtLeast(minDropPx)
+            val bh = anchorBounds.height.coerceAtLeast(minDropPx)
+            Rect(
+                anchorBounds.center.x - bw / 2f,
+                anchorBounds.center.y - bh / 2f,
+                anchorBounds.center.x + bw / 2f,
+                anchorBounds.center.y + bh / 2f,
+            )
+        } else {
+            val cx = panelRect.right - minDropPx / 2f - 8.dp.toPx()
+            val cy = if (hangsDown) panelRect.top + minDropPx / 2f else panelRect.bottom - minDropPx / 2f
+            Rect(cx - minDropPx / 2f, cy - minDropPx / 2f, cx + minDropPx / 2f, cy + minDropPx / 2f)
+        }
+        val pivotY = if (hangsDown) 0f else 1f
+        morph.place(
+            panel = panelRect,
+            button = buttonRect,
+            cornerPx = 30.dp.toPx(),
+            anchorY = pivotY,
+            density = density.density,
+        )
+
+        val settledLayer: GraphicsLayerScope.() -> Unit = {
+            alpha = if (morph.isSettledOpen) 1f else 0f
+            if (!reduceMotion && morph.isSettledOpen) {
                 transformOrigin = TransformOrigin(1f, pivotY)
-                val scale = lerp(0.3f, 1f, p)
-                scaleX = scale
-                scaleY = scale
                 applyElasticMenuTouch(
                     state = menuTouch,
                     pivotX = 1f,
                     pivotY = pivotY,
-                    baseScale = scale,
+                    baseScale = 1f,
                 )
             }
         }
+        val contentLayer: GraphicsLayerScope.() -> Unit = {
+            val p = morph.share()
+            alpha = if (morph.isSettledOpen) 1f else ((p - 0.14f) / 0.56f).coerceIn(0f, 1f)
+            if (!reduceMotion) {
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                if (morph.isMorphing) {
+                    val away = morph.contentOffset()
+                    translationX = away.x
+                    translationY = away.y
+                    val s = morph.contentScale()
+                    scaleX = s
+                    scaleY = s
+                } else {
+                    transformOrigin = TransformOrigin(1f, pivotY)
+                    applyElasticMenuTouch(
+                        state = menuTouch,
+                        pivotX = 1f,
+                        pivotY = pivotY,
+                        baseScale = 1f,
+                    )
+                }
+            }
+            compositingStrategy = CompositingStrategy.Offscreen
+        }
         layout(width, height) {
             scrimPlaceable.place(0, 0)
-            shadowPlate.placeWithLayer(panelX, panelY, layerBlock = growth)
-            panel.placeWithLayer(panelX, panelY) {
-                growth()
-                // Drawn full size into a layer of its own, and only that
-                // picture scaled. Scaled as it was drawn, the panel's
-                // continuous corners — a path, not a rounded rect — were
-                // rasterized again on the CPU for its clips and rim at every
-                // new scale, and uploaded again, frame after frame of the
-                // growth. At one size the masks are made once and kept.
-                compositingStrategy = CompositingStrategy.Offscreen
-            }
+            morphPlaceable.place(0, 0)
+            shadowPlate.placeWithLayer(panelX, panelY, layerBlock = settledLayer)
+            settledBg.placeWithLayer(panelX, panelY, layerBlock = settledLayer)
+            contentPlaceable.placeWithLayer(panelX, panelY, layerBlock = contentLayer)
         }
     }
 }

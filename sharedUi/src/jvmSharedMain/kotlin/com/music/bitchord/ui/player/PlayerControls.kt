@@ -136,6 +136,7 @@ import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.settings.TrackAnalysisState
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import java.util.Locale
@@ -1605,6 +1606,7 @@ internal fun OutputCaption(
         ?: stringResource(Res.string.listen_together_jam_unnamed)
     val captionModifier = Modifier
         .fillMaxWidth(0.65f)
+        .menuAnchor()
         .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
     if (!badge.inParty && isHiResOutput) {
         ShimmerText(

@@ -1119,6 +1119,7 @@ private fun BitChordApp(
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
     var showAccountSelector by remember { mutableStateOf(false) }
+    var accountSelectorAnchor by remember { mutableStateOf<Rect?>(null) }
     var showListenBrainzLogin by remember { mutableStateOf(false) }
     var showLastfmLogin by remember { mutableStateOf(false) }
     var showWebDavEditor by remember { mutableStateOf(false) }
@@ -4216,6 +4217,7 @@ private fun BitChordApp(
                             },
                             onSwitchChannel = {
                                 viewModel.loadChannels()
+                                accountSelectorAnchor = null
                                 showAccountSelector = true
                             },
                             onSignOut = { viewModel.signOut() },
@@ -4265,6 +4267,7 @@ private fun BitChordApp(
                             onSignOut = { viewModel.signOut() },
                             onSwitchChannel = {
                                 viewModel.loadChannels()
+                                accountSelectorAnchor = null
                                 showAccountSelector = true
                             },
                             onOpenListenBrainzLogin = { showListenBrainzLogin = true },
@@ -5204,6 +5207,7 @@ private fun BitChordApp(
                                 },
                                 onSwitchChannel = {
                                     viewModel.loadChannels()
+                                    accountSelectorAnchor = null
                                     showAccountSelector = true
                                 },
                                 onSignOut = { viewModel.signOut() },
@@ -5796,6 +5800,7 @@ private fun BitChordApp(
                                 onClick = {
                                     if (signedIn) {
                                         viewModel.loadChannels()
+                                        accountSelectorAnchor = MenuAnchor.consume()
                                         showAccountSelector = true
                                     } else showSettings = true
                                 },
@@ -7343,6 +7348,7 @@ private fun BitChordApp(
             songSort = songSort,
             detailBrowseId = detail?.browseId,
             showAccountSelector = showAccountSelector,
+            accountSelectorAnchor = accountSelectorAnchor,
             onDismissAccountSelector = { showAccountSelector = false },
             onOpenSettings = { showSettings = true },
             showAppLanguage = showAppLanguage,

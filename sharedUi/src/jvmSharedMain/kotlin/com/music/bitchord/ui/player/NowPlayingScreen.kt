@@ -280,7 +280,10 @@ fun NowPlayingScreen(
 
     val playerHaze = remember { HazeState() }
     val overlays = remember { PlayerOverlayState() }
-    val openAudioOutput = rememberOutputPicker { overlays.audioOutput = true }
+    val openAudioOutput = rememberOutputPicker {
+        overlays.audioOutputAnchor = com.music.bitchord.ui.components.MenuAnchor.consume()
+        overlays.audioOutput = true
+    }
     val podcastSpeedDismiss = remember { PodcastSpeedDismissState() }
     var automixStudioOpen by remember { mutableStateOf(false) }
     val controlsLocked = rememberControlsLocked()
