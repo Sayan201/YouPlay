@@ -144,7 +144,7 @@ data class PlayerClient(
         /** NewPipe's extraction mints with this; its agent is read from NewPipe so the two can't drift. */
         private fun visionOs(version: String?) = PlayerClient(
             clientName = "VISIONOS",
-            clientVersion = version ?: "1.02",
+            clientVersion = version ?: "1.04",
             userAgent = YoutubeParsingHelper.getVisionOsUserAgent(NewPipe.getPreferredLocalization()),
         )
 

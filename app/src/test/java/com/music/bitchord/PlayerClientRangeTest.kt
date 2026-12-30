@@ -13,7 +13,7 @@ class PlayerClientRangeTest {
     @Test
     fun `googlevideo ranges are capped at one megabyte`() {
         assertEquals(1024L * 1024, PlayerClient.rangeBytesFor(gv("IOS")))
-        assertEquals(1024L * 1024, PlayerClient.rangeBytesFor(gv("VISIONOS", "1.02")))
+        assertEquals(1024L * 1024, PlayerClient.rangeBytesFor(gv("VISIONOS", "1.04")))
         assertEquals(1024L * 1024, PlayerClient.rangeBytesFor(gv("TVHTML5")))
     }
 
@@ -31,9 +31,9 @@ class PlayerClientRangeTest {
 
     @Test
     fun `visionOS URLs are fetched as visionOS, not as an iPhone`() {
-        val client = PlayerClient.forStreamUrl(gv("VISIONOS", "1.02"))
+        val client = PlayerClient.forStreamUrl(gv("VISIONOS", "1.04"))
         assertEquals("VISIONOS", client.clientName)
         val agent = client.mediaHeaders().getValue("User-Agent")
-        assertTrue(agent, agent.startsWith("com.google.visionos.youtube/1.02"))
+        assertTrue(agent, agent.startsWith("com.google.visionos.youtube/1.04"))
     }
 }
