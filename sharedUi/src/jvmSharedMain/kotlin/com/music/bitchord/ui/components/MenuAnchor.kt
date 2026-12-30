@@ -78,6 +78,41 @@ private class AnchorCoordinates {
 }
 
 /**
+ * Separate anchor slot for the top-bar profile avatar so account switching can
+ * morph out of the avatar without colliding with [MenuAnchor] (3-dot menus).
+ */
+object AccountAnchor {
+    private var bounds: Rect? = null
+    private var recordedAt = 0L
+
+    internal fun record(bounds: Rect) {
+        this.bounds = bounds
+        recordedAt = System.nanoTime()
+    }
+
+    fun consume(): Rect? {
+        val anchor = bounds?.takeIf { System.nanoTime() - recordedAt < FRESH_NANOS }
+        bounds = null
+        return anchor
+    }
+
+    private const val FRESH_NANOS = 3_000_000_000L
+}
+
+@Composable
+fun Modifier.accountAnchor(): Modifier {
+    val anchor = remember { AnchorCoordinates() }
+    return this
+        .onPlaced { anchor.coordinates = it }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                anchor.coordinates?.takeIf { it.isAttached }?.let { AccountAnchor.record(it.boundsInWindow()) }
+            }
+        }
+}
+
+/**
  * Leaves this — a row's ⋮ — out of the picture a hold takes of its row (see
  * [longPressMenuClickable]): the lifted row is the thing the menu is about,
  * and a ⋮ on it would offer the very menu already open under it.

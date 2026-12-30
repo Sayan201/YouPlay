@@ -101,6 +101,7 @@ import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.webdav.WebDavUploads
+import com.music.bitchord.ui.components.AccountAnchor
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.AppLanguageDialog
 import com.music.bitchord.ui.components.BulkAddProgressDialog
@@ -158,7 +159,6 @@ internal fun MainDialogsHost(
     songSort: SongSort,
     detailBrowseId: String?,
     showAccountSelector: Boolean,
-    accountSelectorAnchor: Rect? = null,
     onDismissAccountSelector: () -> Unit,
     onOpenSettings: () -> Unit,
     showAppLanguage: Boolean,
@@ -431,6 +431,7 @@ internal fun MainDialogsHost(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val accountMorph = remember { LiquidMorph() }
     var keepAccountOverlay by remember { mutableStateOf(false) }
+    var accountSelectorAnchor by remember { mutableStateOf<Rect?>(null) }
     val accountDensity = LocalDensity.current
     var accountOverlayOffset by remember { mutableStateOf(Offset.Zero) }
     var accountOverlayWidth by remember { mutableIntStateOf(0) }
@@ -473,6 +474,7 @@ internal fun MainDialogsHost(
 
     LaunchedEffect(showAccountSelector) {
         if (showAccountSelector) {
+            accountSelectorAnchor = AccountAnchor.consume()
             keepAccountOverlay = true
             if (reduceAnimation) {
                 accountMorph.snapOpen()
