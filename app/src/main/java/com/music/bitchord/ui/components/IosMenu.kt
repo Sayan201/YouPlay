@@ -60,7 +60,6 @@ import com.music.bitchord.ui.haptics.Haptics
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.theme.ArtworkPalette
 import com.music.bitchord.ui.theme.rememberArtworkPalette
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -200,7 +199,6 @@ val IosMenuWidth = 256.dp
  * "Reduce dynamic blur" turns the frost off and the slab opaque: an unblurred
  * page seen through it is exactly what the frost was there to prevent.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun Modifier.iosMenuPanel(
     colors: IosMenuColors = iosMenuColors(),

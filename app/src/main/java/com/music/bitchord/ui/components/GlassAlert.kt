@@ -49,8 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 
 private class GlassAlertEntry {
     var title by mutableStateOf("")
@@ -88,7 +87,6 @@ fun GlassAlert(
     }
 }
 
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun GlassAlertHost(hazeState: HazeState) {
     val entry = shownGlassAlert ?: return

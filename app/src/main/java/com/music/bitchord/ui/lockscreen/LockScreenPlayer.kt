@@ -181,11 +181,11 @@ import com.music.bitchord.ui.player.rememberArtworkColors
 import com.music.bitchord.ui.player.rememberLockScreenCanvasArtwork
 import com.music.bitchord.ui.player.rememberFullArtworkBlurImage
 import androidx.compose.runtime.CompositionLocalProvider
-import dev.chrisbanes.haze.ExperimentalHazeApi
-import dev.chrisbanes.haze.HazeEffectScope
+import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeBlurStyleScope
+import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.hazeSource
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -671,7 +671,7 @@ private fun LockScreenSleeve(
                 .fillMaxWidth()
                 .height(topBlurHeight)
                 .lockGlass(haze, edgeBlurStyle) {
-                    mask = Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black.copy(alpha = 0.6f), 1f to Color.Transparent)
+                    mask(Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black.copy(alpha = 0.6f), 1f to Color.Transparent))
                 }
                 .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 1f to Color.Transparent)),
         )
@@ -685,7 +685,7 @@ private fun LockScreenSleeve(
                     .fillMaxWidth()
                     .height(height * 0.42f)
                     .lockGlass(haze, edgeBlurStyle) {
-                        mask = Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black, 1f to Color.Black)
+                        mask(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black, 1f to Color.Black))
                     }
                     .background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.38f))),
             )
@@ -709,12 +709,14 @@ private fun LockScreenSleeve(
                         .fillMaxWidth(0.75f)
                         .graphicsLayer { alpha = lyricsBlur }
                         .lockGlass(haze, landscapeArtLyricsBlurStyle) {
-                            mask = Brush.horizontalGradient(
-                                colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                    val t = i / FADE_CURVE_STOPS.toFloat()
-                                    val stop = (2f / 3f) + (1f / 3f) * t
-                                    stop to Color.Black.copy(alpha = 1f - smootherStep(t))
-                                },
+                            mask(
+                                Brush.horizontalGradient(
+                                    colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                                        val t = i / FADE_CURVE_STOPS.toFloat()
+                                        val stop = (2f / 3f) + (1f / 3f) * t
+                                        stop to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                    },
+                                ),
                             )
                         }
                         .background(
@@ -786,21 +788,21 @@ private fun SleeveBackdrop(blur: ImageBitmap?, frame: ImageBitmap?, modifier: Mo
 
 private val LIVE_BACKDROP_BLUR = 48.dp
 
-private val lyricsBlurStyle = HazeStyle(
-    backgroundColor = Color.Transparent,
-    tints = emptyList(),
-    blurRadius = 56.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.55f)),
-)
+private val lyricsBlurStyle = HazeBlurStyle {
+    backgroundColor(Color.Transparent)
+    colorEffects(emptyList())
+    blurRadius(56.dp)
+    noiseFactor(0f)
+    fallbackColorEffect(HazeColorEffect.tint(Color.Black.copy(alpha = 0.55f)))
+}
 
-private val landscapeArtLyricsBlurStyle = HazeStyle(
-    backgroundColor = Color.Transparent,
-    tints = emptyList(),
-    blurRadius = 18.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.34f)),
-)
+private val landscapeArtLyricsBlurStyle = HazeBlurStyle {
+    backgroundColor(Color.Transparent)
+    colorEffects(emptyList())
+    blurRadius(18.dp)
+    noiseFactor(0f)
+    fallbackColorEffect(HazeColorEffect.tint(Color.Black.copy(alpha = 0.34f)))
+}
 
 /**
  * A blur of the sleeve under this element. Every area of [haze] is drawn,
@@ -808,24 +810,26 @@ private val landscapeArtLyricsBlurStyle = HazeStyle(
  * that can draw one: left to its defaults, Haze settled for the flat
  * fallback tint here.
  */
-@OptIn(ExperimentalHazeApi::class)
 private fun Modifier.lockGlass(
     haze: HazeState,
-    style: HazeStyle,
-    block: (HazeEffectScope.() -> Unit)? = null,
-): Modifier = optimizedHazeEffect(haze, style) {
-    canDrawArea = { true }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) blurEnabled = true
+    style: HazeBlurStyle,
+    block: (HazeBlurStyleScope.() -> Unit)? = null,
+): Modifier = optimizedHazeEffect(
+    state = haze,
+    style = style,
+    selection = HazeSourceSelection.All,
+) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) blurEnabled(true)
     block?.invoke(this)
 }
 
-private val edgeBlurStyle = HazeStyle(
-    backgroundColor = Color.Transparent,
-    tints = emptyList(),
-    blurRadius = 36.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.25f)),
-)
+private val edgeBlurStyle = HazeBlurStyle {
+    backgroundColor(Color.Transparent)
+    colorEffects(emptyList())
+    blurRadius(36.dp)
+    noiseFactor(0f)
+    fallbackColorEffect(HazeColorEffect.tint(Color.Black.copy(alpha = 0.25f)))
+}
 
 /**
  * Album-art-matched liquid glass surface for the ColorOS-inspired lock screen dock and quick
@@ -911,13 +915,13 @@ private fun Modifier.lockScreenArtworkGlass(
             )
     } else {
         val fallbackStyle = remember(darkCore, isQuickAction) {
-            HazeStyle(
-                backgroundColor = Color.Transparent,
-                tints = listOf(HazeTint(darkCore.copy(alpha = if (isQuickAction) 0.42f else 0.46f))),
-                blurRadius = if (isQuickAction) 22.dp else 28.dp,
-                noiseFactor = 0f,
-                fallbackTint = HazeTint(darkCore.copy(alpha = if (isQuickAction) 0.68f else 0.72f)),
-            )
+            HazeBlurStyle {
+                backgroundColor(Color.Transparent)
+                colorEffects(listOf(HazeColorEffect.tint(darkCore.copy(alpha = if (isQuickAction) 0.42f else 0.46f))))
+                blurRadius(if (isQuickAction) 22.dp else 28.dp)
+                noiseFactor(0f)
+                fallbackColorEffect(HazeColorEffect.tint(darkCore.copy(alpha = if (isQuickAction) 0.68f else 0.72f)))
+            }
         }
         this
             .clip(shape)
@@ -1516,13 +1520,13 @@ private fun GlassText(text: String, style: TextStyle, haze: HazeState, modifier:
 /** A line of glyphs as an outline, moved up to its ink's top, and the box round it. */
 private class GlassGlyphs(val path: Path, val size: IntSize)
 
-private val clockGlassStyle = HazeStyle(
-    backgroundColor = Color.Transparent,
-    tints = listOf(HazeTint(Color.White.copy(alpha = 0.38f))),
-    blurRadius = 14.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color.White.copy(alpha = 0.6f)),
-)
+private val clockGlassStyle = HazeBlurStyle {
+    backgroundColor(Color.Transparent)
+    colorEffects(listOf(HazeColorEffect.tint(Color.White.copy(alpha = 0.38f))))
+    blurRadius(14.dp)
+    noiseFactor(0f)
+    fallbackColorEffect(HazeColorEffect.tint(Color.White.copy(alpha = 0.6f)))
+}
 
 /** The glass card, holding the main player's own credits, scrubber and transport. */
 @Composable

@@ -85,8 +85,9 @@ kotlin {
             api("org.jetbrains.compose.components:components-resources:$cmp")
             api("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
             api("io.coil-kt.coil3:coil-compose:3.7.0")
-            api("dev.chrisbanes.haze:haze:1.7.3")
-            api("dev.chrisbanes.haze:haze-materials:1.7.3")
+            api("dev.chrisbanes.haze:haze:2.2.0")
+            api("dev.chrisbanes.haze:haze-blur:2.2.0")
+            api("dev.chrisbanes.haze:haze-materials:2.2.0")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }

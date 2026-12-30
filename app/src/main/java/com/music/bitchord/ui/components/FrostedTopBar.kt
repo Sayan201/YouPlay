@@ -121,8 +121,7 @@ import com.music.bitchord.ui.screens.ReplayYearBadge
 import com.music.bitchord.ui.theme.LocalSeasonalTheme
 import com.music.bitchord.ui.theme.SeasonalTheme
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -982,7 +981,6 @@ private fun ChordPlayPullRefreshIcon(
 }
 
 /** Circular floating back affordance, material-matched to the navbar. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun ArtworkPageBackButton(
     onClick: () -> Unit,
@@ -1064,7 +1062,6 @@ private fun Modifier.artworkActionEdgePadding(): Modifier = layout { measurable,
 }
 
 /** The navbar's exact material choice, reusable by every floating top control. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 internal fun artworkPageSurface(
     shape: CornerBasedShape,

@@ -51,7 +51,6 @@ import com.music.bitchord.data.spotify.CsvPlaylistParseResult
 import com.music.bitchord.data.spotify.CsvPlaylistParser
 import com.music.bitchord.data.spotify.CsvPlaylistTrack
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -72,7 +71,6 @@ data class CsvImportDraft(
  * whether to save as a **Local** playlist or create a **YouTube Music**
  * playlist (batch-added via [BulkAddProgressDialog]), and pick YTM privacy.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun CsvImportAlert(
     draft: CsvImportDraft,

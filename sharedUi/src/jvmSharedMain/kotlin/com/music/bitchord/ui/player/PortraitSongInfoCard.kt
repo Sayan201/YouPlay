@@ -70,8 +70,8 @@ import com.music.bitchord.sharedui.resources.portrait_song_info_unavailable
 import com.music.bitchord.sharedui.resources.portrait_song_info_views
 import com.music.bitchord.sharedui.resources.retry
 import com.music.bitchord.ui.components.optimizedHazeEffect
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
@@ -135,13 +135,13 @@ internal fun rememberPortraitCardSurface(
             .border(0.9.dp, rimBrush, shape)
     } else {
         val frost = remember(tintedBase) {
-            HazeStyle(
-                backgroundColor = tintedBase,
-                tints = listOf(HazeTint(tintedBase.copy(alpha = 0.14f))),
-                blurRadius = 32.dp,
-                noiseFactor = 0f,
-                fallbackTint = HazeTint(tintedBase),
-            )
+            HazeBlurStyle {
+                backgroundColor(tintedBase)
+                colorEffects(listOf(HazeColorEffect.tint(tintedBase.copy(alpha = 0.14f))))
+                blurRadius(32.dp)
+                noiseFactor(0f)
+                fallbackColorEffect(HazeColorEffect.tint(tintedBase))
+            }
         }
         Modifier
             .clip(shape)

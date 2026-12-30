@@ -97,8 +97,9 @@ dependencies {
     implementation("org.bytedeco:ffmpeg:$ffmpegVersion:$nativeClassifier")
 
     // The same backdrop blur the Android build uses for its floating bars.
-    val desktopHazeVersion = "1.7.3"
+    val desktopHazeVersion = "2.2.0"
     implementation("dev.chrisbanes.haze:haze:$desktopHazeVersion")
+    implementation("dev.chrisbanes.haze:haze-blur:$desktopHazeVersion")
     implementation("dev.chrisbanes.haze:haze-materials:$desktopHazeVersion")
 
     implementation(compose.runtime)
