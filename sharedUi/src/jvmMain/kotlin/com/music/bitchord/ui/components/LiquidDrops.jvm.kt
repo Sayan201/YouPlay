@@ -41,7 +41,7 @@ actual fun Modifier.liquidDropsMask(
             else -> buttonPath
         }
         clipPath(clip) {
-            drawContent()
+            this@drawWithContent.drawContent()
         }
         if (rimColor.alpha > 0.005f) {
             drawPath(

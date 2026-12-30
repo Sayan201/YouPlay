@@ -140,7 +140,7 @@ private fun Modifier.liquidDropsMaskApi33(
 
         drawIntoCanvas { canvas ->
             canvas.saveLayer(Rect(Offset.Zero, size), layerPaint)
-            drawContent()
+            this@drawWithContent.drawContent()
             drawRect(brush = maskPair.second, blendMode = BlendMode.DstIn)
             canvas.restore()
         }
@@ -173,7 +173,7 @@ private fun Modifier.liquidDropsMaskFallback(
             else -> buttonPath
         }
         clipPath(clip) {
-            drawContent()
+            this@drawWithContent.drawContent()
         }
         if (rimColor.alpha > 0.005f) {
             drawPath(
