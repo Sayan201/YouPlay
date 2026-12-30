@@ -4889,7 +4889,9 @@ import dev.chrisbanes.haze.HazeState
 
 
 
-import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
 
 
 
@@ -4905,7 +4907,7 @@ import dev.chrisbanes.haze.HazeTint
 
 
 
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 
 
@@ -4937,7 +4939,7 @@ import dev.chrisbanes.haze.hazeSource
 
 
 
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 
 
 
@@ -101790,215 +101792,23 @@ private fun Modifier.desktopFrosted(
 
 
 
-    return this.hazeEffect(state = haze) {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Spelled out rather than taken from a preset.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        blurEnabled = true
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        backgroundColor = DesktopSurface
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        blurRadius = 30.dp
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Dark enough that white text on the pane always wins, translucent enough that the
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // colour of what is behind it still comes through.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        tints = listOf(HazeTint(DesktopSurface.copy(alpha = tintAlpha)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        noiseFactor = 0.04f
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Assigned either way: the scope belongs to the node and outlives the draw, so a pane that
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // stops dissolving — the leading stretch of the top bar, when the window grows back out of
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // compact — would otherwise keep the mask it was given in the other layout.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        mask = dissolve
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    }
+    return this.hazeBlur(
+        input = HazeInput.Sources(haze),
+        style = HazeBlurStyle {
+            // Spelled out rather than taken from a preset.
+            blurEnabled(true)
+            backgroundColor(DesktopSurface)
+            blurRadius(30.dp)
+            // Dark enough that white text on the pane always wins, translucent enough that the
+            // colour of what is behind it still comes through.
+            colorEffects(listOf(HazeColorEffect.tint(DesktopSurface.copy(alpha = tintAlpha))))
+            noiseFactor(0.04f)
+            // Assigned either way: the scope belongs to the node and outlives the draw, so a pane that
+            // stops dissolving — the leading stretch of the top bar, when the window grows back out of
+            // compact — would otherwise keep the mask it was given in the other layout.
+            mask(dissolve)
+        },
+    )
 
 
 

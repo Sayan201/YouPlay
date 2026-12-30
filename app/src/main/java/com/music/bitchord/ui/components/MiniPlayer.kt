@@ -111,8 +111,7 @@ import com.music.bitchord.ui.theme.LocalSeasonalTheme
 import com.music.bitchord.ui.theme.SeasonalTheme
 import com.music.bitchord.ui.theme.rememberArtworkPalette
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -554,7 +553,6 @@ internal fun Modifier.playerDockText(dock: PlayerDock?, titleSizePx: Float): Mod
 }
 
 /** Frosted mini player that rides just above the floating tab bar. */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun MiniPlayer(
     song: Song,

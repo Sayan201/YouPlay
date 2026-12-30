@@ -134,8 +134,7 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -193,7 +192,6 @@ private data class ReplyThreadState(
  * frosted glass, dynamic artwork tinting, shimmer placeholders, threaded reply rails,
  * and spring-based motion.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 internal fun CommentsSheet(
     song: Song,

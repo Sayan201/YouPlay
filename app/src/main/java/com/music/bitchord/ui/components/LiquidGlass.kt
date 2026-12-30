@@ -48,8 +48,8 @@ import com.music.bitchord.ui.components.glass.LocalGlassLight
 import com.music.bitchord.ui.components.glass.specularRim
 import com.music.bitchord.ui.components.glass.touchGlow
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
 
 /** Whether the liquid glass nav bar is turned on — see [AppSettings.liquidGlass]. */
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
@@ -260,13 +260,13 @@ fun Modifier.liquidGlass(
         val clamped = adaptiveBlurIntensity.coerceIn(0f, 1f)
         val blurRadius = lerp(6f, 32f, clamped).dp
         val tintAlpha = lerp(0.76f, 0.34f, clamped)
-        val adaptiveStyle = HazeStyle(
-            backgroundColor = surfaceColor,
-            tints = listOf(HazeTint(surfaceColor.copy(alpha = tintAlpha))),
-            blurRadius = blurRadius,
-            noiseFactor = 0.05f,
-            fallbackTint = HazeTint(surfaceColor),
-        )
+        val adaptiveStyle = HazeBlurStyle {
+            backgroundColor(surfaceColor)
+            colorEffects(listOf(HazeColorEffect.tint(surfaceColor.copy(alpha = tintAlpha))))
+            blurRadius(blurRadius)
+            noiseFactor(0.05f)
+            fallbackColorEffect(HazeColorEffect.tint(surfaceColor))
+        }
         return this
             .clip(shape)
             .optimizedHazeEffect(state = hazeState, style = adaptiveStyle)

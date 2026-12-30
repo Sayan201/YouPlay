@@ -113,8 +113,7 @@ import com.music.bitchord.ui.screens.SignatureApiEditor
 import com.music.bitchord.ui.screens.SourceEditorAlert
 import com.music.bitchord.ui.screens.SpotifyCanvasAuthScreen
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -818,7 +817,6 @@ internal fun MainDialogsHost(
     }
 }
 
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 internal fun FrostedSortMenu(
     hazeState: HazeState,
