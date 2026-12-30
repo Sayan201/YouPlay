@@ -458,7 +458,7 @@ class LiquidMorph {
     }
 
     private companion object {
-        const val LONGEST_FRAME_S = 1f / 40f
+        const val LONGEST_FRAME_S = 0.1f
         const val MAX_SCALED_DT_S = 0.25f
         const val FUSION_DP = 34f
         const val KICK_DP = 14f
