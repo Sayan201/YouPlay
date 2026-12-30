@@ -39,6 +39,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
+import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.optimizedHazeEffect
 import com.music.bitchord.ui.graphics.FADE_CURVE_STOPS
 import com.music.bitchord.ui.graphics.smootherStep
@@ -558,6 +559,7 @@ internal fun LandscapeSideRail(
                     contentDescription = stringResource(Res.string.more),
                     itemSize = itemSize,
                     onClick = onOpenMenu,
+                    recordMenuAnchor = true,
                 )
             } else if (onOpenPipeline != null) {
                 Box(
@@ -586,6 +588,7 @@ private fun SideRailItem(
     contentDescription: String,
     itemSize: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
+    recordMenuAnchor: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
@@ -606,6 +609,7 @@ private fun SideRailItem(
     Box(
         modifier = modifier
             .size(itemSize)
+            .then(if (recordMenuAnchor) Modifier.menuAnchor() else Modifier)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

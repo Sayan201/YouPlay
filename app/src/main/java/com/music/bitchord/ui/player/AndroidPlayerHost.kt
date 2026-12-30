@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.canvas.CanvasArtwork
@@ -458,9 +459,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun playerModalMorphGlassModifier(
         accentColor: Color?,
         freezeGeometry: () -> Boolean,
+        panelBounds: () -> Rect?,
     ): Modifier? = rememberPlayerLiquidGlassMorphModifier(
         accentColor = accentColor,
         freezeGeometry = freezeGeometry,
+        panelBounds = panelBounds,
     )
 
     @Composable

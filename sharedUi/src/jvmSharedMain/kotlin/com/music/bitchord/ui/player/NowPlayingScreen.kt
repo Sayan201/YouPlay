@@ -1104,12 +1104,12 @@ fun NowPlayingScreen(
                     }
                     .background(Color.Black),
             ) {
+                PlayerPlatform.host.ProvidePlayerControlBackdrop { controlBackdropSource ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(backdropSourceModifier),
                 ) {
-            PlayerPlatform.host.ProvidePlayerControlBackdrop { controlBackdropSource ->
                 Box(modifier = Modifier.fillMaxSize().then(controlBackdropSource)) {
                     PortraitBackdrop(
                         legacyMesh = legacyMeshBackdrop,
@@ -1139,7 +1139,6 @@ fun NowPlayingScreen(
                         backdropLayer = backdropLayer,
                     )
                 }
-            }
 
             if (videoHeroMode && measures.heroHeight > 0.dp && !collapse.pastHalf) {
                 Box(
@@ -1982,6 +1981,7 @@ fun NowPlayingScreen(
                             .padding(end = 16.dp, bottom = 14.dp),
                     )
                 }
+            }
             }
             }
             playerOverlays()

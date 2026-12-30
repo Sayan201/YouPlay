@@ -410,12 +410,23 @@ class LiquidMorph {
         runningLoop = true
         try {
             var lastNanos = 0L
+            var pendingDt = 0f
             while (moving) {
                 val now = withFrameNanos { it }
-                val rawDt = if (lastNanos == 0L) 1f / 60f else ((now - lastNanos) / 1_000_000_000f).coerceIn(0.001f, LONGEST_FRAME_S)
-                val dt = (rawDt * rate).coerceIn(0.001f, MAX_SCALED_DT_S)
+                val rawDt = if (lastNanos == 0L) {
+                    1f / 60f
+                } else {
+                    ((now - lastNanos) / 1_000_000_000f).coerceAtLeast(0f)
+                }
                 lastNanos = now
-                step(dt)
+                pendingDt += rawDt * rate
+                // FlexSpring is a closed-form damped-harmonic solution, so a frame
+                // that arrives late can consume all the time it owes at once instead
+                // of stretching the morph or losing the excess to a dt clamp.
+                if (pendingDt > 0f) {
+                    step(pendingDt)
+                    pendingDt = 0f
+                }
                 val rested = cues.isEmpty() &&
                     panelDrop.rests &&
                     buttonDrop.rests &&
@@ -483,8 +494,6 @@ class LiquidMorph {
     }
 
     private companion object {
-        const val LONGEST_FRAME_S = 0.1f
-        const val MAX_SCALED_DT_S = 0.25f
         const val FUSION_DP = 34f
         const val KICK_DP = 14f
 

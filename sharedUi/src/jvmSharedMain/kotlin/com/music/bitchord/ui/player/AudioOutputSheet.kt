@@ -298,6 +298,7 @@ internal fun AudioOutputSheet(
     val requestDismiss: () -> Unit = {
         if (!dismissing) {
             dismissing = true
+            dragY = 0f
             if (reduceAnimation) {
                 morph.snapClosed()
                 onDismiss()
@@ -348,6 +349,7 @@ internal fun AudioOutputSheet(
                 PlayerPlatform.host.playerModalMorphGlassModifier(
                     accentColor = accentColor,
                     freezeGeometry = { dismissing || dragY > 0f },
+                    panelBounds = { morph.drops().panel },
                 )
             } else {
                 null

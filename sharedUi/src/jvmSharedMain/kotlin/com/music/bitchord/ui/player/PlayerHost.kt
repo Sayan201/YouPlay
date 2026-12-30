@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
@@ -240,6 +241,7 @@ interface PlayerHost {
     fun playerModalMorphGlassModifier(
         accentColor: Color?,
         freezeGeometry: () -> Boolean = { false },
+        panelBounds: () -> Rect? = { null },
     ): Modifier? = null
 
     /**

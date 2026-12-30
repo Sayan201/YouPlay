@@ -21,6 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -247,6 +250,7 @@ fun Modifier.liquidGlass(
     surfaceOpacityOverride: Float? = null,
     castsShadow: Boolean = true,
     interactive: Boolean = false,
+    surfaceBounds: () -> Rect? = { null },
 ): Modifier {
     val isSupported = isGlassSupported()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -386,13 +390,22 @@ fun Modifier.liquidGlass(
         },
         shadow = { if (castsShadow) Shadow.Default else null },
         onDrawSurface = {
-            drawRect(color = surfaceTintColor.copy(alpha = surfaceOpacity), size = size)
+            val bounds = surfaceBounds()
+            val boundsValid = bounds != null && bounds.width > 1f && bounds.height > 1f
+            val surfaceTopLeft = if (boundsValid) bounds!!.topLeft else Offset.Zero
+            val surfaceSize = if (boundsValid) bounds!!.size else size
+            drawRect(
+                color = surfaceTintColor.copy(alpha = surfaceOpacity),
+                topLeft = surfaceTopLeft,
+                size = surfaceSize,
+            )
             drawRect(
                 brush = Brush.verticalGradient(
                     0f to Color.White.copy(alpha = glossTopAlpha),
                     0.45f to Color.Transparent,
                 ),
-                size = size,
+                topLeft = surfaceTopLeft,
+                size = surfaceSize,
             )
         },
         exportedBackdrop = exportedBackdrop,
@@ -476,6 +489,7 @@ internal fun rememberPlayerLiquidGlassSurfaceModifier(
 internal fun rememberPlayerLiquidGlassMorphModifier(
     accentColor: Color?,
     freezeGeometry: () -> Boolean = { false },
+    panelBounds: () -> Rect? = { null },
 ): Modifier? {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
@@ -509,8 +523,16 @@ internal fun rememberPlayerLiquidGlassMorphModifier(
             surfaceTintOverride = tintedDarkBase,
             surfaceOpacityOverride = 0.36f,
             castsShadow = false,
+            surfaceBounds = panelBounds,
         )
-        .background(washGradient)
+        .drawBehind {
+            val panel = panelBounds()
+            if (panel != null && panel.width > 1f && panel.height > 1f) {
+                drawRect(brush = washGradient, topLeft = panel.topLeft, size = panel.size)
+            } else {
+                drawRect(brush = washGradient)
+            }
+        }
 }
 
 /**

@@ -924,16 +924,23 @@ fun <T : Any> IosMenuPopover(
                 shape = RoundedCornerShape(0.dp),
                 backdrop = backdrop,
                 castsShadow = false,
+                surfaceBounds = { morph.drops().panel },
             )
             if (songArtworkPalette != null && songArtworkPalette.accent != Color.Unspecified) {
-                liquidMorph.background(
-                    Brush.verticalGradient(
-                        listOf(
-                            songArtworkPalette.accent.copy(alpha = 0.08f),
-                            songArtworkPalette.background.copy(alpha = 0.16f),
-                        ),
+                val paletteWash = Brush.verticalGradient(
+                    listOf(
+                        songArtworkPalette.accent.copy(alpha = 0.08f),
+                        songArtworkPalette.background.copy(alpha = 0.16f),
                     ),
                 )
+                liquidMorph.drawBehind {
+                    val panel = morph.drops().panel
+                    if (panel.width > 1f && panel.height > 1f) {
+                        drawRect(brush = paletteWash, topLeft = panel.topLeft, size = panel.size)
+                    } else {
+                        drawRect(brush = paletteWash)
+                    }
+                }
             } else {
                 liquidMorph
             }
