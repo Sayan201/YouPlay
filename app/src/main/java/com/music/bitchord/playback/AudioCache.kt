@@ -2056,7 +2056,6 @@ object AudioCache {
                 StreamChoice.of(about)?.sourceConfigId?.let(SourceResolver::recordStreamSuccess)
             }
             TrackLog.d(
-            TrackLog.d(
                 TAG,
                 "read-ahead fetched $cacheKey [$position, ${position + length}) in " +
                     "${SystemClock.elapsedRealtime() - fetchStart}ms",
