@@ -222,6 +222,8 @@
     <string name="download_wifi_only">Download over Wi-Fi only</string>
     <string name="convert_to_audio">Convert to audio</string>
     <string name="convert_to_video">Convert to video</string>
+    <string name="play_video">Play video</string>
+    <string name="hide_video">Hide video</string>
     <string name="converting_to_audio">Converting to audio…</string>
     <string name="revert_to_original">Revert to original</string>
     <string name="upgrade_quality">Upgrade quality</string>
@@ -2022,7 +2024,7 @@
     <string name="lock_screen_seekbar_subtitle">Match the player seekbar, or choose a separate style for the lock screen</string>
     <string name="lock_screen_seekbar_follow_player">Same as player</string>
     <string name="lock_screen_notifications">Show notifications</string>
-    <string name="lock_screen_notifications_subtitle">Displays compact notification pills above the album art when Notification access is granted</string>
+    <string name="lock_screen_notifications_subtitle">Shows notification app icons above the dock on phones, and compact pills on tablets</string>
     <string name="lock_screen_notifications_permission">Allow notification access</string>
     <string name="lock_screen_notifications_permission_subtitle">Tap to enable Notification access in Android settings</string>
 

@@ -418,7 +418,7 @@
         <!-- Optional lock screen notifications (opt-in via system Notification access). -->
         <service
             android:name=".ui.lockscreen.LockScreenNotificationService"
-            android:exported="false"
+            android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

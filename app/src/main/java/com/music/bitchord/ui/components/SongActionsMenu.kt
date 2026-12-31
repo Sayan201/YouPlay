@@ -165,6 +165,7 @@ fun SongActionsMenu(
     var pickingVideoQuality by remember { mutableStateOf(false) }
     val currentVideoQuality by AppSettings.videoQuality.collectAsStateWithLifecycle()
     val mvQuality by com.music.bitchord.ui.player.PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
+    val videoOverrideId by com.music.bitchord.ui.player.PlayerPlatform.host.musicVideoOverrideId.collectAsStateWithLifecycle()
     val videoQualityText = com.music.bitchord.ui.player.videoQualitySummary(mvQuality, currentVideoQuality)
 
     if (showingSongInfo) {
@@ -236,10 +237,24 @@ fun SongActionsMenu(
         }
 
         // Group 1: Version actions
-        val hasVersionActions = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null
-        val showVideoQualityAction = !isAudioVersion || song.isVideo || song.isLive
+        val canToggleVideoPicture = song.isVideo && !song.isLive
+        val isVideoPictureActive = canToggleVideoPicture && videoOverrideId == song.videoId
+        val hasVersionActions = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null || canToggleVideoPicture
+        val showVideoQualityAction = isVideoPictureActive || song.isLive
         if (hasVersionActions || showVideoQualityAction) {
             if (startsGroup()) IosMenuSeparator()
+            if (canToggleVideoPicture) {
+                ActionRow(
+                    icon = if (isVideoPictureActive) BitChordIcons.MusicNote else Icons.Rounded.Videocam,
+                    label = stringResource(if (isVideoPictureActive) R.string.hide_video else R.string.play_video),
+                    accent = palette.accent,
+                    onClick = {
+                        com.music.bitchord.ui.player.MusicVideoEngine.setExplicitVideoOverride(
+                            if (isVideoPictureActive) null else song.videoId,
+                        )
+                    },
+                )
+            }
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
                 ActionRow(
                     icon = if (onRollbackToOriginal != null) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.HighQuality,

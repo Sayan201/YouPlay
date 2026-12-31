@@ -224,6 +224,7 @@ fun SongActionsSheet(
     var pickingVideoQuality by remember { mutableStateOf(false) }
     val currentVideoQuality by AppSettings.videoQuality.collectAsStateWithLifecycle()
     val mvQuality by com.music.bitchord.ui.player.PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
+    val videoOverrideId by com.music.bitchord.ui.player.PlayerPlatform.host.musicVideoOverrideId.collectAsStateWithLifecycle()
     val videoQualityText = com.music.bitchord.ui.player.videoQualitySummary(mvQuality, currentVideoQuality)
     val menu = presentation == SongActionsPresentation.Menu
     // Read from the thumbnail the row that opened this sheet was already
@@ -260,9 +261,23 @@ fun SongActionsSheet(
         // a substituted copy, the other for a track held on YouTube's own —
         // and between them they are the whole of the choice, which is why they
         // sit in the same place under the same divider.
-        val hasVersionActions = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null
-        val showVideoQualityAction = !isAudioVersion || song.isVideo || song.isLive
+        val canToggleVideoPicture = song.isVideo && !song.isLive
+        val isVideoPictureActive = canToggleVideoPicture && videoOverrideId == song.videoId
+        val hasVersionActions = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null || canToggleVideoPicture
+        val showVideoQualityAction = isVideoPictureActive || song.isLive
         if (hasVersionActions || showVideoQualityAction) {
+            if (canToggleVideoPicture) {
+                ActionRow(
+                    icon = if (isVideoPictureActive) BitChordIcons.MusicNote else Icons.Rounded.Videocam,
+                    label = stringResource(if (isVideoPictureActive) R.string.hide_video else R.string.play_video),
+                    accent = palette.accent,
+                    onClick = {
+                        com.music.bitchord.ui.player.MusicVideoEngine.setExplicitVideoOverride(
+                            if (isVideoPictureActive) null else song.videoId,
+                        )
+                    },
+                )
+            }
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
                 ActionRow(
                     icon = if (onRollbackToOriginal != null) {

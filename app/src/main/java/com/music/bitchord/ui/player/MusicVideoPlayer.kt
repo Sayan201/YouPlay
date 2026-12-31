@@ -148,13 +148,13 @@ object MusicVideoEngine {
     private fun topSurface(): Surface? = surfaces.lastOrNull { s -> surfaces.none { it.priority > s.priority } }
     private fun top(): TextureView? = topSurface()?.view
 
-    /** Video explicitly switched to by the user even when `preferMusicOnly` is enabled. */
-    @Volatile
-    private var explicitVideoOverrideId: String? = null
+    /** Video explicitly switched to by the user for on-demand video playback. */
+    private val _explicitVideoOverrideId = MutableStateFlow<String?>(null)
+    val explicitVideoOverrideIdFlow: StateFlow<String?> = _explicitVideoOverrideId.asStateFlow()
 
     fun setExplicitVideoOverride(videoId: String?) {
-        if (explicitVideoOverrideId == videoId) return
-        explicitVideoOverrideId = videoId
+        if (_explicitVideoOverrideId.value == videoId) return
+        _explicitVideoOverrideId.value = videoId
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             refresh()
         } else {
@@ -163,7 +163,7 @@ object MusicVideoEngine {
     }
 
     fun isExplicitVideoOverride(videoId: String?): Boolean =
-        !videoId.isNullOrBlank() && explicitVideoOverrideId == videoId
+        !videoId.isNullOrBlank() && _explicitVideoOverrideId.value == videoId
 
     /** The video loaded (or loading) into [player]. */
     private var loadedId: String? = null
@@ -651,9 +651,13 @@ object MusicVideoEngine {
         val live = song?.isLive == true || (surfaceId != null && StreamResolver.isKnownLive(surfaceId))
         val explicitOverride = isExplicitVideoOverride(surfaceId) || isExplicitVideoOverride(song?.videoId)
         val podcastVideo = song?.isEpisode == true && AppSettings.podcastVideoEnabled.value
-        if (AppSettings.preferMusicOnly.value && !live && !explicitOverride && !podcastVideo) {
+        if (!live && !explicitOverride && !podcastVideo) {
             val skipId = surfaceId ?: song?.videoId
-            TrackLog.d(TAG, "video: skipped $skipId (preferMusicOnly=true)", about = skipId)
+            TrackLog.d(
+                TAG,
+                "video: skipped $skipId (${if (AppSettings.preferMusicOnly.value) "preferMusicOnly=true" else "thumbnail-default"})",
+                about = skipId,
+            )
             return null
         }
         val id = when {

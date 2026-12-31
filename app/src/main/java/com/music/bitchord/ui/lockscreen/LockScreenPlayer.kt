@@ -62,6 +62,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.foundation.Canvas
@@ -261,7 +263,13 @@ internal fun LockScreenPlayer(
     val showNotifications by AppSettings.lockScreenNotifications.collectAsStateWithLifecycle()
     val notifications by LockScreenNotifications.items.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val visibleNotifications = if (showNotifications && LockScreenNotifications.hasAccess(context)) {
+    val hasNotifAccess = remember(showNotifications) { LockScreenNotifications.hasAccess(context) }
+    LaunchedEffect(showNotifications, hasNotifAccess) {
+        if (showNotifications && hasNotifAccess) {
+            LockScreenNotifications.ensureBound(context)
+        }
+    }
+    val visibleNotifications = if (showNotifications && hasNotifAccess) {
         notifications
     } else {
         emptyList()
@@ -1101,7 +1109,7 @@ private fun LockScreenChrome(
                                     .fillMaxSize()
                                     .verticalScroll(rememberScrollState()),
                             ) {
-                                notifications.forEach { item ->
+                                notifications.take(2).forEach { item ->
                                     LockScreenNotificationPill(
                                         item = item,
                                         haze = haze,
@@ -1245,28 +1253,6 @@ private fun LockScreenChrome(
                         modifier = Modifier.fillMaxWidth().padding(top = clockTop()),
                     ) {
                         LockScreenClock(largeClock, haze)
-                        if (notifications.isNotEmpty()) {
-                            Spacer(Modifier.height(14.dp))
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp),
-                            ) {
-                                notifications.forEach { item ->
-                                    LockScreenNotificationPill(
-                                        item = item,
-                                        haze = haze,
-                                        backdrop = backdrop,
-                                        palette = palette,
-                                        reduceDynamicBlur = reduceDynamicBlur,
-                                        freezeGlassGeometry = freezeGlassGeometry,
-                                        onClick = { item.contentIntent?.let(onOpenNotification) },
-                                        onDismiss = { LockScreenNotifications.dismiss(item.key) },
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
                 androidx.compose.animation.AnimatedVisibility(
@@ -1278,7 +1264,21 @@ private fun LockScreenChrome(
                     lyricsView()
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            if (notifications.isNotEmpty() && !lyricsOpen) {
+                LockScreenNotificationIconRow(
+                    notifications = notifications,
+                    haze = haze,
+                    backdrop = backdrop,
+                    palette = palette,
+                    reduceDynamicBlur = reduceDynamicBlur,
+                    freezeGlassGeometry = freezeGlassGeometry,
+                    onClickNotification = { item -> item.contentIntent?.let(onOpenNotification) },
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Spacer(Modifier.height(12.dp))
+            }
             MediaCard(
                 song = song,
                 controller = controller,
@@ -1658,6 +1658,108 @@ private fun QuickAction(
     }
 }
 
+/** Compact row of notification app icons shown above the player dock on phone portrait view. */
+@Composable
+private fun LockScreenNotificationIconRow(
+    notifications: List<LockScreenNotifItem>,
+    haze: HazeState,
+    backdrop: Backdrop,
+    palette: MeshPalette,
+    reduceDynamicBlur: Boolean,
+    freezeGlassGeometry: () -> Boolean,
+    onClickNotification: (LockScreenNotifItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val grouped = remember(notifications) {
+        val byKey = LinkedHashMap<String, Pair<LockScreenNotifItem, Int>>()
+        notifications.forEach { item ->
+            val groupKey = item.packageName.ifBlank { item.key }
+            val existing = byKey[groupKey]
+            if (existing == null) {
+                byKey[groupKey] = item to 1
+            } else {
+                byKey[groupKey] = existing.first to (existing.second + 1)
+            }
+        }
+        byKey.values.take(5).toList()
+    }
+    if (grouped.isEmpty()) return
+    val pillShape = RoundedCornerShape(999.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .lockScreenArtworkGlass(
+                shape = pillShape,
+                palette = palette,
+                haze = haze,
+                backdrop = backdrop,
+                reduceDynamicBlur = reduceDynamicBlur,
+                freezeGeometry = freezeGlassGeometry,
+                blurRadiusDp = 14f,
+                isQuickAction = true,
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        grouped.forEach { (item, count) ->
+            androidx.compose.runtime.key(item.packageName.ifBlank { item.key }) {
+                val iconBitmap = remember(item.packageName) {
+                    if (item.packageName.isBlank()) {
+                        null
+                    } else {
+                        runCatching {
+                            val drawable = context.packageManager.getApplicationIcon(item.packageName)
+                            val px = (28 * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(28)
+                            drawable.toBitmap(width = px, height = px).asImageBitmap()
+                        }.getOrNull()
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .clickable(
+                            enabled = item.contentIntent != null,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(color = Color.White, bounded = true),
+                            onClick = { onClickNotification(item) },
+                        ),
+                ) {
+                    if (iconBitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = iconBitmap,
+                            contentDescription = item.appLabel,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = item.appLabel,
+                            tint = Color.White.copy(alpha = 0.90f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    if (count > 1) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color.White),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A compact frosted-glass notification pill shown above the album art when granted. */
 @Composable
 private fun LockScreenNotificationPill(
@@ -1799,16 +1901,18 @@ fun LockScreenLivePreview(
             thumbnailUrl = artworkUrl,
         )
     }
+    val context = LocalContext.current
     val realNotifications by LockScreenNotifications.items.collectAsStateWithLifecycle()
-    val previewNotifications = remember(showNotifications, realNotifications, title, artist) {
+    val previewNotifications = remember(showNotifications, realNotifications, title, artist, context.packageName) {
         if (!showNotifications) {
             emptyList()
         } else if (realNotifications.isNotEmpty()) {
-            realNotifications.take(2)
+            realNotifications.take(5)
         } else {
             listOf(
                 LockScreenNotifItem(
                     key = "preview_notif",
+                    packageName = context.packageName,
                     appLabel = "YouPlay",
                     title = title,
                     text = artist,
@@ -1958,30 +2062,23 @@ private fun LockScreenPreviewCanvas(
                             .padding(top = 56.dp),
                     ) {
                         LockScreenClock(large = largeClock, haze = haze)
-                        if (notifications.isNotEmpty()) {
-                            Spacer(Modifier.height(14.dp))
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp),
-                            ) {
-                                notifications.forEach { item ->
-                                    LockScreenNotificationPill(
-                                        item = item,
-                                        haze = haze,
-                                        backdrop = backdrop,
-                                        palette = palette,
-                                        reduceDynamicBlur = true,
-                                        freezeGlassGeometry = { true },
-                                        onClick = {},
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                if (notifications.isNotEmpty()) {
+                    LockScreenNotificationIconRow(
+                        notifications = notifications,
+                        haze = haze,
+                        backdrop = backdrop,
+                        palette = palette,
+                        reduceDynamicBlur = true,
+                        freezeGlassGeometry = { true },
+                        onClickNotification = {},
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                } else {
+                    Spacer(Modifier.height(12.dp))
+                }
                 LockScreenNowPlaying(
                     song = song,
                     isPlaying = true,

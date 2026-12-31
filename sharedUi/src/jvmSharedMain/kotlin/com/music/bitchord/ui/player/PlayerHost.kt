@@ -112,6 +112,9 @@ interface PlayerHost {
     /** Videos known to have no playable picture in this session (reactive for UI fallback). */
     val musicVideoNoPictureIds: StateFlow<Set<String>> get() = EmptyStringSet
 
+    /** Video explicitly toggled on by the listener for on-demand picture playback. */
+    val musicVideoOverrideId: StateFlow<String?> get() = NoVideoOverride
+
     /** The playing music video's width over its height. */
     val musicVideoAspect: StateFlow<Float> get() = DefaultVideoAspect
 
@@ -465,6 +468,7 @@ sealed interface LyricsRomanizationResult {
 
 private val DefaultVideoAspect = MutableStateFlow(16f / 9f)
 private val EmptyStringSet = MutableStateFlow<Set<String>>(emptySet())
+private val NoVideoOverride = MutableStateFlow<String?>(null)
 private val NoVideoQuality = MutableStateFlow(MusicVideoQualityUi())
 
 data class MusicVideoQualityUi(

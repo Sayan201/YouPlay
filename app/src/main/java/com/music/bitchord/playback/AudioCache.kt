@@ -1946,7 +1946,7 @@ object AudioCache {
      * fetching, as [requestAnalysisHead] does, is better off saying so than
      * letting a global decide on its behalf.
      */
-    /** @return true when a non-YouTube HTTP refusal (404/410/503) aborted retries. */
+    /** @return true when a non-YouTube HTTP refusal (404/410/502/503/504) aborted retries. */
     private suspend fun fetch(
         cacheKey: String,
         uri: Uri,
@@ -1977,6 +1977,14 @@ object AudioCache {
             if (cache.getCachedBytes(effectiveKey, position, LOCK_PROBE_BYTES) < LOCK_PROBE_BYTES) return false
         }
         return pull(effectiveKey, uri, position, length, pinKey)
+    }
+
+    internal fun shouldAbortReadAheadHttp(host: String?, responseCode: Int): Boolean {
+        val normalized = host.orEmpty().lowercase(Locale.ROOT)
+        val isYouTube = normalized.endsWith(".googlevideo.com") || normalized == "googlevideo.com"
+        if (isYouTube) return false
+        return responseCode == 404 || responseCode == 410 ||
+            responseCode == 502 || responseCode == 503 || responseCode == 504
     }
 
     /** The actual network pull behind [fetch]; returns true when retries should stop. */
@@ -2023,11 +2031,15 @@ object AudioCache {
                 .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
                 .firstOrNull()
             val host = httpErr?.dataSpec?.uri?.host.orEmpty().lowercase(java.util.Locale.ROOT)
-            val isYouTube = host.endsWith(".googlevideo.com") || host == "googlevideo.com"
             val code = httpErr?.responseCode
-            if (!isYouTube && code != null && (code == 404 || code == 410 || code == 503)) {
+            if (code != null && shouldAbortReadAheadHttp(host, code)) {
                 TrackLog.d(TAG, "read-ahead aborted for $cacheKey: HTTP $code from $host", about = about)
-                if ((code == 404 || code == 410 || code == 503) && about != null && StreamChoice.isSubstitute(about)) {
+                if (about != null && StreamChoice.isSubstitute(about)) {
+                    if (code == 502 || code == 503 || code == 504) {
+                        StreamChoice.of(about)?.sourceConfigId?.let { configId ->
+                            SourceResolver.recordGatewayFailure(configId, code)
+                        }
+                    }
                     // Forget only this dead/unavailable prefetched URL so playback can re-resolve
                     // other ranked sources; do not ban all substitutes before the track has even played.
                     StreamChoice.forget(about)
@@ -2040,6 +2052,10 @@ object AudioCache {
                 TrackLog.d(TAG, "read-ahead stopped for $cacheKey: ${it.message}", about = about)
             }
         }.onSuccess {
+            if (about != null && StreamChoice.isSubstitute(about)) {
+                StreamChoice.of(about)?.sourceConfigId?.let(SourceResolver::recordStreamSuccess)
+            }
+            TrackLog.d(
             TrackLog.d(
                 TAG,
                 "read-ahead fetched $cacheKey [$position, ${position + length}) in " +

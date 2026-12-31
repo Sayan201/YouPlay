@@ -27,6 +27,7 @@ import java.lang.ref.WeakReference
 /** Lightweight summary of an active notification shown on the lock screen player. */
 internal data class LockScreenNotifItem(
     val key: String,
+    val packageName: String = "",
     val appLabel: String,
     val title: String,
     val text: String,
@@ -48,6 +49,31 @@ internal object LockScreenNotifications {
 
     private val dismissedLock = Any()
     private val dismissedKeys = HashSet<String>()
+
+    @Volatile
+    private var lastRebindAttemptMs = 0L
+    private val rebindLock = Any()
+    private const val REBIND_THROTTLE_MS = 15_000L
+
+    /** Asks Android to rebind [LockScreenNotificationService] if permission is granted but disconnected. */
+    fun ensureBound(context: Context) {
+        if (serviceRef?.get() != null || !hasAccess(context)) return
+        val shouldRebind = synchronized(rebindLock) {
+            val now = System.currentTimeMillis()
+            if (now - lastRebindAttemptMs < REBIND_THROTTLE_MS) {
+                false
+            } else {
+                lastRebindAttemptMs = now
+                true
+            }
+        }
+        if (!shouldRebind) return
+        runCatching {
+            NotificationListenerService.requestRebind(
+                ComponentName(context, LockScreenNotificationService::class.java),
+            )
+        }
+    }
 
     fun hasAccess(context: Context): Boolean {
         val enabled = Settings.Secure.getString(
@@ -181,6 +207,7 @@ class LockScreenNotificationService : NotificationListenerService() {
                 }
                 LockScreenNotifItem(
                     key = sbn.key,
+                    packageName = sbn.packageName,
                     appLabel = appLabel,
                     title = safeTitle,
                     text = safeText,
@@ -195,6 +222,6 @@ class LockScreenNotificationService : NotificationListenerService() {
     }
 
     private companion object {
-        const val MAX_NOTIFICATIONS = 2
+        const val MAX_NOTIFICATIONS = 5
     }
 }
