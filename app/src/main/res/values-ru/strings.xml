@@ -2235,4 +2235,6 @@
         <item quantity="many">Доступно %1$d</item>
         <item quantity="other">Доступно %1$d</item>
     </plurals>
+    <string name="play_video">Воспроизвести видео</string>
+    <string name="hide_video">Скрыть видео</string>
 </resources>

@@ -2241,4 +2241,6 @@
         <item quantity="one">%1$d उपलब्ध</item>
         <item quantity="other">%1$d उपलब्ध</item>
     </plurals>
+    <string name="play_video">वीडियो चलाएं</string>
+    <string name="hide_video">वीडियो छिपाएं</string>
 </resources>

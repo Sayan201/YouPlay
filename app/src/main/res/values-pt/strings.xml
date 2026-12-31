@@ -2201,4 +2201,6 @@ Ao ativar esta opção, você concorda com estes termos.</string>
         <item quantity="one">%1$d disponível</item>
         <item quantity="other">%1$d disponíveis</item>
     </plurals>
+    <string name="play_video">Reproduzir vídeo</string>
+    <string name="hide_video">Ocultar vídeo</string>
 </resources>

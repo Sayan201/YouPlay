@@ -2174,4 +2174,6 @@ Dengan mengaktifkan opsi ini, Anda menyetujui ketentuan ini.</string>
         <item quantity="one">%1$d tersedia</item>
         <item quantity="other">%1$d tersedia</item>
     </plurals>
+    <string name="play_video">Putar video</string>
+    <string name="hide_video">Sembunyikan video</string>
 </resources>

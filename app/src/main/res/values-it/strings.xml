@@ -2136,4 +2136,6 @@ Abilitando questa opzione accetti questi termini.</string>
         <item quantity="one">%1$d disponibile</item>
         <item quantity="other">%1$d disponibili</item>
     </plurals>
+    <string name="play_video">Riproduci video</string>
+    <string name="hide_video">Nascondi video</string>
 </resources>

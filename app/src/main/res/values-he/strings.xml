@@ -2201,4 +2201,6 @@
         <item quantity="one">%1$d זמין</item>
         <item quantity="other">%1$d זמינים</item>
     </plurals>
+    <string name="play_video">נגן וידאו</string>
+    <string name="hide_video">הסתר וידאו</string>
 </resources>
