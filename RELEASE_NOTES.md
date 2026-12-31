@@ -1,3 +1,27 @@
+# YouPlay v1.5.0
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sayan201/YouPlay/v1.5.0/assets/new-year-2027.jpg" alt="Happy New Year 2027 — YouPlay v1.5.0 · Final Update of 2026" width="100%" />
+</p>
+
+**Final update of 2026 — Happy New Year 2027!** Thank you to everyone listening, testing, and sharing feedback throughout the year. See you in 2027 with even more polish!
+
+---
+
+### Key Features
+
+- **Liquid Jelly Morph Transitions** — Smooth metaball morph animations when opening menus, the profile selector, and Audio options, handing off cleanly to real frosted glass (with optional prism refraction under Premium Glass).
+- **Built-In Apple Music (ALAC Lossless · Beta)** — Added alongside opt-in Tidal and Qobuz lossless sources (all off by default), paired with an updated `Mornye/5.6.1` client agent, direct-CDN priority, and smarter quality-upgrade fallback.
+- **New Download Options & Manager** — In-window frosted liquid glass download sheet featuring live per-source quality probing for single tracks, plus Auto or strict source, quality, and format selection for batches.
+- **Local Wi-Fi / LAN Listen Together & Guest Mode** — Host or join Listen Together rooms with no sign-in required using the built-in local Wi-Fi server, nearby room discovery radar, and a redesigned frosted-glass room screen.
+- **Lock Screen & Tablet Landscape Overhaul** — Rotation-unlocked tablet landscape layout with crisp artwork, progressive fade, a unified right-side glass dock, dismissible notification pills, swipe-up unlock, a pinned live preview in Settings, inline landscape video playback, and bold 3-line artwork lyrics.
+- **Open With YouPlay & Local ALAC Support** — Tap `.m4a`, `.flac`, `.mp3`, and other local audio files in your file manager to open them straight in YouPlay, plus `MediaStore.Files` fallback scanning so ALAC and lossless files appear in Library → Local.
+- **Home-Screen Widget Polish & Previews** — One UI 7+ wallpaper blur support, refined tablet & mobile layouts, scalable Quick Mix tiles with prev/next controls and a Library shortcut, and rich picker previews across all 4 glass widgets.
+- **Spotify Home Shelves & Autoplay Fallback** — When the YouTube Music algorithm toggle is off, Home and Autoplay now draw from Spotify recommendations (prioritizing matching-artist playlists).
+- **Major Stack Upgrade** — Upgraded to Gradle `9.9.4`, AGP `9.5.3`, Kotlin `2.5.0`, Compose Multiplatform `1.13.0`, Compose BOM `2026.12.00`, Haze `2.2.0`, Media3 `1.11.2`, Coil `3.7.0`, NewPipeExtractor `v0.27.2`, and Go `1.27.5`.
+
+---
+
 # YouPlay v1.4.0
 
 Major feature, widget, audio, and reliability release following **v1.3.0**, adding three adaptive glass home-screen widgets, a monochrome cold-launch splash, a vector Material 3 themed launcher icon, built-in lossless & keyed addon streaming, upgraded Audio options defaults, first-run Drive backup restore, and a full-repo optimization & hardening pass.

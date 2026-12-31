@@ -27,7 +27,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 
 **[⬇️ Download Latest APK](https://github.com/Sayan201/YouPlay/releases/latest)** &nbsp;·&nbsp; **[🌐 Website](https://sayan201.github.io/YouPlay/)** &nbsp;·&nbsp; **[📝 Release Notes](RELEASE_NOTES.md)** &nbsp;·&nbsp; **[☕ Support](#support-youplay)**
 
-[Overview](#overview) · [Highlights](#highlights-v140) · [Why YouPlay?](#why-youplay-bitchord--chordplay-alternative) · [Features](#features) · [Downloads](#downloads) · [Acknowledgments](#acknowledgments) · [License](#license)
+[Overview](#overview) · [Highlights](#highlights-v150) · [Why YouPlay?](#why-youplay-bitchord--chordplay-alternative) · [Features](#features) · [Downloads](#downloads) · [Acknowledgments](#acknowledgments) · [License](#license)
 
 </div>
 
@@ -38,21 +38,24 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 > [!IMPORTANT]
 > YouPlay is an independent third-party client and is **not affiliated with, endorsed by, or connected to YouTube, Google, or Spotify**. Use it at your own discretion.
 
-**YouPlay** is a fast, privacy-conscious **YouTube Music client for Android** built with Jetpack Compose and Kotlin Multiplatform. If you are looking for an actively maintained **BitChord fork**, **BitChord alternative**, **ChordPlay fork**, or **ChordPlay alternative**, YouPlay builds directly on both open-source foundations and adds adaptive glass home-screen widgets, built-in opt-in lossless audio with seamless prefetching, an opt-in Lock Screen Player, modernized YouTube comments, opt-in SponsorBlock with auto/manual skipping, Premium Glass visuals, customizable animated seekbars, a monochrome cold-launch splash, a vector Material 3 themed icon, and 1-tap first-run Google Drive restore.
+**YouPlay** is a fast, privacy-conscious **YouTube Music client for Android** built with Jetpack Compose and Kotlin Multiplatform. If you are looking for an actively maintained **BitChord fork**, **BitChord alternative**, **ChordPlay fork**, or **ChordPlay alternative**, YouPlay builds directly on both open-source foundations and adds liquid jelly morph transitions, built-in opt-in lossless audio (Tidal / Qobuz / Apple Music ALAC Beta), a live-probing glass download picker, Local Wi-Fi / LAN Listen Together with guest mode, adaptive glass home-screen widgets, an opt-in Lock Screen Player, modernized YouTube comments, local ALAC & Open With YouPlay support, Spotify Home/Autoplay fallback, opt-in SponsorBlock, and 1-tap first-run Google Drive restore.
 
 > [!NOTE]
 > **Lineage:** YouPlay (`com.music.youplay`) is a downstream fork of **[ChordPlay](https://github.com/code4nigel/ChordPlay)** by **Shivanshu ([@code4nigel](https://github.com/code4nigel))**, which builds on the open-source audio & streaming core of **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **Kushagra Singh ([@kushagrasinghx](https://github.com/kushagrasinghx))**.
 
 ---
 
-## Highlights (v1.4.0)
+## Highlights (v1.5.0)
 
-- **Adaptive Glass Home-Screen Widgets** — Choose from **Vinyl Sleeve** (2×2 & 4×2 resizable with a peeking vinyl disc, inline audio quality badge & progress bar), **Lyric Peek** (4×2 with live synced lyrics trio & quality badge), and **Listening Bento** (4×2 with a 7-day listening sparkline, quick-mix shortcuts & Resume bar), tuned with render coalescing and automatic bitmap cleanup.
-- **Built-In Opt-In Lossless & Seamless Upgrades** — Enable built-in **Tidal / Qobuz** lossless sources (off by default, powered by **[Mornye](https://github.com/mornyeapp/Mornye)**) with one-time browser verification, live remaining-time status, automatic renewal, and patient upcoming-track read-ahead. **Auto-switch HQ audio** is on by default (`320 ms` equal-power crossfade), with a direct **Audio sources** shortcut in Audio options.
-- **Refined Audio Options & Live Stats** — **6 s Crossfade** is now on by default right alongside Automix inside **Audio options**, and the **Stats for nerds** toggle sits directly inside the Audio Pipeline dialog (opened from the codec badge).
-- **Kinetic Punch Splash & Material 3 Themed Icon** — A monochrome OLED cold-launch splash plays once per process (including first launch into onboarding, never repeating on warm reopens or song changes), paired with a crisp vector Material 3 themed launcher icon.
-- **1-Tap First-Run Google Drive Restore** — Restore your settings and playlists directly from the welcome screen on first install via private hidden `drive.appdata` storage.
-- **Hardening, Privacy & Performance** — Lossless encrypted preferences excluded from cloud backup, origin-scoped API headers & bounded metadata reads, async leak/race fixes, lighter DSP/Compose/widget memory usage, and release CI verification gates.
+- **Liquid Jelly Morph Transitions** — Fluid metaball morph animations for menus, profile selector, and Audio options, handing off cleanly to real frosted glass (with optional prism refraction under Premium Glass).
+- **Built-In Opt-In Lossless (Tidal / Qobuz / Apple Music ALAC Beta)** — Off by default, powered by **[Mornye](https://github.com/mornyeapp/Mornye)** & **[Mornye-Extension](https://github.com/mornyeapp/Mornye-Extension)** with one-time browser verification, live remaining-time status, `Mornye/5.6.1` client agent, direct-CDN preference, patient upcoming-track read-ahead, and **auto-switch HQ** (`320 ms` crossfade).
+- **Mornye-Style Download Picker & Manager** — In-window frosted liquid glass sheet with live parallel per-source quality probing for single tracks, plus Auto/strict source, quality, and format selection for batches.
+- **Local Wi-Fi / LAN Listen Together & Guest Mode** — Host or join Listen Together rooms with no sign-in required via an embedded LAN server, nearby discovery radar, and a redesigned frosted-glass room screen.
+- **Lock Screen & Tablet Landscape Overhaul** — Rotation-unlocked tablet landscape layout with unified right-side glass dock, dismissible notification pills, swipe-up unlock, pinned live Settings preview, inline landscape video card, and bold 3-line artwork lyrics.
+- **Open With YouPlay & Local ALAC Playback** — Tap `.m4a`, `.flac`, `.mp3`, and other local audio files in any file manager to play straight in YouPlay, with `MediaStore.Files` fallback scanning so ALAC/lossless files show up in Library → Local.
+- **Adaptive Glass Widgets & Picker Previews** — **Vinyl Sleeve** (2×2 & 4×2), **Lyric Peek** (4×2), and **Listening Bento** (4×2 with Quick Mix tiles, prev/next & Library shortcut), plus One UI 7+ wallpaper blur and rich picker previews.
+- **Spotify Home Shelves & Autoplay Fallback** — Switch off the YouTube Music algorithm toggle to populate Home and Autoplay from Spotify recommendations (prioritizing matching-artist playlists).
+- **2026 Year-End Stack Upgrade** — Gradle `9.9.4`, AGP `9.5.3`, **Kotlin `2.5.0`**, **CMP `1.13.0`**, **Compose BOM `2026.12.00`**, **Haze `2.2.0`**, **Media3 `1.11.2`**, **Coil `3.7.0`**, **NewPipeExtractor `v0.27.2`**, and **Go `1.27.5`**.
 
 ---
 
@@ -60,16 +63,16 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 
 | Area | What YouPlay Adds & Improves |
 | --- | --- |
-| **Home-Screen Widgets** | Adaptive glass **Vinyl Sleeve** (2×2 & 4×2), **Lyric Peek** (live synced lyrics + quality badge), and **Listening Bento** (7-day sparkline & quick-mix shortcuts) |
-| **Lock Screen Player** | Opt-in full-screen player over the keyguard with an album-art liquid glass dock, clock styles, lyrics, quick actions, tactile play/pause feedback, and in-window Audio Output/Cast overlays |
+| **Liquid Glass & Jelly Morph** | Default frosted **Liquid Glass** (`Haze 2.2.0`) with jelly metaball morph animations for menus/Audio options + opt-in **Premium Glass** (Android 13+) prism refraction & predictive back |
+| **Home-Screen Widgets** | Adaptive glass **Vinyl Sleeve** (2×2 & 4×2), **Lyric Peek** (live synced lyrics + quality badge), and **Listening Bento** (7-day sparkline & quick-mix shortcuts) with One UI 7+ blur & picker previews |
+| **Lock Screen Player** | Opt-in keyguard player with album-art glass dock, rotation-unlocked tablet landscape layout, dismissible notifications, swipe-up unlock, live Settings preview & Audio Output/Cast overlays |
+| **Lossless Multi-Source & Downloads** | Built-in opt-in **Tidal / Qobuz / Apple Music ALAC (Beta)** with verification timer, patient read-ahead, **auto-switch HQ** (`320 ms` crossfade), and a live-probing glass download picker |
+| **Listen Together (LAN & Guest)** | Host or join rooms with no sign-in via an embedded local Wi-Fi server, nearby radar, and frosted-glass UI alongside Online rooms |
+| **Local Audio & Open With** | Play `.m4a` ALAC / `.flac` / `.mp3` files straight from any file manager ("Open with YouPlay") with `MediaStore.Files` fallback scanning in Library → Local |
 | **YouTube Comments** | Modernized read-only in-player comments sheet with frosted-glass cards, shimmer loading, reply thread rails, `Top` / `Newest` sorting, pagination & *"Comments are turned off"* state |
-| **Smarter Quality Upgrades** | Built-in opt-in **Tidal / Qobuz lossless** with verification timer, patient upcoming read-ahead, **auto-switch HQ** toggle (`320 ms` crossfade), **6 s** default crossfade alongside Automix, and direct **Audio sources** access |
-| **Crystal & Premium Glass** | Default frosted **Liquid Glass** with `Haze` + opt-in **Premium Glass** (Android 13+) featuring prism refraction, glass-droplet switches, interactive touch sheen, and predictive back gestures |
-| **Splash & Themed Icon** | Process-scoped monochrome OLED cold-launch splash (plays once, including first install) and a crisp vector Material 3 themed launcher icon |
-| **Live Audio Pipeline Stats** | Accurate real-time **Stats for Nerds** telemetry (toggled inside the codec badge dialog) tracking active source, decoder, sample rate, bitrate, and DSP output across upgrades and downgrades |
 | **Opt-In SponsorBlock** | Choose **Auto Skip** or **Manual Skip** for `intro`, `outro`, `sponsor`, `selfpromo`, `interaction`, `preview`, `filler`, and `music_offtopic` segments via hash-prefix lookups |
-| **Algorithm & Backup** | Optional original **YouTube Music algorithm** toggle for Up Next queues + private **Google Drive (`drive.appdata`)** backup with 1-tap first-run welcome restore |
-| **Playback Reliability** | Latest **Kotlin `2.4.21`**, **InnerTubeX `v0.14.0`**, IPv4 fallback, connection-pool resilience, privacy/backup hardening, and regular stable releases with in-app ABI-matched updates |
+| **Algorithm & Backup** | Toggle original **YouTube Music algorithm** (switches Home & Autoplay to **Spotify** when off) + private **Google Drive (`drive.appdata`)** backup with 1-tap first-run restore |
+| **Modern Stack & Reliability** | **Kotlin `2.5.0`**, **CMP `1.13.0`**, **AGP `9.5.3`**, **Media3 `1.11.2`**, **InnerTubeX `v0.14.0`**, **NewPipeExtractor `v0.27.2`**, IPv4 fallback & signed ABI-matched updates |
 
 ---
 
@@ -101,7 +104,8 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 <td width="50%" valign="top">
 
 ### 🔊 Multi-Source & Audio Engine
-- Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), opt-in built-in **Tidal / Qobuz lossless**, HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional **JioSaavn**, local files, **SMB** & **WebDAV**
+- Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), opt-in built-in **Tidal / Qobuz / Apple Music (ALAC Beta)**, HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional **JioSaavn**, local files (**Open with YouPlay** & ALAC), **SMB** & **WebDAV**
+- Live-probing glass **Download Options** picker (single-track stream reuse & batch Auto/strict mode)
 - Patient next-track read-ahead, **auto-switch HQ** toggle (on by default) or manual **`Switch to HQ`** crossfade pill (`320 ms`), and **6 s** default crossfade alongside Automix
 - Gapless playback, configurable crossfade curves, **Smart & Advanced Automix** with organic cover reveal, skip silence, multiband EQ, loudness normalization, `PrecisionAudioSink` & USB DAC preference
 - Accurate live **Audio Pipeline / Stats for Nerds** dialog & offline downloads
@@ -112,8 +116,8 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 ### 🌍 Discovery, Ecosystem & Privacy
 - Personalized Home & Explore, **Your Space**, **Live Stations**, **Lucky Radio**, **Replay** recap, **Melody / Tuner**, and AI-music filtering
 - Opt-in **SponsorBlock** skipping with **Auto Skip / Manual Skip** modes (hash-prefix API, 8 categories)
-- **Spotify** connect, playlist import & Canvas loops
-- **Discord** Rich Presence, **Listen Together** rooms, **Last.fm** & **ListenBrainz**, Chromecast, **Google Drive** hidden app-data backup (incl. first-run welcome restore), glass home-screen widgets & **18 languages**
+- **Spotify** connect, playlist import, Canvas loops & Home/Autoplay fallback when the YouTube Music algorithm is off
+- **Discord** Rich Presence, **Listen Together** rooms (**Online** & **Local Wi-Fi / LAN** guest mode), **Last.fm** & **ListenBrainz**, Chromecast, **Google Drive** hidden app-data backup (incl. first-run welcome restore), glass home-screen widgets & **18 languages**
 
 </td>
 </tr>
@@ -159,7 +163,7 @@ YouPlay is free, open-source, and ad-free. If you enjoy using it and want to sup
 - **[ChordPlay](https://github.com/code4nigel/ChordPlay)** by **Shivanshu ([@code4nigel](https://github.com/code4nigel))** — direct upstream project (Liquid Glass design system, Replay Year, Live Stations, Melody / Tuner, Automix Studio, Onboarding, Your Space, and modular live-preview settings).
 - **[BitChord](https://github.com/kushagrasinghx/BitChord)** by **Kushagra Singh ([@kushagrasinghx](https://github.com/kushagrasinghx))** — upstream open-source baseline (audio service, streaming, download pipeline, and multiplatform core).
 - **[InnerTubeX](https://github.com/MetrolistGroup/innertubex)** & **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** — YouTube Music catalog, cipher tiers, and stream extraction engines.
-- **[Mornye](https://github.com/mornyeapp/Mornye)** (`LGPL-3.0`) — built-in opt-in **Tidal / Qobuz** lossless session signing & provider flow (`ZarzSession`, `LosslessProviders`).
+- **[Mornye](https://github.com/mornyeapp/Mornye)** & **[Mornye-Extension](https://github.com/mornyeapp/Mornye-Extension)** (`LGPL-3.0`) — built-in opt-in **Tidal / Qobuz / Apple Music (ALAC Beta)** lossless session signing & provider flow (`ZarzSession`, `LosslessProviders`).
 - **[SponsorBlock](https://sponsor.ajay.app/)** — crowdsourced segment skip API used for opt-in SponsorBlock skipping.
 - **[Dial](https://github.com/steeben/Dial)** by [@steeben](https://github.com/steeben) — adapted UI/filter components (AI music filtering via [Flow AI music list](https://ailist.flow-tube.org/v1/aimusic/) CC BY 4.0, [Spotify AI Blocker](https://github.com/CennoxX/spotify-ai-blocker) MIT, and [aimusic-blocklist](https://github.com/mankidev/aimusic-blocklist) MIT, plus content country, segmented controls, switches, glass alert, and docking search).
 
