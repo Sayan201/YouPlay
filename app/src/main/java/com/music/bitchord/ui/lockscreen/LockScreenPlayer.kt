@@ -262,10 +262,14 @@ internal fun LockScreenPlayer(
     val largeClock by AppSettings.lockScreenLargeClock.collectAsStateWithLifecycle()
     val showNotifications by AppSettings.lockScreenNotifications.collectAsStateWithLifecycle()
     val notifications by LockScreenNotifications.items.collectAsStateWithLifecycle()
+    val listenerConnected by LockScreenNotifications.connected.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hasNotifAccess = remember(showNotifications) { LockScreenNotifications.hasAccess(context) }
-    LaunchedEffect(showNotifications, hasNotifAccess) {
-        if (showNotifications && hasNotifAccess) {
+    LaunchedEffect(showNotifications, hasNotifAccess, listenerConnected) {
+        if (!showNotifications || !hasNotifAccess || listenerConnected) return@LaunchedEffect
+        val waitMs = LockScreenNotifications.ensureBound(context)
+        if (waitMs > 0L) {
+            kotlinx.coroutines.delay(waitMs)
             LockScreenNotifications.ensureBound(context)
         }
     }
@@ -1679,7 +1683,13 @@ private fun LockScreenNotificationIconRow(
             if (existing == null) {
                 byKey[groupKey] = item to 1
             } else {
-                byKey[groupKey] = existing.first to (existing.second + 1)
+                val (representative, count) = existing
+                val preferred = if (representative.contentIntent == null && item.contentIntent != null) {
+                    item
+                } else {
+                    representative
+                }
+                byKey[groupKey] = preferred to (count + 1)
             }
         }
         byKey.values.take(5).toList()

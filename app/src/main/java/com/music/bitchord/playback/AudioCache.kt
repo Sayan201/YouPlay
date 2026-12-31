@@ -1996,6 +1996,11 @@ object AudioCache {
         // ahead is the clearest case there is of work logged nowhere near the
         // track it is for. See [TrackLog.about].
         val about = mediaIdIn(uri)
+        val forcedStream = QualityUpgrade.forcedStream(uri)
+        val isForcedUpgrade = forcedStream != null
+        val selectedConfigId = forcedStream?.sourceConfigId
+            ?: about?.takeIf(StreamChoice::isSubstitute)?.let { StreamChoice.of(it)?.sourceConfigId }
+        val missingBefore = (length - cache.getCachedBytes(cacheKey, position, length)).coerceAtLeast(0L)
         // Read-ahead is the app's largest consumer of bandwidth and, until this
         // line existed, its most invisible: whole tracks were pulled down while
         // a listener waited on a resolve for the track in front of them, and
@@ -2034,12 +2039,12 @@ object AudioCache {
             val code = httpErr?.responseCode
             if (code != null && shouldAbortReadAheadHttp(host, code)) {
                 TrackLog.d(TAG, "read-ahead aborted for $cacheKey: HTTP $code from $host", about = about)
-                if (about != null && StreamChoice.isSubstitute(about)) {
-                    if (code == 502 || code == 503 || code == 504) {
-                        StreamChoice.of(about)?.sourceConfigId?.let { configId ->
-                            SourceResolver.recordGatewayFailure(configId, code)
-                        }
+                if (code == 502 || code == 503 || code == 504) {
+                    selectedConfigId?.let { configId ->
+                        SourceResolver.recordGatewayFailure(configId, code)
                     }
+                }
+                if (!isForcedUpgrade && about != null && StreamChoice.isSubstitute(about)) {
                     // Forget only this dead/unavailable prefetched URL so playback can re-resolve
                     // other ranked sources; do not ban all substitutes before the track has even played.
                     StreamChoice.forget(about)
@@ -2052,8 +2057,10 @@ object AudioCache {
                 TrackLog.d(TAG, "read-ahead stopped for $cacheKey: ${it.message}", about = about)
             }
         }.onSuccess {
-            if (about != null && StreamChoice.isSubstitute(about)) {
-                StreamChoice.of(about)?.sourceConfigId?.let(SourceResolver::recordStreamSuccess)
+            val missingAfter = (length - cache.getCachedBytes(cacheKey, position, length)).coerceAtLeast(0L)
+            val fetchedFromUpstream = missingBefore > 0L && missingAfter < missingBefore
+            if (fetchedFromUpstream) {
+                selectedConfigId?.let(SourceResolver::recordStreamSuccess)
             }
             TrackLog.d(
                 TAG,

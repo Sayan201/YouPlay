@@ -153,6 +153,9 @@ object MusicVideoEngine {
     val explicitVideoOverrideIdFlow: StateFlow<String?> = _explicitVideoOverrideId.asStateFlow()
 
     fun setExplicitVideoOverride(videoId: String?) {
+        if (videoId != null && retryableNoPicture.remove(videoId)) {
+            clearNoPicture(videoId)
+        }
         if (_explicitVideoOverrideId.value == videoId) return
         _explicitVideoOverrideId.value = videoId
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
@@ -186,6 +189,7 @@ object MusicVideoEngine {
      * again — until the session changes, which can open an age gate.
      */
     private val noPicture = HashSet<String>()
+    private val retryableNoPicture = HashSet<String>()
     private val _noPictureIds = MutableStateFlow<Set<String>>(emptySet())
     val noPictureIds: StateFlow<Set<String>> = _noPictureIds.asStateFlow()
     private val fallbackUsed = HashSet<String>()
@@ -235,19 +239,26 @@ object MusicVideoEngine {
 
     fun isPictureless(videoId: String): Boolean = videoId in _noPictureIds.value
 
-    private fun markNoPicture(videoId: String) {
+    private fun markNoPicture(videoId: String, retryable: Boolean = false) {
+        if (retryable) {
+            retryableNoPicture.add(videoId)
+        } else {
+            retryableNoPicture.remove(videoId)
+        }
         if (noPicture.add(videoId)) {
             _noPictureIds.value = noPicture.toSet()
         }
     }
 
     private fun clearNoPicture(videoId: String) {
+        retryableNoPicture.remove(videoId)
         if (noPicture.remove(videoId)) {
             _noPictureIds.value = noPicture.toSet()
         }
     }
 
     private fun clearAllNoPicture() {
+        retryableNoPicture.clear()
         if (noPicture.isNotEmpty()) {
             noPicture.clear()
             _noPictureIds.value = emptySet()
@@ -1090,14 +1101,14 @@ object MusicVideoEngine {
                 // Cleared on next surface claim or track transition so future
                 // attempts still retry, while dropping the spinner right now.
                 TrackLog.w(TAG, "video: couldn't resolve the picture: ${e.message}", about = videoId)
-                markNoPicture(videoId)
+                markNoPicture(videoId, retryable = true)
                 if (loadedId == videoId) loadedId = null
                 return@launch
             }
             if (loadedId != videoId) return@launch
             if (stream == null) {
                 TrackLog.w(TAG, "video: no stream returned by InnerTubeX or NewPipe", about = videoId)
-                markNoPicture(videoId)
+                markNoPicture(videoId, retryable = true)
                 loadedId = null
                 return@launch
             }

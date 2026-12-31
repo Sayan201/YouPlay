@@ -44,6 +44,9 @@ internal object LockScreenNotifications {
     private val _items = MutableStateFlow<List<LockScreenNotifItem>>(emptyList())
     val items: StateFlow<List<LockScreenNotifItem>> = _items.asStateFlow()
 
+    private val _connected = MutableStateFlow(false)
+    val connected: StateFlow<Boolean> = _connected.asStateFlow()
+
     @Volatile
     private var serviceRef: WeakReference<LockScreenNotificationService>? = null
 
@@ -55,24 +58,32 @@ internal object LockScreenNotifications {
     private val rebindLock = Any()
     private const val REBIND_THROTTLE_MS = 15_000L
 
-    /** Asks Android to rebind [LockScreenNotificationService] if permission is granted but disconnected. */
-    fun ensureBound(context: Context) {
-        if (serviceRef?.get() != null || !hasAccess(context)) return
-        val shouldRebind = synchronized(rebindLock) {
+    /**
+     * Asks Android to rebind [LockScreenNotificationService] if permission is granted
+     * but disconnected.
+     *
+     * @return `0L` when already connected, no access, or a rebind was just requested;
+     *   otherwise the remaining throttle duration in milliseconds before retrying.
+     */
+    fun ensureBound(context: Context): Long {
+        if (serviceRef?.get() != null || !hasAccess(context)) return 0L
+        val remainingMs = synchronized(rebindLock) {
             val now = System.currentTimeMillis()
-            if (now - lastRebindAttemptMs < REBIND_THROTTLE_MS) {
-                false
+            val elapsed = now - lastRebindAttemptMs
+            if (elapsed < REBIND_THROTTLE_MS) {
+                REBIND_THROTTLE_MS - elapsed
             } else {
                 lastRebindAttemptMs = now
-                true
+                0L
             }
         }
-        if (!shouldRebind) return
+        if (remainingMs > 0L) return remainingMs
         runCatching {
             NotificationListenerService.requestRebind(
                 ComponentName(context, LockScreenNotificationService::class.java),
             )
         }
+        return 0L
     }
 
     fun hasAccess(context: Context): Boolean {
@@ -111,6 +122,7 @@ internal object LockScreenNotifications {
 
     internal fun onConnected(service: LockScreenNotificationService?) {
         serviceRef = service?.let(::WeakReference)
+        _connected.value = service != null
         if (service == null) _items.value = emptyList()
     }
 
@@ -150,7 +162,7 @@ class LockScreenNotificationService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        LockScreenNotifications.clear()
+        LockScreenNotifications.onConnected(null)
         super.onDestroy()
     }
 

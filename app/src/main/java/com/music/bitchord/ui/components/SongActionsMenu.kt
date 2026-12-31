@@ -159,6 +159,7 @@ fun SongActionsMenu(
     onLyricsOffset: (() -> Unit)? = null,
     onAutomixOverview: (() -> Unit)? = null,
     resolvingLinks: Boolean = false,
+    isCurrentTrack: Boolean = false,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -237,7 +238,7 @@ fun SongActionsMenu(
         }
 
         // Group 1: Version actions
-        val canToggleVideoPicture = song.isVideo && !song.isLive
+        val canToggleVideoPicture = isCurrentTrack && song.isVideo && !song.isLive
         val isVideoPictureActive = canToggleVideoPicture && videoOverrideId == song.videoId
         val hasVersionActions = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null || canToggleVideoPicture
         val showVideoQualityAction = isVideoPictureActive || song.isLive

@@ -219,6 +219,7 @@ fun SongActionsSheet(
      * held row itself above them.
      */
     presentation: SongActionsPresentation = SongActionsPresentation.Sheet,
+    isCurrentTrack: Boolean = false,
 ) {
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingVideoQuality by remember { mutableStateOf(false) }
@@ -261,7 +262,7 @@ fun SongActionsSheet(
         // a substituted copy, the other for a track held on YouTube's own —
         // and between them they are the whole of the choice, which is why they
         // sit in the same place under the same divider.
-        val canToggleVideoPicture = song.isVideo && !song.isLive
+        val canToggleVideoPicture = isCurrentTrack && song.isVideo && !song.isLive
         val isVideoPictureActive = canToggleVideoPicture && videoOverrideId == song.videoId
         val hasVersionActions = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null || canToggleVideoPicture
         val showVideoQualityAction = isVideoPictureActive || song.isLive

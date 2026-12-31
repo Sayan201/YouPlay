@@ -648,6 +648,9 @@ class PlaybackService : MediaLibraryService() {
     @Volatile
     private var isScreenInteractive = true
 
+    /** Tracks whose automatic HQ retry budget expired for the current playback. */
+    private val autoHqRetriesExhausted = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     private var activeFilter: TransitionFilterProcessor = transitionFilterA
     private var spareFilter: TransitionFilterProcessor = transitionFilterB
 
@@ -2089,6 +2092,31 @@ class PlaybackService : MediaLibraryService() {
         StreamChoice.forget(videoId)
         QualityUpgrade.refuseUpgrades(videoId)
         NerdStats.clearDeclared(item.mediaId)
+        // Clear any manifest MIME type previously declared by read-ahead
+        // (e.g. Tidal DASH .mpd) so the fallback arm opens YouTube audio cleanly.
+        val activePlayer = player
+        val fallbackItem = item.toYouTubeFallbackMediaItem()
+        if (activePlayer != null && fallbackItem != null) {
+            for (index in 0 until activePlayer.mediaItemCount) {
+                if (index == activePlayer.currentMediaItemIndex) continue
+                val queued = activePlayer.getMediaItemAt(index)
+                if (queued.mediaId != item.mediaId) continue
+                if (queued.localConfiguration?.mimeType != null) {
+                    val replacement = fallbackItem.buildUpon()
+                        .setMediaMetadata(
+                            fallbackItem.mediaMetadata.buildUpon()
+                                .setExtras(
+                                    Bundle(fallbackItem.mediaMetadata.extras ?: Bundle.EMPTY).apply {
+                                        queued.queueEntryId?.let { putString(EXTRA_QUEUE_ENTRY_ID, it) }
+                                    },
+                                )
+                                .build(),
+                        )
+                        .build()
+                    activePlayer.replaceMediaItem(index, replacement)
+                }
+            }
+        }
         scope.launch(Dispatchers.IO) {
             AudioCache.discard(uri)
         }
@@ -3395,6 +3423,7 @@ class PlaybackService : MediaLibraryService() {
 
         // Scrobbling: stop old song, start new song
         scrobbleManager?.onSongStop()
+        autoHqRetriesExhausted.clear()
         // And the local record, which needs the transition even when the track
         // id doesn't change: repeat-one plays the same song again, and without
         // this the second play through is a continuation of the first and is
@@ -4322,6 +4351,11 @@ class PlaybackService : MediaLibraryService() {
         val item = player.currentMediaItem ?: return false
         val mediaId = item.mediaId
         val uri = item.localConfiguration?.uri
+        if (userInitiated) {
+            autoHqRetriesExhausted.remove(mediaId)
+        } else if (mediaId in autoHqRetriesExhausted) {
+            return false
+        }
         val alreadyPending = QualityUpgrade.isPending(mediaId)
         val shelved = QualityUpgrade.shelvedFor(mediaId)
         if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) return false
@@ -4423,6 +4457,7 @@ class PlaybackService : MediaLibraryService() {
                         continue
                     }
                     if (!userInitiated && attempt >= MAX_HQ_RETRY_ATTEMPTS) {
+                        autoHqRetriesExhausted.add(mediaId)
                         TrackLog.d(
                             "YouPlay",
                             "stopped auto HQ upgrade retries for $mediaId after $attempt attempts",
@@ -7651,11 +7686,7 @@ class PlaybackService : MediaLibraryService() {
                 Intent.ACTION_SCREEN_ON -> {
                     isScreenInteractive = true
                     val activePlayer = player
-                    val activeItem = activePlayer?.currentMediaItem
-                    val isLive = activeItem?.isLiveItem == true ||
-                        activePlayer?.isCurrentMediaItemLive == true ||
-                        (activeItem != null && StreamResolver.isKnownLive(activeItem.mediaId))
-                    if (activePlayer?.isPlaying == true && !isLive && !serviceLyrics.isNullOrEmpty()) {
+                    if (activePlayer?.isPlaying == true && !isCurrentTrackLive(activePlayer) && !serviceLyrics.isNullOrEmpty()) {
                         startLyricsTicker()
                     }
                     com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOn(context, playing)
@@ -7802,11 +7833,22 @@ class PlaybackService : MediaLibraryService() {
             }
             withContext(Dispatchers.Main) {
                 serviceLyrics = lines
-                if (player?.isPlaying == true) {
+                val activePlayer = player
+                if (activePlayer?.isPlaying == true) {
                     updateLyricSubtitle()
+                    if (isScreenInteractive && !isCurrentTrackLive(activePlayer) && !lines.isNullOrEmpty()) {
+                        startLyricsTicker()
+                    }
                 }
             }
         }
+    }
+
+    private fun isCurrentTrackLive(exo: ExoPlayer?): Boolean {
+        val activeItem = exo?.currentMediaItem ?: return false
+        return activeItem.isLiveItem ||
+            exo.isCurrentMediaItemLive ||
+            StreamResolver.isKnownLive(activeItem.mediaId)
     }
 
     private fun startLyricsTicker() {

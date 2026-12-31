@@ -6290,6 +6290,7 @@ private fun BitChordApp(
                 // and backfilling — a row opened from a list already has
                 // whatever ids it's ever going to have.
                 resolvingLinks = if (fromPlayer) linksLoading else menuLinksLoading,
+                isCurrentTrack = fromPlayer || player.song?.videoId == song.videoId,
                 showSleepTimer = fromPlayer || controller?.currentMediaItem != null,
                 // Offered for every playing track with a YouTube upload
                 // behind it, not only for one an upgrade visibly swapped:
