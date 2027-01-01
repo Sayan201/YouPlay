@@ -49,6 +49,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 
 - **Liquid Jelly Morph Transitions** — Fluid metaball morph animations for menus, profile selector, and Audio options, handing off cleanly to real frosted glass (with optional prism refraction under Premium Glass).
 - **Built-In Opt-In Lossless (Tidal / Qobuz / Apple Music ALAC Beta)** — Off by default, powered by **[Mornye](https://github.com/mornyeapp/Mornye)** & **[Mornye-Extension](https://github.com/mornyeapp/Mornye-Extension)** with one-time browser verification, live remaining-time status, `Mornye/5.6.1` client agent, direct-CDN preference, patient upcoming-track read-ahead, and **auto-switch HQ** (`320 ms` crossfade).
+- **Build Your Own Lossless Add-on** — Tidal, Qobuz, and Apple Music ALAC (Beta) are built in, and you can also generate and add your own custom lossless add-on via **[bitchord-addon.kouzu.in](https://bitchord-addon.kouzu.in/)** in **Settings → Sources → Add an addon**.
 - **Mornye-Style Download Picker & Manager** — In-window frosted liquid glass sheet with live parallel per-source quality probing for single tracks, plus Auto/strict source, quality, and format selection for batches.
 - **Local Wi-Fi / LAN Listen Together & Guest Mode** — Host or join Listen Together rooms with no sign-in required via an embedded LAN server, nearby discovery radar, and a redesigned frosted-glass room screen.
 - **Lock Screen & Tablet Landscape Overhaul** — Rotation-unlocked tablet landscape layout with unified right-side glass dock, dismissible notification pills, swipe-up unlock, pinned live Settings preview, inline landscape video card, and bold 3-line artwork lyrics.
@@ -66,7 +67,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 | **Liquid Glass & Jelly Morph** | Default frosted **Liquid Glass** (`Haze 2.2.0`) with jelly metaball morph animations for menus/Audio options + opt-in **Premium Glass** (Android 13+) prism refraction & predictive back |
 | **Home-Screen Widgets** | Adaptive glass **Vinyl Sleeve** (2×2 & 4×2), **Lyric Peek** (live synced lyrics + quality badge), and **Listening Bento** (7-day sparkline & quick-mix shortcuts) with One UI 7+ blur & picker previews |
 | **Lock Screen Player** | Opt-in keyguard player with album-art glass dock, rotation-unlocked tablet landscape layout, dismissible notifications, swipe-up unlock, live Settings preview & Audio Output/Cast overlays |
-| **Lossless Multi-Source & Downloads** | Built-in opt-in **Tidal / Qobuz / Apple Music ALAC (Beta)** with verification timer, patient read-ahead, **auto-switch HQ** (`320 ms` crossfade), and a live-probing glass download picker |
+| **Lossless Multi-Source & Downloads** | Built-in opt-in **Tidal / Qobuz / Apple Music ALAC (Beta)** with verification timer, patient read-ahead, **auto-switch HQ** (`320 ms` crossfade), a live-probing glass download picker, and custom lossless add-ons via **[bitchord-addon.kouzu.in](https://bitchord-addon.kouzu.in/)** |
 | **Listen Together (LAN & Guest)** | Host or join rooms with no sign-in via an embedded local Wi-Fi server, nearby radar, and frosted-glass UI alongside Online rooms |
 | **Local Audio & Open With** | Play `.m4a` ALAC / `.flac` / `.mp3` files straight from any file manager ("Open with YouPlay") with `MediaStore.Files` fallback scanning in Library → Local |
 | **YouTube Comments** | Modernized read-only in-player comments sheet with frosted-glass cards, shimmer loading, reply thread rails, `Top` / `Newest` sorting, pagination & *"Comments are turned off"* state |
@@ -104,7 +105,7 @@ A modern, open-source YouTube Music client for Android — an actively maintaine
 <td width="50%" valign="top">
 
 ### 🔊 Multi-Source & Audio Engine
-- Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), opt-in built-in **Tidal / Qobuz / Apple Music (ALAC Beta)**, HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos`), optional **JioSaavn**, local files (**Open with YouPlay** & ALAC), **SMB** & **WebDAV**
+- Stream from **YouTube Music** (incl. 256 kbps Opus for Premium), opt-in built-in **Tidal / Qobuz / Apple Music (ALAC Beta)**, HTTP **Addon** servers (`FLAC` / `Lossless` / `Hi-Res` / `Atmos` — generate your own lossless add-on at **[bitchord-addon.kouzu.in](https://bitchord-addon.kouzu.in/)** and add it under **Settings → Sources → Add an addon**), optional **JioSaavn**, local files (**Open with YouPlay** & ALAC), **SMB** & **WebDAV**
 - Live-probing glass **Download Options** picker (single-track stream reuse & batch Auto/strict mode)
 - Patient next-track read-ahead, **auto-switch HQ** toggle (on by default) or manual **`Switch to HQ`** crossfade pill (`320 ms`), and **6 s** default crossfade alongside Automix
 - Gapless playback, configurable crossfade curves, **Smart & Advanced Automix** with organic cover reveal, skip silence, multiband EQ, loudness normalization, `PrecisionAudioSink` & USB DAC preference
