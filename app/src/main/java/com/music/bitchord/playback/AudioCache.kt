@@ -1052,7 +1052,12 @@ object AudioCache {
                 val existing = StreamChoice.of(next)
                 val warmed = if (existing != null) {
                     existing.takeIf { StreamChoice.isSubstitute(next) }
-                } else if (substitutable && target != null && !pinnedToYouTube) {
+                } else if (substitutable && target != null && !pinnedToYouTube &&
+                    // Direct Source Stream resolves the addon at playback time
+                    // and plays it from the first note; pinning one early would
+                    // just race the player to the same lookup.
+                    !SourceResolver.directSourceActive()
+                ) {
                     try {
                         SourceResolver.prefetchSubstitute(
                             target.copy(videoId = target.videoId ?: next),

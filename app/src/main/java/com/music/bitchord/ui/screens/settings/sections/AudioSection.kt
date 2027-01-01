@@ -32,6 +32,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Pause
@@ -119,6 +121,10 @@ fun AudioSection(
     val loudnessOffOnSpeaker by AppSettings.loudnessOffOnSpeaker.collectAsStateWithLifecycle()
     val extraLowVolume by AppSettings.extraLowVolume.collectAsStateWithLifecycle()
     val preferMusicOnly by AppSettings.preferMusicOnly.collectAsStateWithLifecycle()
+    val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
+    val seamlessUpgrade by AppSettings.autoSwitchHqAudio.collectAsStateWithLifecycle()
+    val preferInstantPlayback by AppSettings.preferInstantPlayback.collectAsStateWithLifecycle()
+    val party by com.music.bitchord.data.listentogether.ListenTogether.state.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
     val playingFormat by NerdStats.current.collectAsStateWithLifecycle()
     val playingDolbyAtmos = playingFormat?.isDolbyAtmos == true
@@ -148,6 +154,25 @@ fun AudioSection(
             stringResource(R.string.source),
             stringResource(R.string.sources_subtitle),
             "source", "where audio comes from", "youtube", "jiosaavn", "local", "webdav", "smb",
+        )
+        val showDirectSource = matchesSearch(
+            searchQuery,
+            stringResource(R.string.direct_source_stream),
+            stringResource(R.string.direct_source_stream_subtitle),
+            "addon", "add-on", "addon features", "direct source", "direct stream", "highest ranked",
+        )
+        val showSeamlessUpgrade = matchesSearch(
+            searchQuery,
+            stringResource(R.string.seamless_quality_upgrade),
+            stringResource(R.string.seamless_quality_upgrade_subtitle),
+            "addon", "add-on", "addon features", "seamless", "upgrade", "hq", "background upgrade",
+            "quality upgrade",
+        )
+        val showInstantPlayback = matchesSearch(
+            searchQuery,
+            stringResource(R.string.prefer_instant_playback),
+            stringResource(R.string.prefer_instant_playback_subtitle),
+            "addon", "add-on", "addon features", "instant", "fast", "wait", "timeout", "lossless wait",
         )
         val showWifi = matchesSearch(
             searchQuery,
@@ -250,7 +275,8 @@ fun AudioSection(
             "extra low volume", "low volume", "more low", "85%", "-16.5", "quiet", "trim", "volume",
         )
 
-        val anyAudioMatch = showSources || showWifi || showCellular || showPremiumAudio || showDolby ||
+        val anyAudioMatch = showSources || showDirectSource || showSeamlessUpgrade || showInstantPlayback ||
+            showWifi || showCellular || showPremiumAudio || showDolby ||
             showPreferMusicOnly || showHideAiMusic || showCrossfade || showAutomix || showAutomixPerf ||
             showSkipSilence || showSmoothPause || showSpatialAudio || showEqualizer ||
             showOutputPrecision || showLoudness || showExtraLowVolume
@@ -336,9 +362,71 @@ fun AudioSection(
                     )
                 }
 
+                // Add-on features (Direct Source Stream / Seamless upgrade / instant wait)
+                if (showDirectSource || showSeamlessUpgrade || showInstantPlayback) {
+                    if (showSources || showWifi || showCellular || showPremiumAudio || showDolby) {
+                        SettingsSectionDivider(title = stringResource(R.string.addon_features))
+                    }
+
+                    if (showDirectSource) {
+                        SettingsRow(
+                            icon = Icons.Rounded.CloudDownload,
+                            title = stringResource(R.string.direct_source_stream),
+                            subtitle = stringResource(
+                                if (party.inParty) R.string.direct_source_stream_in_party
+                                else R.string.direct_source_stream_subtitle,
+                            ),
+                            trailing = {
+                                IosSwitch(
+                                    checked = directSourceStream && !party.inParty,
+                                    onCheckedChange = AppSettings::setDirectSourceStream,
+                                    enabled = !party.inParty,
+                                )
+                            },
+                            onClick = if (party.inParty) null else ({ AppSettings.setDirectSourceStream(!directSourceStream) }),
+                        )
+                    }
+
+                    if (showSeamlessUpgrade) {
+                        if (showDirectSource) RowDivider()
+
+                        SettingsRow(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = stringResource(R.string.seamless_quality_upgrade),
+                            subtitle = stringResource(R.string.seamless_quality_upgrade_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = seamlessUpgrade,
+                                    onCheckedChange = AppSettings::setAutoSwitchHqAudio,
+                                )
+                            },
+                            onClick = { AppSettings.setAutoSwitchHqAudio(!seamlessUpgrade) },
+                        )
+                    }
+
+                    if (showInstantPlayback) {
+                        if (showDirectSource || showSeamlessUpgrade) RowDivider()
+
+                        SettingsRow(
+                            icon = Icons.Rounded.Contrast,
+                            title = stringResource(R.string.prefer_instant_playback),
+                            subtitle = stringResource(R.string.prefer_instant_playback_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = preferInstantPlayback,
+                                    onCheckedChange = AppSettings::setPreferInstantPlayback,
+                                )
+                            },
+                            onClick = { AppSettings.setPreferInstantPlayback(!preferInstantPlayback) },
+                        )
+                    }
+                }
+
                 // Playback Processing & Blending (Seamlessly integrated in the same block)
                 if (showPreferMusicOnly || showHideAiMusic || showCrossfade || showAutomix || showAutomixPerf || showSkipSilence || showSmoothPause || showSpatialAudio || showEqualizer) {
-                    if (showSources || showWifi || showCellular || showPremiumAudio || showDolby) {
+                    if (showSources || showWifi || showCellular || showPremiumAudio || showDolby ||
+                        showDirectSource || showSeamlessUpgrade || showInstantPlayback
+                    ) {
                         SettingsSectionDivider(title = stringResource(R.string.playback))
                     }
 
@@ -544,7 +632,7 @@ fun AudioSection(
 
                 // Hardware Output & Normalization (Seamlessly integrated in the same block)
                 if (showOutputPrecision || showLoudness || showExtraLowVolume) {
-                    if (showSources || showWifi || showCellular || showDolby || showPreferMusicOnly || showHideAiMusic || showCrossfade || showAutomix || showAutomixPerf || showSkipSilence || showSmoothPause || showSpatialAudio || showEqualizer) {
+                    if (showSources || showWifi || showCellular || showDolby || showDirectSource || showSeamlessUpgrade || showInstantPlayback || showPreferMusicOnly || showHideAiMusic || showCrossfade || showAutomix || showAutomixPerf || showSkipSilence || showSmoothPause || showSpatialAudio || showEqualizer) {
                         SettingsSectionDivider(title = stringResource(R.string.output_precision))
                     }
 

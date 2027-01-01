@@ -907,6 +907,26 @@ object SourceResolver {
         SourceRegistry.activeForPlayback().indexOfFirst { it.kind == SourceKind.YOUTUBE } > 0
 
     /**
+     * Addons ranked above YouTube, in the user's order. Direct Source Stream
+     * asks these first and waits for them rather than racing YouTube.
+     */
+    fun directAddons(): List<MusicSource> {
+        val active = SourceRegistry.activeForPlayback()
+        val youtube = active.indexOfFirst { it.kind == SourceKind.YOUTUBE }
+        return if (youtube <= 0) emptyList() else active.take(youtube)
+    }
+
+    /**
+     * Whether Direct Source Stream should govern the next YouTube-queued
+     * resolve: the switch is on, an addon outranks YouTube, and no Listen
+     * Together party is running (synced seeks need the fast fallback).
+     */
+    fun directSourceActive(): Boolean =
+        AppSettings.directSourceStream.value &&
+            !com.music.bitchord.data.listentogether.ListenTogether.state.value.inParty &&
+            directAddons().isNotEmpty()
+
+    /**
      * The sources ranked above [configId], in order.
      *
      * A config that isn't in [active] ranks last: it is disabled or incomplete,

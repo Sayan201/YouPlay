@@ -5757,6 +5757,10 @@ class PlaybackService : MediaLibraryService() {
             return Resolved.YouTube(StreamResolver.resolve(videoId))
         }
         NerdStats.onLosslessRaceStart(videoId)
+        // Direct Source Stream: ask the higher-ranked addons first and alone,
+        // and only fall back to YouTube once they have had their window. The
+        // YouTube leg is not even started, so the track starts on the FLAC.
+        val direct = SourceResolver.directSourceActive()
         // Both legs are parented to the service's scope rather than to the
         // caller, so neither inherits whose track this is — see
         // [TrackLog.about]. Without it the module walk and the client walk both
@@ -5771,18 +5775,35 @@ class PlaybackService : MediaLibraryService() {
         // wrapped rather than thrown from: it is awaited only on the paths
         // that need it, and an async that fails without ever being awaited is
         // an unhandled exception in this service's scope.
-        val fallback = scope.async(Dispatchers.IO + TrackLog.about(videoId)) {
-            runCatching { StreamResolver.resolve(videoId) }
+        val fallback = if (direct) {
+            null
+        } else {
+            scope.async(Dispatchers.IO + TrackLog.about(videoId)) {
+                runCatching { StreamResolver.resolve(videoId) }
+            }
         }
 
         // Wait briefly for higher-ranked sources (e.g. JioSaavn) before falling back
         // to YouTube on cold starts so the track starts cleanly on the better master
         // with zero mid-song mismatch. Returns immediately if sources miss/finish early.
-        val waitedForSource = withTimeoutOrNull(SOURCE_WAIT_START_MS) { lookup.await() }
+        // "Prefer instant playback" tightens the wait; turning it off gives
+        // lossless addons more time before YouTube answers instead.
+        val waitMs = when {
+            direct -> if (AppSettings.preferInstantPlayback.value) {
+                DIRECT_SOURCE_INSTANT_WAIT_MS
+            } else {
+                DIRECT_SOURCE_LOOKUP_MS
+            }
+            AppSettings.preferInstantPlayback.value -> SOURCE_WAIT_START_MS
+            else -> SOURCE_WAIT_LOSSLESS_MS
+        }
+        val waitedForSource = withTimeoutOrNull(waitMs) { lookup.await() }
         val quick: SourceStream? = if (waitedForSource != null) {
             waitedForSource
+        } else if (direct) {
+            null
         } else {
-            val yt = fallback.await()
+            val yt = fallback!!.await()
             if (yt.isSuccess) null else lookup.await()
         }
 
@@ -5801,7 +5822,9 @@ class PlaybackService : MediaLibraryService() {
         // few seconds in instead of a clean start, which is the trade this
         // whole path is built to make.
         if (quick != null && StreamContainer.isManifest(quick.url)) {
-            val url = runCatching { fallback.await().getOrThrow() }.getOrNull()
+            val url = runCatching {
+                fallback?.await()?.getOrThrow() ?: StreamResolver.resolve(videoId)
+            }.getOrNull()
             if (url != null) {
                 TrackLog.d(
                     "YouPlay",
@@ -5838,7 +5861,7 @@ class PlaybackService : MediaLibraryService() {
             // spare work now. Cancelling drops only this service's wait on it;
             // [StreamResolver] parents the walk itself elsewhere and lets it
             // finish into its own cache.
-            fallback.cancel()
+            fallback?.cancel()
             // Everything that was asked for, ahead of the fallback: the
             // ordinary good case, and the one with no seam in it.
             if (!quick.belowRequest) {
@@ -5858,7 +5881,10 @@ class PlaybackService : MediaLibraryService() {
             return Resolved.Module(quick)
         }
 
-        val url = fallback.await().getOrThrow()
+        val url = fallback?.await()?.getOrThrow() ?: StreamResolver.resolve(videoId)
+        // Direct Source Stream already gave the addons their window above and
+        // chose YouTube; a lookup still running is handed over like any other
+        // lost race so it can surface as the manual upgrade pill.
         // Marked pending only here, with the fallback's own bitrate in hand:
         // that figure is the answer to "better than what?" the second look
         // measures candidates against, and it isn't known until the client
@@ -9772,6 +9798,12 @@ class PlaybackService : MediaLibraryService() {
          */
         const val SUBSTITUTE_TIMEOUT_MS = 30_000L
         const val SOURCE_WAIT_START_MS = 2_500L
+        /** Longer addon window when "Prefer instant playback" is off. */
+        const val SOURCE_WAIT_LOSSLESS_MS = 6_000L
+        /** Direct Source Stream: wait this long for a ranked addon before YouTube. */
+        const val DIRECT_SOURCE_LOOKUP_MS = 15_000L
+        /** Direct Source Stream with "Prefer instant playback" on. */
+        const val DIRECT_SOURCE_INSTANT_WAIT_MS = 5_000L
         const val PRELOAD_WARM_UP_WAIT_MS = 20_000L
         const val HQ_RETRY_DELAY_MS = 5_000L
         const val HQ_SCREEN_OFF_RETRY_DELAY_MS = 20_000L

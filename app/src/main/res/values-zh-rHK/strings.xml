@@ -2175,4 +2175,25 @@
     </plurals>
     <string name="play_video">播放影片</string>
     <string name="hide_video">隱藏影片</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algorithm</string>
+    <string name="algorithm_section_subtitle">Choose which home feed and recommendation algorithm the app follows</string>
+    <string name="algorithm_youtube_option">YouTube home page &amp; algorithm</string>
+    <string name="algorithm_youtube_option_desc">Uses YouTube Music home shelves and Up Next radio</string>
+    <string name="algorithm_spotify_option">Spotify home page &amp; algorithm</string>
+    <string name="algorithm_spotify_option_desc">Uses Spotify home shelves, canvas backdrop and Autoplay (falls back to YouTube if signed out)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Add-on features</string>
+    <string name="direct_source_stream">Direct Source Stream</string>
+    <string name="direct_source_stream_subtitle">Play directly from your highest-ranked addon first (turns off Seamless upgrade)</string>
+    <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
+    <string name="seamless_quality_upgrade">Seamless quality upgrade</string>
+    <string name="seamless_quality_upgrade_subtitle">Start fast and upgrade in the background (turns off Direct Source Stream)</string>
+    <string name="prefer_instant_playback">Prefer instant playback</string>
+    <string name="prefer_instant_playback_subtitle">Use a shorter wait for direct add-ons. Turn off to give lossless sources more time.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Progressive Blur</string>
+    <string name="progressive_blur_subtitle">Blurs content scrolling under the status bar and top controls</string>
 </resources>
