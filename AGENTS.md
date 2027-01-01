@@ -62,7 +62,7 @@ YouTube Music client (Android primary, KMP Desktop JVM secondary, optional Go Li
   cd backend && go test -v ./...                   # Go 1.27+
   ```
 - **Active CI (`.github/workflows/`)**: (all actions on Node 24: `checkout@v7`, `setup-java@v6`, `setup-gradle@v6`, `upload-artifact@v7`, `action-gh-release@v3`, Pages `configure-pages@v6`/`upload-pages-artifact@v5`/`deploy-pages@v5`; SDK installs `ndk;28.2.13676358` to match AGP `9.5.3`)
-  - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`, `--parallel --build-cache`, env-var secrets, no disk `local.properties` write).
+  - `android-check.yml`: PRs & pushes to `main` (unit tests + `:app:lintDevDebug`, `--parallel --build-cache`, no disk `local.properties` write; explicit `permissions: contents: read`; `NIGHTLY_URL`/`NIGHTLY_TOKEN` secrets gated to `push` events only so PR runs never receive them). `main` is protected by an active ruleset: no deletions/force-pushes, PR required, required status check `test`.
   - `android-build.yml`: `workflow_dispatch` (`variant`, `retention_days`, `abi` -> `-PabiFilter`, env-var secrets).
   - `android-release.yml`: tag push `v*` or `workflow_dispatch` -> tag/version/`betaSuffix` gate + unit tests + signed `:app:assembleProdRelease` + GitHub Release (auto-flags prerelease on `-` tags; extracts matching tag section from `RELEASE_NOTES.md`, falling back to GitHub generated notes).
   - `pages.yml`: deploys `site/` (+ `assets/icon.png`, `assets/showcase.jpg`, `assets/social-preview.png`) to GitHub Pages (`sayan201.github.io/YouPlay/`).

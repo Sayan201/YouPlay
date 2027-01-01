@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: android-check-${{ github.ref }}
   cancel-in-progress: true
@@ -39,7 +42,8 @@ jobs:
       - name: Run tests & lint
         env:
           LOSSLESS_USER_AGENT: ${{ vars.LOSSLESS_USER_AGENT }}
-          NIGHTLY_URL: ${{ secrets.NIGHTLY_URL }}
-          NIGHTLY_TOKEN: ${{ secrets.NIGHTLY_TOKEN }}
+          # PR runs never receive the keyed-addon secrets; only pushes to main do.
+          NIGHTLY_URL: ${{ github.event_name == 'push' && secrets.NIGHTLY_URL || '' }}
+          NIGHTLY_TOKEN: ${{ github.event_name == 'push' && secrets.NIGHTLY_TOKEN || '' }}
           NIGHTLY_UA: ${{ vars.NIGHTLY_UA }}
         run: bash ./gradlew :app:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest :app:lintDevDebug --parallel --build-cache -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+UseG1GC -Dfile.encoding=UTF-8"
