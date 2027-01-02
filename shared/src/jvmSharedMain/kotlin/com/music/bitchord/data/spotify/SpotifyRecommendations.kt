@@ -41,7 +41,8 @@ object SpotifyRecommendations {
     private const val TOP_PICKS_MATCH_LIMIT = 6
     private const val AUTOPLAY_PLAYLIST_SCAN_LIMIT = 4
     private const val MATCH_CONCURRENCY = 2
-    private const val HOME_TIMEOUT_MS = 12_000L
+    private const val HOME_TIMEOUT_MS = 8_000L
+    private const val TOP_PICKS_TIMEOUT_MS = 8_000L
     private const val AUTOPLAY_TIMEOUT_MS = 10_000L
 
     @Volatile
@@ -124,11 +125,15 @@ object SpotifyRecommendations {
         cachedHome?.takeIf { now < it.second }?.let { return it.first }
         if (SpotifyRateLimit.remainingCooldownMs(now) > 0L) return emptyList()
 
-        val result = withTimeoutOrNull(HOME_TIMEOUT_MS) {
-            val playlists = runCatching { SpotifyLibrary.playlists() }.getOrElse { return@withTimeoutOrNull emptyList() }
-            if (playlists.isEmpty()) return@withTimeoutOrNull emptyList()
+        val playlists = withTimeoutOrNull(HOME_TIMEOUT_MS) {
+            runCatching { SpotifyLibrary.playlists() }.getOrDefault(emptyList())
+        }.orEmpty()
+        if (playlists.isEmpty()) return emptyList()
 
-            val topPicks = if (resolveSongs && SpotifyRateLimit.remainingCooldownMs() == 0L) {
+        // Keep top-picks matching inside its own timeout so slow/rate-limited
+        // YouTube searches never discard the user's already-fetched playlists.
+        val topPicks = if (resolveSongs && SpotifyRateLimit.remainingCooldownMs() == 0L) {
+            withTimeoutOrNull(TOP_PICKS_TIMEOUT_MS) {
                 val likedTracks = runCatching {
                     SpotifyLibrary.tracks(SpotifyLibrary.LIKED_ID)
                 }.getOrDefault(emptyList())
@@ -150,11 +155,11 @@ object SpotifyRecommendations {
                         durationText = song.durationText,
                     )
                 }
-            } else {
-                emptyList()
-            }
-            buildHomeShelves(playlists = playlists, topPickSongs = topPicks)
-        }.orEmpty()
+            }.orEmpty()
+        } else {
+            emptyList()
+        }
+        val result = buildHomeShelves(playlists = playlists, topPickSongs = topPicks)
 
         if (result.isNotEmpty()) {
             cachedHome = result to (System.currentTimeMillis() + HOME_CACHE_TTL_MS)

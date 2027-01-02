@@ -413,6 +413,9 @@ object SourceResolver {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val ranked = availableForStream(rankedAbove(youtube.configId, active))
+            // Apple Music streams through api.zarz.moe's single-concurrency relay, so
+            // read-ahead lookups collide with active playback (503 APPLE_MEDIA_BUSY).
+            .filterNot { it.kind == SourceKind.APPLE_MUSIC }
         if (ranked.isEmpty()) return null
         val request = requestForNow()
         val preferLossless = request is StreamRequest.Lossless && ranked.any { it.kind.canServeLossless }
