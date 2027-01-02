@@ -528,7 +528,7 @@ compose.desktop {
             packageVersion = nativePackageVersion
             description = "YouPlay Desktop - Aesthetic Lossless Music Client"
             vendor = "YouPlay"
-            copyright = "Copyright © 2026 YouPlay"
+            copyright = "Copyright © 2026-2027 YouPlay"
 
             modules(
                 "java.base",

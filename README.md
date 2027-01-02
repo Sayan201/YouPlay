@@ -185,7 +185,7 @@ YouPlay is an independent third-party audio player and client. It is not affilia
 
 YouPlay is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 
-- **YouPlay**: Copyright (C) 2026 Sayan Chakraborty ([@Sayan201](https://github.com/Sayan201)).
+- **YouPlay**: Copyright (C) 2026-2027 Sayan Chakraborty ([@Sayan201](https://github.com/Sayan201)).
 - **ChordPlay (Upstream)**: Copyright (C) 2026 Shivanshu ([@code4nigel](https://github.com/code4nigel)).
 - **BitChord (Upstream)**: Copyright (C) 2024-2026 Kushagra Singh and BitChord contributors.
 - **Redistribution & Attribution**: Any fork or derivative reusing this code must remain open-source under GPLv3, preserve all copyright and attribution notices, and clearly mark modifications.

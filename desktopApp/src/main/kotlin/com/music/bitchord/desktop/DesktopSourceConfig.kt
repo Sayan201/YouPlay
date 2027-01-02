@@ -201,6 +201,20 @@ internal fun canonicalSourceUrl(raw: String): String {
     }.getOrDefault(trimmed)
 }
 
+/** Scheme, lowercased host, and effective port for guarding stored API keys across host edits. */
+internal fun sourceOrigin(raw: String): String? = runCatching {
+    val uri = URI.create(raw.trim())
+    val scheme = uri.scheme?.lowercase() ?: return@runCatching null
+    val host = uri.host?.lowercase() ?: return@runCatching null
+    val port = when {
+        uri.port >= 0 -> uri.port
+        scheme == "https" -> 443
+        scheme == "http" -> 80
+        else -> return@runCatching null
+    }
+    "$scheme://$host:$port"
+}.getOrNull()
+
 internal fun List<DesktopSourceConfig>.duplicateOf(url: String, exceptId: String? = null): DesktopSourceConfig? {
     val wanted = canonicalSourceUrl(url)
     if (wanted.isBlank()) return null

@@ -82,6 +82,8 @@ import com.music.bitchord.data.sources.LosslessSource
 import com.music.bitchord.data.sources.lossless.LosslessProvider
 import com.music.bitchord.auth.LosslessVerifyDialog
 import com.music.bitchord.ui.components.AddonEditorAlert
+import com.music.bitchord.ui.components.ConfirmationAlert
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -992,6 +994,10 @@ internal fun SourceEditorAlert(
     scope: kotlinx.coroutines.CoroutineScope,
 ) {
     val isNew = SourceRegistry.config(config.id) == null
+    val isKeyedExisting = !isNew && config.apiKey.isNotBlank()
+    val originalOrigin = remember(config.id) { sourceOrigin(config.baseUrl) }
+    var confirmedOrigin by remember(config.id) { mutableStateOf(originalOrigin) }
+    var pendingOriginConfirm by remember(config.id) { mutableStateOf<Pair<SourceConfig, Boolean>?>(null) }
     var baseUrl by remember { mutableStateOf(config.baseUrl) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -1001,6 +1007,44 @@ internal fun SourceEditorAlert(
     val unreadable = stringResource(R.string.source_unrecognised)
     val alreadyAdded = stringResource(R.string.source_already_added)
 
+    fun runKeyed(candidate: SourceConfig, thenSave: Boolean) {
+        busy = true
+        status = null
+        scope.launch {
+            SourceRegistry.duplicateOf(candidate.baseUrl, exceptId = config.id)
+                ?.let { existing ->
+                    statusIsGood = false
+                    status = String.format(alreadyAdded, existing.displayName)
+                    busy = false
+                    return@launch
+                }
+
+            val health = withContext(Dispatchers.IO) {
+                runCatching { SourceRegistry.probeCandidate(candidate) }
+                    .getOrElse {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        SourceHealth.Unreachable(it.message ?: "Failed")
+                    }
+            }
+            statusIsGood = health.isOk
+            status = when (health) {
+                is SourceHealth.Ok -> listOfNotNull(
+                    connected,
+                    candidate.kind.label,
+                    health.detail,
+                ).joinToString(" · ")
+                is SourceHealth.Rejected -> health.reason
+                is SourceHealth.Unreachable -> health.reason
+            }
+            busy = false
+
+            if (thenSave) {
+                SourceRegistry.update(candidate)
+                onSaved()
+            }
+        }
+    }
+
     /**
      * Identify what is at the URL, then say so.
      *
@@ -1008,8 +1052,35 @@ internal fun SourceEditorAlert(
      * stored. Testing and saving asking the *same* question is the point: a
      * Save that skipped identification could store a config whose kind was
      * guessed, and the guess is exactly what this screen no longer makes.
+     *
+     * Existing keyed entries skip format identification because `?id=`-only
+     * endpoints expose neither a manifest nor search; their kind and key stay
+     * intact and are checked directly via [SourceRegistry.probeCandidate].
      */
     fun run(thenSave: Boolean) {
+        if (isKeyedExisting) {
+            val trimmedUrl = baseUrl.trim()
+            val candidate = config.copy(baseUrl = trimmedUrl)
+            SourceRegistry.duplicateOf(candidate.baseUrl, exceptId = config.id)
+                ?.let { existing ->
+                    statusIsGood = false
+                    status = String.format(alreadyAdded, existing.displayName)
+                    return
+                }
+            val newOrigin = sourceOrigin(trimmedUrl)
+            if (newOrigin == null) {
+                statusIsGood = false
+                status = unreadable
+                return
+            }
+            if (newOrigin != originalOrigin && newOrigin != confirmedOrigin) {
+                pendingOriginConfirm = candidate to thenSave
+                return
+            }
+            runKeyed(candidate, thenSave)
+            return
+        }
+
         busy = true
         status = null
         scope.launch {
@@ -1070,6 +1141,25 @@ internal fun SourceEditorAlert(
         }
     }
 
+    val pending = pendingOriginConfirm
+    if (pending != null) {
+        val (candidate, thenSave) = pending
+        val targetOrigin = sourceOrigin(candidate.baseUrl) ?: candidate.baseUrl.trim()
+        ConfirmationAlert(
+            hazeState = hazeState,
+            title = "Keep API key for new host?",
+            description = "Changing this source's address to $targetOrigin will send your stored API key to a different server.",
+            confirmLabel = "Keep key",
+            onConfirm = {
+                sourceOrigin(candidate.baseUrl)?.let { confirmedOrigin = it }
+                pendingOriginConfirm = null
+                runKeyed(candidate, thenSave)
+            },
+            onDismiss = { pendingOriginConfirm = null },
+        )
+        return
+    }
+
     AddonEditorAlert(
         hazeState = hazeState,
         title = if (isNew) {
@@ -1095,6 +1185,10 @@ internal fun SourceEditorAlert(
     )
 }
 
+
+/** Scheme, lowercased host, and effective port for guarding stored API keys across host edits. */
+private fun sourceOrigin(raw: String): String? =
+    raw.trim().toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}:${it.port}" }
 
 /** The locale's short time with the date when it isn't today, as the lossless row shows it. */
 private fun localDateTime(epochMs: Long): String {
