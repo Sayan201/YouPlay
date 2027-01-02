@@ -355,6 +355,7 @@ object StreamResolver {
 
     /** Per-track loudness, read once and kept for as long as the process runs. */
     private val loudness = ConcurrentHashMap<String, Double>()
+    private val loudnessInFlight = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
     /**
      * YouTube's own normalization figure for [videoId], or null when it has
@@ -368,6 +369,35 @@ object StreamResolver {
      * YouTube counterpart resolved.
      */
     fun loudnessDbFor(videoId: String): Double? = loudness[videoId]
+
+    /**
+     * Fetches YouTube's normalization figure without resolving or probing a
+     * playback stream URL, for direct-source tracks that skip [resolve].
+     * Memoized in [loudness] on success only.
+     */
+    suspend fun fetchLoudnessDb(videoId: String): Double? {
+        loudness[videoId]?.let { return it }
+        if (!loudnessInFlight.add(videoId)) return loudness[videoId]
+        return try {
+            val sts = try {
+                signatureTimestamp(videoId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            Innertube.loudnessDb(videoId, sts)
+                ?.takeIf(Double::isFinite)
+                ?.also { loudness[videoId] = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            TrackLog.d(TAG, "loudness lookup failed for $videoId: ${e.message}", about = videoId)
+            null
+        } finally {
+            loudnessInFlight.remove(videoId)
+        }
+    }
 
     /**
      * A track this app cannot play, for a reason that will read the same in ten

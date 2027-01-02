@@ -330,6 +330,24 @@ class PlaybackService : MediaLibraryService() {
     private val searchBrowseResults = ConcurrentHashMap<String, List<BrowseItem>>()
     private val songCache = ConcurrentHashMap<String, Song>()
     private val liveServedUrls = ConcurrentHashMap<String, String>()
+    private val resolvedSourceConfigs: MutableMap<String, String> =
+        java.util.Collections.synchronizedMap(
+            object : java.util.LinkedHashMap<String, String>(64, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+                    size > 64
+            },
+        )
+
+    private fun rememberSourceConfig(mediaId: String, sourceConfigId: String?) {
+        if (sourceConfigId != null) {
+            resolvedSourceConfigs[mediaId] = sourceConfigId
+        } else {
+            resolvedSourceConfigs.remove(mediaId)
+        }
+    }
+
+    private fun consumeResolvedSourceConfig(mediaId: String): String? =
+        resolvedSourceConfigs.remove(mediaId)
 
     /**
      * [YtMusicRepository.home] cached briefly for Android Auto's browse tree.
@@ -1500,6 +1518,9 @@ class PlaybackService : MediaLibraryService() {
                 }
                 val trackParam = dataSpec.uri.getQueryParameter("t")
                 val fullMediaId = mediaIdIn(dataSpec.uri)
+                if (!directYouTube && fullMediaId != null) {
+                    rememberSourceConfig(fullMediaId, stream.sourceConfigId)
+                }
                 NerdStats.onSourceStream(fullMediaId ?: trackParam, stream.format, sourceName)
                 if (fullMediaId != null) {
                     NerdStats.recordSource(fullMediaId, sourceName)
@@ -1511,6 +1532,11 @@ class PlaybackService : MediaLibraryService() {
                         if (directYouTube) StreamResolver.mediaHeadersFor(stream.url)
                         else stream.headers,
                     )
+                    .apply {
+                        if (!directYouTube) {
+                            stream.sourceConfigId?.let { setCustomData(SourceAttribution(it)) }
+                        }
+                    }
                     .build()
             }
             val scheme = dataSpec.uri.scheme?.lowercase()
@@ -1621,6 +1647,9 @@ class PlaybackService : MediaLibraryService() {
                 return@Resolver dataSpec.buildUpon()
                     .setUri(Uri.parse(upgraded.url))
                     .setHttpRequestHeaders(upgraded.headers)
+                    .apply {
+                        upgraded.sourceConfigId?.let { setCustomData(SourceAttribution(it)) }
+                    }
                     .build()
             }
             // A downloaded copy is *not* substituted here, deliberately. This
@@ -1701,9 +1730,15 @@ class PlaybackService : MediaLibraryService() {
                     if (!pending) NerdStats.onLosslessRaceEnd(videoId)
                 }
                 StreamContainer.served(videoId, serving.url)
+                val substitutedConfigId = serving.sourceConfigId?.takeIf { StreamChoice.isSubstitute(videoId) }
                 return@Resolver dataSpec.buildUpon()
                     .setUri(Uri.parse(serving.url))
                     .setHttpRequestHeaders(serving.headers)
+                    .apply {
+                        if (substitutedConfigId != null) {
+                            setCustomData(SourceAttribution(substitutedConfigId))
+                        }
+                    }
                     .build()
             }
             // A track queued from YouTube may be held by a source the user
@@ -1756,6 +1791,9 @@ class PlaybackService : MediaLibraryService() {
                     dataSpec.buildUpon()
                         .setUri(Uri.parse(won.stream.url))
                         .setHttpRequestHeaders(won.stream.headers)
+                        .apply {
+                            won.stream.sourceConfigId?.let { setCustomData(SourceAttribution(it)) }
+                        }
                         .build()
                 }
                 // A module could have served this and didn't — it missed, its
@@ -2125,16 +2163,21 @@ class PlaybackService : MediaLibraryService() {
                 if (index == activePlayer.currentMediaItemIndex) continue
                 val queued = activePlayer.getMediaItemAt(index)
                 if (queued.mediaId != item.mediaId) continue
-                if (queued.localConfiguration?.mimeType != null) {
-                    // Rebuild from each duplicate so its own queueTier,
-                    // AutoPlay flag, and queueEntryId stay intact.
-                    val replacement = queued.toYouTubeFallbackMediaItem()
-                        ?.buildUpon()
-                        ?.setMimeType(null)
-                        ?.build()
-                        ?: continue
-                    activePlayer.replaceMediaItem(index, replacement)
+                // Rebuild matching duplicates regardless of MIME type so
+                // progressive q=hifi items drop their forced rendition too,
+                // while keeping each entry's queueTier, AutoPlay flag, and
+                // queueEntryId intact.
+                if (queued.localConfiguration?.mimeType == null &&
+                    queued.localConfiguration?.uri?.getQueryParameter(DIRECT_YOUTUBE_PARAMETER) == "1"
+                ) {
+                    continue
                 }
+                val replacement = queued.toYouTubeFallbackMediaItem()
+                    ?.buildUpon()
+                    ?.setMimeType(null)
+                    ?.build()
+                    ?: continue
+                activePlayer.replaceMediaItem(index, replacement)
             }
         }
         scope.launch(Dispatchers.IO) {
@@ -4038,12 +4081,11 @@ class PlaybackService : MediaLibraryService() {
         val mediaId = item.mediaId
 
         val forcedStream = QualityUpgrade.forcedStream(playbackUri)
-        val failedConfigId = if (forcedStream != null) {
-            forcedStream.sourceConfigId
-        } else if (substituted) {
-            videoId?.let { StreamChoice.of(it)?.sourceConfigId }
-        } else {
-            null
+        val failedConfigId = when {
+            forcedStream != null -> forcedStream.sourceConfigId
+            substituted -> videoId?.let { StreamChoice.of(it)?.sourceConfigId }
+            playbackUri.authority == "source" -> mediaIdIn(playbackUri)?.let(::consumeResolvedSourceConfig)
+            else -> null
         }
         if (failedConfigId != null) {
             recordGatewayFailureFromError(error, failedConfigId)
@@ -4836,19 +4878,22 @@ class PlaybackService : MediaLibraryService() {
         // away would mean paying for the same megabytes twice — and where
         // keeping it is safe for the one reason the discard exists: the file
         // under that key came from this very URL.
-        val alreadyFilled = QualityUpgrade.forcedStream(Uri.parse(upgradedUri))?.url == stream.url
+        val parsedUpgradedUri = Uri.parse(upgradedUri)
+        val upgradedTag = QualityUpgrade.cacheTag(parsedUpgradedUri) ?: "hifi"
+        val alreadyFilled = QualityUpgrade.forcedStream(parsedUpgradedUri)?.url == stream.url
         // Parked before the audition rather than at the swap: the silent player
         // reaches its bytes through the same resolving data source the real one
         // does, and that is where a marked URI is turned back into a stream.
-        QualityUpgrade.force(mediaId, stream)
+        QualityUpgrade.force(mediaId, stream, upgradedTag)
         val warmedThrough = auditionUpgrade(mediaId, at, upgradedUri, stream, alreadyFilled)
         if (warmedThrough == null) {
             // Nothing was cut, so there is nothing to put back: the listener
             // keeps the stream they already had and never learns this
-            // happened. Clear only the parked URL so fallback candidates and
-            // retries keep [pending] alive.
-            QualityUpgrade.clearForced(mediaId)
-            withContext(Dispatchers.IO) { AudioCache.discardRendition(Uri.parse(upgradedUri)) }
+            // happened. Clear only the parked URL for this generation tag so
+            // any currently playing rendition, fallback candidates, and retries
+            // stay intact.
+            QualityUpgrade.clearForced(mediaId, upgradedTag)
+            withContext(Dispatchers.IO) { AudioCache.discardRendition(parsedUpgradedUri) }
             return false
         }
 
@@ -5863,6 +5908,7 @@ class PlaybackService : MediaLibraryService() {
                     about = videoId,
                 )
                 NerdStats.onLosslessRaceEnd(videoId)
+                fetchLoudnessForDirectSource(videoId)
                 return Resolved.Module(quick)
             }
             val url = runCatching {
@@ -5909,6 +5955,7 @@ class PlaybackService : MediaLibraryService() {
             // ordinary good case, and the one with no seam in it.
             if (!quick.belowRequest) {
                 NerdStats.onLosslessRaceEnd(videoId)
+                if (direct) fetchLoudnessForDirectSource(videoId)
                 return Resolved.Module(quick)
             }
             // Less than was asked for — but a lossy copy from a module still
@@ -5921,6 +5968,7 @@ class PlaybackService : MediaLibraryService() {
                 servedBy = quick.sourceConfigId,
             )
             if (!settled) NerdStats.onLosslessRaceEnd(videoId)
+            if (direct) fetchLoudnessForDirectSource(videoId)
             return Resolved.Module(quick)
         }
 
@@ -5939,6 +5987,7 @@ class PlaybackService : MediaLibraryService() {
                     )
                 }
                 NerdStats.onLosslessRaceEnd(videoId)
+                if (direct) fetchLoudnessForDirectSource(videoId)
                 return Resolved.Module(lateAddon)
             }
             throw ytError
@@ -7425,9 +7474,34 @@ class PlaybackService : MediaLibraryService() {
         loudnessRetryJob?.cancel()
         val id = mediaId?.takeIf { it.isNotBlank() } ?: return
         if (StreamResolver.loudnessDbFor(id) != null) return
+        val currentIsYouTubeBacked =
+            player?.currentMediaItem?.localConfiguration?.uri?.getQueryParameter("v") == id
+        if (currentIsYouTubeBacked && SourceResolver.directSourceActive()) {
+            fetchLoudnessForDirectSource(id)
+        }
         loudnessRetryJob = scope.launch {
             delay(LOUDNESS_RETRY_MS)
             if (player?.currentMediaItem?.mediaId == id) publishLoudnessFor(id)
+        }
+    }
+
+    /**
+     * Fetches YouTube's loudness normalization metadata independently in
+     * direct-source mode (which skips [StreamResolver.resolve]) without
+     * probing or selecting a YouTube playback stream.
+     */
+    private fun fetchLoudnessForDirectSource(videoId: String) {
+        if (!AppSettings.loudnessNormalization.value) return
+        if (StreamResolver.loudnessDbFor(videoId) != null) return
+        scope.launch(Dispatchers.IO + TrackLog.about(videoId)) {
+            val fetched = StreamResolver.fetchLoudnessDb(videoId)
+            if (fetched != null) {
+                withContext(Dispatchers.Main) {
+                    if (player?.currentMediaItem?.mediaId == videoId) {
+                        publishLoudnessFor(videoId)
+                    }
+                }
+            }
         }
     }
 
@@ -10076,12 +10150,16 @@ class PlaybackService : MediaLibraryService() {
 
     private class OfflineModeException(message: String) : java.io.IOException(message)
 
+    private data class SourceAttribution(val configId: String)
+
     /** Dispatches resolved `file://` manifests (e.g. Tidal `.mpd`) to [FileDataSource] and HTTP(S) to [http]. */
     private class HttpOrFileDataSource(
         private val http: DataSource,
         private val file: FileDataSource,
     ) : DataSource {
         private var active: DataSource? = null
+        private var activeIsHttp = false
+        private var pendingSuccessConfigId: String? = null
 
         override fun addTransferListener(transferListener: TransferListener) {
             http.addTransferListener(transferListener)
@@ -10089,13 +10167,29 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun open(dataSpec: DataSpec): Long {
-            val chosen = if (dataSpec.uri.scheme == "file") file else http
+            val isFile = dataSpec.uri.scheme == "file"
+            val chosen = if (isFile) file else http
             active = chosen
+            activeIsHttp = !isFile
+            pendingSuccessConfigId = if (!isFile) {
+                (dataSpec.customData as? SourceAttribution)?.configId
+            } else {
+                null
+            }
             return chosen.open(dataSpec)
         }
 
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-            active?.read(buffer, offset, length) ?: C.RESULT_END_OF_INPUT
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val count = active?.read(buffer, offset, length) ?: C.RESULT_END_OF_INPUT
+            if (activeIsHttp && count > 0) {
+                val configId = pendingSuccessConfigId
+                if (configId != null) {
+                    pendingSuccessConfigId = null
+                    SourceResolver.recordStreamSuccess(configId)
+                }
+            }
+            return count
+        }
 
         override fun getUri(): Uri? = active?.uri
 
@@ -10105,6 +10199,8 @@ class PlaybackService : MediaLibraryService() {
         override fun close() {
             val current = active
             active = null
+            activeIsHttp = false
+            pendingSuccessConfigId = null
             current?.close()
         }
     }
