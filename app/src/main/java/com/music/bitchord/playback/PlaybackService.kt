@@ -2148,6 +2148,26 @@ class PlaybackService : MediaLibraryService() {
         if (!StreamChoice.isSubstitute(videoId) || StreamChoice.substitutesRefused(videoId)) {
             return false
         }
+        // In direct-source mode read-ahead does not pre-pin the next track, so
+        // the standby can hit a manifest (e.g. Tidal .mpd) without a MIME type.
+        // Declare it and let crossfade re-arm on the same add-on stream first;
+        // if the declared item still fails, fall through to YouTube below.
+        if (error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+            item.localConfiguration?.mimeType == null
+        ) {
+            val mime = StreamContainer.manifestServing(videoId)
+            if (mime != null && declareUpcomingManifestMime(item.mediaId, mime)) {
+                scope.launch(Dispatchers.IO) {
+                    AudioCache.discard(uri)
+                }
+                TrackLog.w(
+                    "YouPlay",
+                    "${item.mediaId} standby hit a manifest through a progressive source; re-arming as $mime",
+                    about = item.mediaId,
+                )
+                return true
+            }
+        }
         val failedConfigId = QualityUpgrade.forcedStream(uri)?.sourceConfigId
             ?: StreamChoice.of(videoId)?.sourceConfigId
         recordGatewayFailureFromError(error, failedConfigId)
@@ -5487,8 +5507,13 @@ class PlaybackService : MediaLibraryService() {
      * opening it progressively and failing/re-resolving seconds later.
      */
     private fun declareUpcomingManifest(mediaId: String, streamUrl: String) {
-        val player = player ?: return
         val mime = StreamContainer.manifestMimeOf(streamUrl) ?: return
+        declareUpcomingManifestMime(mediaId, mime)
+    }
+
+    private fun declareUpcomingManifestMime(mediaId: String, mime: String): Boolean {
+        val player = player ?: return false
+        var updatedAny = false
         for (index in 0 until player.mediaItemCount) {
             if (index == player.currentMediaItemIndex) continue
             val item = player.getMediaItemAt(index)
@@ -5496,13 +5521,16 @@ class PlaybackService : MediaLibraryService() {
             if (item.localConfiguration?.mimeType != null) continue
             val uri = item.localConfiguration?.uri?.toString() ?: continue
             val reopenedUri = StreamContainer.markedForManifestReopen(uri, mime)
+            if (reopenedUri == uri) continue
             val updated = item.buildUpon()
                 .setUri(reopenedUri)
                 .setMimeType(mime)
                 .build()
             player.replaceMediaItem(index, updated)
+            updatedAny = true
             TrackLog.d("YouPlay", "declared upcoming manifest $mime for $mediaId at index $index", about = mediaId)
         }
+        return updatedAny
     }
 
     /** How an audition in progress is coming along — see [auditionUpgrade]. */
@@ -7325,8 +7353,15 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
-            AppSettings.loudnessNormalization.collect {
-                setupLoudness(player?.currentMediaItem?.mediaId)
+            AppSettings.loudnessNormalization.collect { enabled ->
+                val current = player?.currentMediaItem
+                val mediaId = current?.mediaId
+                if (enabled && mediaId != null && SourceResolver.directSourceActive() &&
+                    current?.localConfiguration?.uri?.getQueryParameter("v") == mediaId
+                ) {
+                    fetchLoudnessForDirectSource(mediaId)
+                }
+                setupLoudness(mediaId)
             }
         }
         scope.launch {
