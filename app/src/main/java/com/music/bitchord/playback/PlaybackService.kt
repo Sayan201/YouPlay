@@ -2098,7 +2098,9 @@ class PlaybackService : MediaLibraryService() {
         if (!StreamChoice.isSubstitute(videoId) || StreamChoice.substitutesRefused(videoId)) {
             return false
         }
-        recordGatewayFailureFromError(videoId, error)
+        val failedConfigId = QualityUpgrade.forcedStream(uri)?.sourceConfigId
+            ?: StreamChoice.of(videoId)?.sourceConfigId
+        recordGatewayFailureFromError(error, failedConfigId)
         StreamChoice.refuseSubstitutes(videoId)
         StreamChoice.forget(videoId)
         QualityUpgrade.refuseUpgrades(videoId)
@@ -2134,9 +2136,8 @@ class PlaybackService : MediaLibraryService() {
         return true
     }
 
-    private fun recordGatewayFailureFromError(videoId: String?, error: Throwable?) {
-        val id = videoId ?: return
-        val configId = StreamChoice.of(id)?.sourceConfigId ?: return
+    private fun recordGatewayFailureFromError(error: Throwable?, sourceConfigId: String?) {
+        val configId = sourceConfigId ?: return
         val httpErr = generateSequence<Throwable>(error) { it.cause?.takeIf { c -> c !== it } }
             .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
             .firstOrNull() ?: return
@@ -3911,7 +3912,9 @@ class PlaybackService : MediaLibraryService() {
         uri?.getQueryParameter("v")
             ?.takeIf { diedOnModuleStream || StreamChoice.isSubstitute(it) }
             ?.let { videoId ->
-                recordGatewayFailureFromError(videoId, error)
+                val failedConfigId = uri?.let(QualityUpgrade::forcedStream)?.sourceConfigId
+                    ?: StreamChoice.of(videoId)?.sourceConfigId
+                recordGatewayFailureFromError(error, failedConfigId)
                 StreamChoice.refuseSubstitutes(videoId)
                 TrackLog.w(
                     "YouPlay",
@@ -3977,7 +3980,17 @@ class PlaybackService : MediaLibraryService() {
         val fallback = item.toYouTubeFallbackMediaItem() ?: return false
         val mediaId = item.mediaId
 
-        if (substituted) recordGatewayFailureFromError(videoId, error)
+        val forcedStream = QualityUpgrade.forcedStream(playbackUri)
+        val failedConfigId = if (forcedStream != null) {
+            forcedStream.sourceConfigId
+        } else if (substituted) {
+            videoId?.let { StreamChoice.of(it)?.sourceConfigId }
+        } else {
+            null
+        }
+        if (failedConfigId != null) {
+            recordGatewayFailureFromError(error, failedConfigId)
+        }
         QualityUpgrade.forget(mediaId)
         QualityUpgrade.refuseUpgrades(mediaId)
         videoId?.let {
