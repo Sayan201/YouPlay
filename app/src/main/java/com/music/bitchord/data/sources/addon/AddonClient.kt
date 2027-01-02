@@ -155,6 +155,8 @@ class AddonClient(rawBaseUrl: String, userAgent: String = "", apiKey: String = "
                 when {
                     response.code == 401 || response.code == 403 ->
                         throw AddonException("The addon refused its key (HTTP ${response.code})")
+                    response.code == 404 ->
+                        throw AddonException("No addon found at this address (HTTP 404)")
                     response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
                 }
             }

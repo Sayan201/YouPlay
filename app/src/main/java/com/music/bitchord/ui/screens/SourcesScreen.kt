@@ -74,6 +74,9 @@ import com.music.bitchord.data.smb.SmbRepository
 import com.music.bitchord.data.webdav.WebDavRepository
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.sources.AddonSource
+import com.music.bitchord.data.sources.addon.AddonClient
+import com.music.bitchord.data.sources.addon.cleartextAddonRefusal
+import com.music.bitchord.data.sources.cleartextPermitted
 import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceHealth
 import com.music.bitchord.data.sources.SourceKind
@@ -1060,19 +1063,30 @@ internal fun SourceEditorAlert(
     fun run(thenSave: Boolean) {
         if (isKeyedExisting) {
             val trimmedUrl = baseUrl.trim()
-            val candidate = config.copy(baseUrl = trimmedUrl)
+            val normalizedUrl = if (config.kind == SourceKind.ADDON) {
+                AddonClient.normalizeBase(trimmedUrl)
+            } else {
+                trimmedUrl
+            }
+            val candidate = config.copy(baseUrl = normalizedUrl)
             SourceRegistry.duplicateOf(candidate.baseUrl, exceptId = config.id)
                 ?.let { existing ->
                     statusIsGood = false
                     status = String.format(alreadyAdded, existing.displayName)
                     return
                 }
-            val newOrigin = sourceOrigin(trimmedUrl)
+            val newOrigin = sourceOrigin(normalizedUrl)
             if (newOrigin == null) {
                 statusIsGood = false
                 status = unreadable
                 return
             }
+            cleartextAddonRefusal(normalizedUrl, cleartextAllowed = cleartextPermitted(normalizedUrl))
+                ?.let { refusal ->
+                    statusIsGood = false
+                    status = refusal
+                    return
+                }
             if (newOrigin != originalOrigin && newOrigin != confirmedOrigin) {
                 pendingOriginConfirm = candidate to thenSave
                 return

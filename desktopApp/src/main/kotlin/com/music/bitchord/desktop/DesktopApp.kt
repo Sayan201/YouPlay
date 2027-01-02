@@ -92280,12 +92280,18 @@ private fun DesktopSourceEditorDialog(
 
     fun runKeyed(thenSave: Boolean) {
         if (candidate.baseUrl.isBlank() || checking) return
-        val duplicate = configuredSources.duplicateOf(candidate.baseUrl, exceptId = candidate.id)
+        val normalizedUrl = if (candidate.kind == DesktopSourceKind.ADDON) {
+            DesktopAddonClient.normalizeBase(candidate.baseUrl)
+        } else {
+            candidate.baseUrl
+        }
+        val normalizedCandidate = candidate.copy(baseUrl = normalizedUrl)
+        val duplicate = configuredSources.duplicateOf(normalizedCandidate.baseUrl, exceptId = normalizedCandidate.id)
         if (duplicate != null) {
             message = "Already added as ${duplicate.displayName}"
             return
         }
-        val newOrigin = sourceOrigin(candidate.baseUrl)
+        val newOrigin = sourceOrigin(normalizedCandidate.baseUrl)
         if (newOrigin == null) {
             message = "Enter a valid http:// or https:// addon URL"
             return
@@ -92298,15 +92304,15 @@ private fun DesktopSourceEditorDialog(
         message = null
         scope.launch {
             val outcome = DesktopAddonClient(
-                candidate.baseUrl,
-                candidate.userAgent,
-                candidate.apiKey,
+                normalizedCandidate.baseUrl,
+                normalizedCandidate.userAgent,
+                normalizedCandidate.apiKey,
             ).probeBase()
             checking = false
             outcome.fold(
                 onSuccess = { detail ->
-                    message = "${candidate.kind.label} · $detail"
-                    if (thenSave) onSave(candidate)
+                    message = "${normalizedCandidate.kind.label} · $detail"
+                    if (thenSave) onSave(normalizedCandidate)
                 },
                 onFailure = { failure ->
                     message = failure.message ?: "Could not reach the server"

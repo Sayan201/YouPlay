@@ -115,6 +115,7 @@ class KeyedAddonProbeTest {
                 assertTrue(runBlocking { AddonClient("$base/api/v1/stream/lossless", apiKey = "k").probeBase() }.isSuccess)
                 assertTrue(runBlocking { AddonClient("$base/api/v1/stream/lossless", apiKey = "wrong").probeBase() }.isFailure)
                 assertTrue(runBlocking { AddonClient("$base/down", apiKey = "k").probeBase() }.isFailure)
+                assertTrue(runBlocking { AddonClient("$base/missing", apiKey = "k").probeBase() }.isFailure)
             },
         )
 
