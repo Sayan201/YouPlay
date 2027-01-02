@@ -16,6 +16,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -54,7 +55,7 @@ internal object LockScreenNotifications {
     private val dismissedKeys = HashSet<String>()
 
     @Volatile
-    private var lastRebindAttemptMs = 0L
+    private var lastRebindAttemptElapsedMs = -1L
     private val rebindLock = Any()
     private const val REBIND_THROTTLE_MS = 15_000L
 
@@ -68,12 +69,13 @@ internal object LockScreenNotifications {
     fun ensureBound(context: Context): Long {
         if (serviceRef?.get() != null || !hasAccess(context)) return 0L
         val remainingMs = synchronized(rebindLock) {
-            val now = System.currentTimeMillis()
-            val elapsed = now - lastRebindAttemptMs
-            if (elapsed < REBIND_THROTTLE_MS) {
+            val now = SystemClock.elapsedRealtime()
+            val last = lastRebindAttemptElapsedMs
+            val elapsed = now - last
+            if (last >= 0L && elapsed >= 0L && elapsed < REBIND_THROTTLE_MS) {
                 REBIND_THROTTLE_MS - elapsed
             } else {
-                lastRebindAttemptMs = now
+                lastRebindAttemptElapsedMs = now
                 0L
             }
         }

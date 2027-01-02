@@ -985,6 +985,17 @@ class PlaybackService : MediaLibraryService() {
             if (!isPlaying) {
                 ListeningRecorder.onStopped()
                 flushEpisodeProgressNow(exoPlayer)
+            } else if (song != null &&
+                !song.isAudiobook &&
+                !song.isEpisode &&
+                !com.music.bitchord.data.podcasts.KnownEpisodes.contains(song.videoId) &&
+                !song.isLive &&
+                !StreamResolver.isKnownLive(song.videoId)
+            ) {
+                // Anchor the recorder clock immediately on resume so up to
+                // PAUSED_PROGRESS_SAMPLE_MS of listening isn't dropped waiting
+                // for the next sampler tick.
+                ListeningRecorder.onSample(song, exoPlayer.duration)
             }
 
             // ListenBrainz: "now playing" on play/resume too, not just on
@@ -2095,24 +2106,19 @@ class PlaybackService : MediaLibraryService() {
         // Clear any manifest MIME type previously declared by read-ahead
         // (e.g. Tidal DASH .mpd) so the fallback arm opens YouTube audio cleanly.
         val activePlayer = player
-        val fallbackItem = item.toYouTubeFallbackMediaItem()
-        if (activePlayer != null && fallbackItem != null) {
+        if (activePlayer != null) {
             for (index in 0 until activePlayer.mediaItemCount) {
                 if (index == activePlayer.currentMediaItemIndex) continue
                 val queued = activePlayer.getMediaItemAt(index)
                 if (queued.mediaId != item.mediaId) continue
                 if (queued.localConfiguration?.mimeType != null) {
-                    val replacement = fallbackItem.buildUpon()
-                        .setMediaMetadata(
-                            fallbackItem.mediaMetadata.buildUpon()
-                                .setExtras(
-                                    Bundle(fallbackItem.mediaMetadata.extras ?: Bundle.EMPTY).apply {
-                                        queued.queueEntryId?.let { putString(EXTRA_QUEUE_ENTRY_ID, it) }
-                                    },
-                                )
-                                .build(),
-                        )
-                        .build()
+                    // Rebuild from each duplicate so its own queueTier,
+                    // AutoPlay flag, and queueEntryId stay intact.
+                    val replacement = queued.toYouTubeFallbackMediaItem()
+                        ?.buildUpon()
+                        ?.setMimeType(null)
+                        ?.build()
+                        ?: continue
                     activePlayer.replaceMediaItem(index, replacement)
                 }
             }
