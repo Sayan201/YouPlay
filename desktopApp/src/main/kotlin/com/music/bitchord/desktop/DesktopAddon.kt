@@ -448,6 +448,7 @@ internal class DesktopAddonClient(rawBaseUrl: String, userAgent: String = "", ap
         }
         when {
             code == 401 || code == 403 -> throw DesktopAddonException("The addon refused its key (HTTP $code)")
+            code == 404 -> throw DesktopAddonException("No addon found at this address (HTTP 404)")
             code >= 500 -> throw DesktopAddonUnavailable("HTTP $code")
         }
         "Ready"

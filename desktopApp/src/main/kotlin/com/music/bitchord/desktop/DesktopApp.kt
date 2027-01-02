@@ -88055,7 +88055,7 @@ private fun DesktopSettingsScreen(
 
 
 
-                            onEdit = if (config.kind.needsServer && config.id != NIGHTLY_SOURCE_ID) {
+                            onEdit = if (config.kind.needsServer) {
 
 
 
@@ -92273,6 +92273,53 @@ private fun DesktopSourceEditorDialog(
 
 
     val candidate = config.copy(label = label.trim(), baseUrl = baseUrl.trim())
+    val isKeyedExisting = !isNew && config.apiKey.isNotBlank()
+    val originalOrigin = remember(config.id) { sourceOrigin(config.baseUrl) }
+    var confirmedOrigin by remember(config.id) { mutableStateOf(originalOrigin) }
+    var pendingOriginConfirmThenSave by remember(config.id) { mutableStateOf<Boolean?>(null) }
+
+    fun runKeyed(thenSave: Boolean) {
+        if (candidate.baseUrl.isBlank() || checking) return
+        val normalizedUrl = if (candidate.kind == DesktopSourceKind.ADDON) {
+            DesktopAddonClient.normalizeBase(candidate.baseUrl)
+        } else {
+            candidate.baseUrl
+        }
+        val normalizedCandidate = candidate.copy(baseUrl = normalizedUrl)
+        val duplicate = configuredSources.duplicateOf(normalizedCandidate.baseUrl, exceptId = normalizedCandidate.id)
+        if (duplicate != null) {
+            message = "Already added as ${duplicate.displayName}"
+            return
+        }
+        val newOrigin = sourceOrigin(normalizedCandidate.baseUrl)
+        if (newOrigin == null) {
+            message = "Enter a valid http:// or https:// addon URL"
+            return
+        }
+        if (newOrigin != originalOrigin && newOrigin != confirmedOrigin) {
+            pendingOriginConfirmThenSave = thenSave
+            return
+        }
+        checking = true
+        message = null
+        scope.launch {
+            val outcome = DesktopAddonClient(
+                normalizedCandidate.baseUrl,
+                normalizedCandidate.userAgent,
+                normalizedCandidate.apiKey,
+            ).probeBase()
+            checking = false
+            outcome.fold(
+                onSuccess = { detail ->
+                    message = "${normalizedCandidate.kind.label} · $detail"
+                    if (thenSave) onSave(normalizedCandidate)
+                },
+                onFailure = { failure ->
+                    message = failure.message ?: "Could not reach the server"
+                },
+            )
+        }
+    }
 
 
 
@@ -92321,6 +92368,7 @@ private fun DesktopSourceEditorDialog(
 
 
     fun identify(thenSave: Boolean) {
+        if (isKeyedExisting) { runKeyed(thenSave); return }
 
 
 
@@ -92975,6 +93023,37 @@ private fun DesktopSourceEditorDialog(
 
 
 
+
+    val pendingConfirm = pendingOriginConfirmThenSave
+    if (pendingConfirm != null) {
+        val targetOrigin = sourceOrigin(candidate.baseUrl) ?: candidate.baseUrl
+        AlertDialog(
+            onDismissRequest = { pendingOriginConfirmThenSave = null },
+            title = { Text("Keep API key for new host?") },
+            text = {
+                Text(
+                    "Changing this source's address to $targetOrigin will send your stored API key to a different server.",
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingOriginConfirmThenSave = null }) {
+                    Text(DesktopStrings["cancel", "Cancel"])
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        sourceOrigin(candidate.baseUrl)?.let { confirmedOrigin = it }
+                        pendingOriginConfirmThenSave = null
+                        runKeyed(pendingConfirm)
+                    },
+                ) {
+                    Text("Keep key")
+                }
+            },
+        )
+        return
+    }
 
     AlertDialog(
 
@@ -93729,38 +93808,12 @@ private fun DesktopSourceEditorDialog(
 
 
                     onClick = {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        onTest(candidate)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        identify(thenSave = false)
+                        if (isKeyedExisting) {
+                            runKeyed(thenSave = false)
+                        } else {
+                            onTest(candidate)
+                            identify(thenSave = false)
+                        }
 
 
 
@@ -93872,7 +93925,7 @@ private fun DesktopSourceEditorDialog(
 
 
 
-                    onClick = { identify(thenSave = true) },
+                    onClick = { if (isKeyedExisting) runKeyed(thenSave = true) else identify(thenSave = true) },
 
 
 

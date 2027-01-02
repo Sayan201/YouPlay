@@ -51,14 +51,14 @@ data class SourceConfig(
      * already break that. Refreshed whenever the manifest is next read.
      */
     val checkValidLossless: Boolean = false,
-    /** Optional `User-Agent` override for a seeded/broker addon (e.g. HiRes-Nightly). */
+    /** Optional `User-Agent` override for a keyed/broker addon. */
     val userAgent: String = "",
     /** Optional API key for a keyed (video-id) addon. Blank for ordinary addons. */
     val apiKey: String = "",
 ) {
-    /** A user-added source the user may reorder; the build-seeded Nightly addon has a fixed place. */
+    /** A user-added source the user may reorder. */
     val isReorderable: Boolean
-        get() = kind.isUserAdded && id != SourceRegistry.NIGHTLY_ID
+        get() = kind.isUserAdded
     /** Whether this source is shut out right now because it needs an output that isn't connected. */
     val awaitsLosslessOutput: Boolean
         get() = checkValidLossless && !LosslessOutput.capable
@@ -120,19 +120,7 @@ object SourceRegistry {
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
         val jioOptInMigrationDone = prefs.getBoolean(KEY_JIOSAAVN_OPT_IN_V1, false)
-        val seeded = sourcesForInit(stored, forceJioSaavnOff = !jioOptInMigrationDone)
-        // Release builds only: the build-time addon is seeded from BuildConfig values supplied to
-        // release APKs, and debug builds never see it even if local.properties carries the values.
-        val after = if (!com.music.bitchord.BuildConfig.DEBUG) {
-            seedNightly(
-                seeded,
-                com.music.bitchord.BuildConfig.NIGHTLY_URL,
-                com.music.bitchord.BuildConfig.NIGHTLY_TOKEN,
-                com.music.bitchord.BuildConfig.NIGHTLY_UA,
-            )
-        } else {
-            seeded
-        }
+        val after = sourcesForInit(stored, forceJioSaavnOff = !jioOptInMigrationDone)
 
         // Publish state and the migration marker in one preferences edit. If a
         // process dies after recording the marker but before recording the
@@ -321,7 +309,7 @@ object SourceRegistry {
 
     fun remove(configId: String) {
         val target = config(configId) ?: return
-        if (target.kind in BUILT_IN_KINDS || configId == NIGHTLY_ID) return
+        if (target.kind in BUILT_IN_KINDS) return
         publish(configs.value.filterNot { it.id == configId })
     }
 
@@ -546,54 +534,6 @@ object SourceRegistry {
         SourceKind.JIOSAAVN,
         SourceKind.YOUTUBE,
     )
-
-    /**
-     * Stable id for the build-time custom stream addon so it is upserted rather
-     * than re-added on every launch.
-     */
-    const val NIGHTLY_ID = "__build_nightly__"
-    private const val NIGHTLY_LABEL = "HiRes-Nightly"
-
-    /**
-     * Inserts or updates the build-time stream addon in [configs].
-     *
-     * When [url] is blank, [configs] is returned unchanged — the addon is not
-     * seeded and any existing entry is left as-is so a user who explicitly kept
-     * it can still use it. When [url] is set and no matching entry exists, one
-     * is appended (off by default), with its key and UA. When one already
-     * exists, only its address/key/UA are updated, leaving the user's enabled
-     * and label changes intact.
-     */
-    internal fun seedNightly(
-        configs: List<SourceConfig>,
-        url: String,
-        token: String = "",
-        userAgent: String = "",
-    ): List<SourceConfig> {
-        if (url.isBlank()) return configs
-        val normalizedUrl = AddonClient.normalizeBase(url)
-        val existing = configs.indexOfFirst { it.id == NIGHTLY_ID }
-        return if (existing < 0) {
-            configs + SourceConfig(
-                id = NIGHTLY_ID,
-                kind = SourceKind.ADDON,
-                label = NIGHTLY_LABEL,
-                enabled = false,
-                baseUrl = normalizedUrl,
-                apiKey = token,
-                userAgent = userAgent,
-            )
-        } else {
-            configs.toMutableList().also {
-                it[existing] = it[existing].copy(
-                    label = it[existing].label.ifBlank { NIGHTLY_LABEL },
-                    baseUrl = normalizedUrl,
-                    apiKey = token,
-                    userAgent = userAgent,
-                )
-            }
-        }
-    }
 
     private const val KEY_SOURCES = "sources"
     /** One-shot migration: existing users must explicitly opt in again. */

@@ -84,7 +84,7 @@ private val OpenSourceLicenseGroups: List<LicenseCreditGroup> = listOf(
             LicenseCreditEntry(
                 name = "YouPlay",
                 license = "GPL-3.0-or-later",
-                copyrightOrAuthor = "Copyright (C) 2026 Sayan201",
+                copyrightOrAuthor = "Copyright (C) 2026-2027 Sayan201",
                 description = "YouPlay Android YouTube Music client, UI redesign, and music discovery.",
                 url = "https://github.com/Sayan201/YouPlay",
             ),

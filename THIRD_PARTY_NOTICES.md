@@ -1,6 +1,6 @@
 # Third-Party Notices & Attributions
 
-YouPlay (`Copyright (C) 2026 Sayan (@Sayan201)`) — downstream fork of ChordPlay (`Copyright (C) 2026 Shivanshu (code4nigel)`) and BitChord (`Copyright (C) 2024-2026 Kushagra Singh and BitChord contributors`) — is licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full GPLv3 text and [LICENSES/](LICENSES/) for third-party license texts included with this repository:
+YouPlay (`Copyright (C) 2026-2027 Sayan (@Sayan201)`) — downstream fork of ChordPlay (`Copyright (C) 2026 Shivanshu (code4nigel)`) and BitChord (`Copyright (C) 2024-2026 Kushagra Singh and BitChord contributors`) — is licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full GPLv3 text and [LICENSES/](LICENSES/) for third-party license texts included with this repository:
 
 - [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) — Apache License, Version 2.0
 - [LICENSES/MIT.txt](LICENSES/MIT.txt) — MIT License
