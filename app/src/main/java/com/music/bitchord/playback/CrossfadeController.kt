@@ -205,6 +205,10 @@ class CrossfadeController(
      */
     private val onArmError: (MediaItem, PlaybackException) -> Boolean = { _, _ -> false },
     private val audition: Boolean = false,
+    /** Optional dynamic standby arm lead override; falls back to [ARM_LEAD_MS] when null. */
+    private val armLeadMs: () -> Long? = { null },
+    /** Optional dynamic standby arm timeout override; falls back to [ARM_TIMEOUT_MS] when null. */
+    private val armTimeoutMs: () -> Long? = { null },
 ) {
 
     internal var studioEdit: (AutomixPair) -> TransitionPlan = { it.automatic }
@@ -1000,7 +1004,7 @@ class CrossfadeController(
         // is due rather than started then. And before this player starts
         // reading the next track, or the end can no longer be held — see
         // [holdAtEnd].
-        if (remaining > fade + ARM_LEAD_MS && remaining > armBeforeReadAheadMs()) return
+        if (remaining > fade + (armLeadMs() ?: ARM_LEAD_MS) && remaining > armBeforeReadAheadMs()) return
 
         begin(fade, endMs = duration, smart = false)
     }
@@ -1133,7 +1137,7 @@ class CrossfadeController(
         val beatMs = (plan.beatSeconds * 1000).roundToLong()
         val rampMs = if (beatMs > 0L) rampStepsFor(plan.outgoingPlaybackRate) * beatMs else 0L
         val fileRemaining = duration - player.currentPosition
-        if (remaining > ARM_LEAD_MS + rampMs && fileRemaining > armBeforeReadAheadMs()) return
+        if (remaining > (armLeadMs() ?: ARM_LEAD_MS) + rampMs && fileRemaining > armBeforeReadAheadMs()) return
 
         beginWithPlan(plan)
     }
@@ -1354,7 +1358,7 @@ class CrossfadeController(
         rampStartMs = endMs - fade - rampSteps * beatMs
         rampStep = 0
         render = renderStyle
-        armDeadline = SystemClock.elapsedRealtime() + ARM_TIMEOUT_MS + rampSteps * beatMs
+        armDeadline = SystemClock.elapsedRealtime() + (armTimeoutMs() ?: ARM_TIMEOUT_MS) + rampSteps * beatMs
         handedOff = false
         outgoing = out
         incoming = into

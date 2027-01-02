@@ -2133,7 +2133,21 @@ class PlaybackService : MediaLibraryService() {
             },
             versionSwapActive = { versionSwapJob?.isActive == true },
             onArmError = ::handleCrossfadeArmError,
+            armLeadMs = ::directSourceStandbyWindowMs,
+            armTimeoutMs = ::directSourceStandbyWindowMs,
         ).apply { studioEdit = { automixStudio?.livePlan(it) ?: it.automatic } }
+
+    /**
+     * Gives crossfade/Automix standby preparation the full 15s patient
+     * direct-source window plus buffering slack when Prefer instant playback
+     * is off, so cold add-ons answering in 13-15s are not cut off at 12s.
+     */
+    private fun directSourceStandbyWindowMs(): Long? =
+        if (SourceResolver.directSourceActive() && !AppSettings.preferInstantPlayback.value) {
+            DIRECT_SOURCE_LOOKUP_MS + DIRECT_SOURCE_BUFFER_SLACK_MS
+        } else {
+            null
+        }
 
     /**
      * When the standby player fails while arming a crossfade on a substituted
@@ -9972,6 +9986,8 @@ class PlaybackService : MediaLibraryService() {
         const val SOURCE_WAIT_LOSSLESS_MS = 6_000L
         /** Direct Source Stream: wait this long for a ranked addon before YouTube. */
         const val DIRECT_SOURCE_LOOKUP_MS = 15_000L
+        /** Buffering margin added on top of [DIRECT_SOURCE_LOOKUP_MS] for standby crossfade arming. */
+        const val DIRECT_SOURCE_BUFFER_SLACK_MS = 5_000L
         /** Direct Source Stream with "Prefer instant playback" on. */
         const val DIRECT_SOURCE_INSTANT_WAIT_MS = 5_000L
         const val PRELOAD_WARM_UP_WAIT_MS = 20_000L
