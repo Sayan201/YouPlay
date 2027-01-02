@@ -92,6 +92,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -625,7 +626,7 @@ fun HomeScreen(
                             }
                         val quickEntries = buildSpotifyQuickAccessItems(
                             speedDialItems = speedDialItems,
-                            mixesDialItems = effectiveMixesDialItems,
+                            mixesDialItems = effectiveMixesDialItems.orEmpty(),
                             shelves = spotifyShelves,
                         )
                         if (quickEntries.isNotEmpty()) {
@@ -1290,11 +1291,30 @@ private fun HomeTopAmbientAura(
 private fun SpotifyHomeGreetingHeader(
     modifier: Modifier = Modifier,
 ) {
-    val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val pageActive = LocalPageActive.current
+    val hour by produceState(
+        initialValue = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
+        key1 = pageActive,
+    ) {
+        value = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        if (!pageActive) return@produceState
+        while (true) {
+            val now = java.util.Calendar.getInstance()
+            val nextHour = (now.clone() as java.util.Calendar).apply {
+                add(java.util.Calendar.HOUR_OF_DAY, 1)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val waitMs = (nextHour.timeInMillis - now.timeInMillis).coerceAtLeast(1_000L)
+            delay(waitMs)
+            value = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        }
+    }
     val greeting = when (hour) {
-        in 5..11 -> "Good morning"
-        in 12..16 -> "Good afternoon"
-        else -> "Good evening"
+        in 5..11 -> stringResource(Res.string.good_morning)
+        in 12..16 -> stringResource(Res.string.good_afternoon)
+        else -> stringResource(Res.string.good_evening)
     }
     Text(
         text = greeting,
