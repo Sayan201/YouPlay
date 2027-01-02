@@ -1084,8 +1084,11 @@ object AudioCache {
                 }
                 // Safe to fill for the same reason in both cases: either nothing
                 // outranks YouTube and read-ahead is the only writer, or a
-                // non-manifest source has been pinned and every writer resolves to it.
-                val cacheBytes = (!substitutable || (warmed != null && !warmedIsManifest)) && !pinnedToYouTube
+                // non-manifest, non-single-stream-relay source has been pinned.
+                // Never background-download api.zarz.moe Apple Music streams:
+                // doing so triggers 503 APPLE_MEDIA_BUSY against live playback.
+                val warmedIsProxiedZarz = warmed != null && SourceResolver.isProxiedZarzStream(warmed.url)
+                val cacheBytes = (!substitutable || (warmed != null && !warmedIsManifest && !warmedIsProxiedZarz)) && !pinnedToYouTube
                 if (cacheBytes) {
                     launch(TrackLog.about(next)) {
                         delay(PREFETCH_DELAY_MS)

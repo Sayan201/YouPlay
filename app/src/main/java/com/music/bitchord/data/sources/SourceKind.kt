@@ -159,7 +159,9 @@ enum class SourceKind(
         labels = listOf("ALAC", "Lossless", "Beta"),
         needsServer = false,
         canServeLossless = true,
-        worthPrefetching = true,
+        // api.zarz.moe's Apple Music relay is single-concurrency (503 APPLE_MEDIA_BUSY)
+        // and non-resumable; prefetching it collides with the track currently playing.
+        worthPrefetching = false,
         rank = 1,
     ),
 

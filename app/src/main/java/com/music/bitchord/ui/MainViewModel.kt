@@ -2872,20 +2872,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // The core feed plus one browse per supplement (or just core FEmusic_home / Spotify home).
         _homePendingShelves.value = if (ytmAlgo || useSpotifyHome) 1 else (1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size)
         viewModelScope.launch {
+            var spotifyReturnedSparse = false
             if (useSpotifyHome) {
                 val spotifyShelves = runCatching {
                     com.music.bitchord.data.spotify.SpotifyRecommendations.homeShelves()
                 }.getOrDefault(emptyList())
                 if (!isCurrentHomeLoad(identity, generation)) return@launch
                 if (spotifyShelves.isNotEmpty()) {
-                    homeShelfRequestSettled(identity, generation)
                     publishHomeShelves(spotifyShelves)
                     refreshMixesDial()
-                    return@launch
+                    val spotifyItemCount = spotifyShelves.sumOf { it.items.size }
+                    spotifyReturnedSparse = spotifyShelves.size < 3 || spotifyItemCount < 6
+                    if (!spotifyReturnedSparse) {
+                        homeShelfRequestSettled(identity, generation)
+                        return@launch
+                    }
+                    // Sparse Spotify library: keep Spotify shelves first and supplement
+                    // below with YouTube shelves so the 2x3 grid and carousels stay full.
+                    _homePendingShelves.value = 1
+                    _homeRecentlyPlayedLoading.value = false
+                } else {
+                    // Spotify returned empty/errored (e.g. expired cookie or 429) — fall back to YouTube.
+                    _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
+                    _homeRecentlyPlayedLoading.value = _signedIn.value
                 }
-                // Spotify returned empty/errored (e.g. expired cookie or 429) — fall back to YouTube.
-                _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
-                _homeRecentlyPlayedLoading.value = _signedIn.value
             }
             launch {
                 try {
@@ -2893,7 +2903,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .onSuccess { feed ->
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homeContinuation = feed.continuation
-                            val shelvesToPublish = if (ytmAlgo) {
+                            val shelvesToPublish = if (ytmAlgo || spotifyReturnedSparse) {
                                 feed.shelves
                             } else {
                                 val topPicksItems = feed.shelves.flatMap { it.items }
@@ -2925,7 +2935,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     homeShelfRequestSettled(identity, generation)
                 }
             }
-            if (!ytmAlgo) {
+            if (!ytmAlgo && !spotifyReturnedSparse) {
                 launch {
                     YtMusicRepository.homeQuickPicksShelf()
                         .onSuccess { shelf ->
@@ -3052,6 +3062,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Refreshes the core feed without blanking the current Play page first. */
     private suspend fun refreshHome(identity: String?) = coroutineScope {
         val ytmAlgo = AppSettings.ytmAlgorithmEnabled.value
+        var spotifySeed: List<HomeShelf> = emptyList()
+        var spotifyNeedsSupplement = false
         if (!ytmAlgo && AppSettings.spotifySpdcToken.value.isNotBlank()) {
             com.music.bitchord.data.spotify.SpotifyRecommendations.clearCache()
             val spotifyShelves = runCatching {
@@ -3059,18 +3071,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.getOrDefault(emptyList())
             if (identity != listenerKey()) return@coroutineScope
             if (spotifyShelves.isNotEmpty()) {
-                homeContinuation = null
-                homeSeenTitles.clear()
-                _homeRaw.value = spotifyShelves
-                publishHome()
-                refreshMixesDial()
-                return@coroutineScope
+                val spotifyItemCount = spotifyShelves.sumOf { it.items.size }
+                spotifyNeedsSupplement = spotifyShelves.size < 3 || spotifyItemCount < 6
+                if (!spotifyNeedsSupplement) {
+                    homeContinuation = null
+                    homeSeenTitles.clear()
+                    _homeRaw.value = spotifyShelves
+                    publishHome()
+                    refreshMixesDial()
+                    return@coroutineScope
+                }
+                spotifySeed = spotifyShelves
             }
         }
-        val quickPicks = if (ytmAlgo) null else async { YtMusicRepository.homeQuickPicksShelf() }
-        val remixes = if (ytmAlgo) null else async { YtMusicRepository.homeRemixesShelf().getOrNull() }
-        val videos = if (ytmAlgo) null else async { YtMusicRepository.homeMusicVideosShelf().getOrNull() }
-        val supplements = if (ytmAlgo) {
+        val quickPicks = if (ytmAlgo || spotifyNeedsSupplement) null else async { YtMusicRepository.homeQuickPicksShelf() }
+        val remixes = if (ytmAlgo || spotifyNeedsSupplement) null else async { YtMusicRepository.homeRemixesShelf().getOrNull() }
+        val videos = if (ytmAlgo || spotifyNeedsSupplement) null else async { YtMusicRepository.homeMusicVideosShelf().getOrNull() }
+        val supplements = if (ytmAlgo || spotifyNeedsSupplement) {
             null
         } else {
             async {
@@ -3079,11 +3096,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        YtMusicRepository.home(applyAiFilter = !ytmAlgo).onSuccess { feed ->
+        val ytResult = YtMusicRepository.home(applyAiFilter = !ytmAlgo)
+        ytResult.onSuccess { feed ->
             if (identity != listenerKey()) return@onSuccess
             homeContinuation = feed.continuation
             homeSeenTitles.clear()
-            val baseShelves = if (ytmAlgo) {
+            val baseShelves = if (spotifyNeedsSupplement) {
+                spotifySeed + feed.shelves
+            } else if (ytmAlgo) {
                 feed.shelves
             } else {
                 val topPicksItems = feed.shelves.flatMap { it.items }
@@ -3107,6 +3127,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 publishHome()
                 maybeMergeHomeLiveStations(shelves)
                 prefetchPrioritizedHomeShelves(identity, homeLoadGeneration.get())
+                refreshMixesDial()
+            }
+        }.onFailure {
+            if (spotifySeed.isNotEmpty() && identity == listenerKey()) {
+                homeContinuation = null
+                homeSeenTitles.clear()
+                _homeRaw.value = spotifySeed
+                publishHome()
                 refreshMixesDial()
             }
         }

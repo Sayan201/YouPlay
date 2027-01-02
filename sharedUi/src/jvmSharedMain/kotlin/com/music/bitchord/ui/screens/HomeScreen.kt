@@ -173,6 +173,9 @@ import com.music.bitchord.ui.player.rememberArtworkColors
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
 
+/** Full top-bar lift (`TopBarContentHeight` 52dp + `TopBarContentGap` 12dp) so Spotify greeting aligns beside the profile avatar. */
+private val HOME_SPOTIFY_GREETING_LIFT = 64.dp
+
 /** Compact lift for YouTube Music-style Home content right below the frosted top bar. */
 private val HOME_CHORDPLAY_HERO_LIFT = 8.dp
 
@@ -547,7 +550,7 @@ fun HomeScreen(
                 // whole feed up to align with the floating top-bar safe zone.
                 contentPadding = if (title != null || spotifyLayout) {
                     val lift = when {
-                        spotifyLayout -> HOME_TITLE_LIFT
+                        spotifyLayout -> HOME_SPOTIFY_GREETING_LIFT
                         designStyle == AppDesignStyle.CHORDPLAY -> HOME_CHORDPLAY_HERO_LIFT
                         else -> HOME_TITLE_LIFT
                     }
@@ -1316,20 +1319,25 @@ private fun SpotifyHomeGreetingHeader(
         in 12..16 -> stringResource(Res.string.good_afternoon)
         else -> stringResource(Res.string.good_evening)
     }
-    Text(
-        text = greeting,
-        style = MaterialTheme.typography.headlineMedium.copy(
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.5).sp,
-        ),
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = PAGE_GUTTER, end = 64.dp, top = 6.dp, bottom = 14.dp),
-    )
+            .height(52.dp)
+            .padding(start = PAGE_GUTTER, end = 64.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = greeting,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 private fun buildSpotifyQuickAccessItems(
@@ -1365,7 +1373,7 @@ private fun SpotifyQuickAccessGrid(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER, vertical = 2.dp),
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 10.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         entries.chunked(2).forEach { pair ->

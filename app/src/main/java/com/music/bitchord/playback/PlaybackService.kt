@@ -4650,7 +4650,9 @@ class PlaybackService : MediaLibraryService() {
                             break
                         }
                         var swapped = false
+                        var triedZarz = false
                         for ((index, candidate) in foundNow.withIndex()) {
+                            if (SourceResolver.isProxiedZarzStream(candidate.url)) triedZarz = true
                             if (swapIn(mediaId, candidate)) {
                                 swapped = true
                                 break
@@ -4667,6 +4669,20 @@ class PlaybackService : MediaLibraryService() {
                             found = foundNow
                             break
                         }
+                        attempt++
+                        val retryDelayMs = when {
+                            triedZarz && isScreenInteractive -> ZARZ_RETRY_DELAY_MS
+                            triedZarz -> ZARZ_SCREEN_OFF_RETRY_DELAY_MS
+                            isScreenInteractive -> HQ_RETRY_DELAY_MS
+                            else -> HQ_SCREEN_OFF_RETRY_DELAY_MS
+                        }
+                        TrackLog.d(
+                            "YouPlay",
+                            "no HQ upgrade yet for $mediaId (attempt $attempt); retrying in ${retryDelayMs / 1000}s",
+                            about = mediaId,
+                        )
+                        delay(retryDelayMs)
+                        continue
                     }
                     attempt++
                     val retryDelayMs = if (isScreenInteractive) HQ_RETRY_DELAY_MS else HQ_SCREEN_OFF_RETRY_DELAY_MS
@@ -5454,9 +5470,14 @@ class PlaybackService : MediaLibraryService() {
                 prepare()
             }
         }
+        val auditionTimeoutMs = if (SourceResolver.isProxiedZarzStream(stream.url)) {
+            ZARZ_AUDITION_MS
+        } else {
+            UPGRADE_AUDITION_MS
+        }
         val warmedThrough: Long?
         try {
-            warmedThrough = withTimeoutOrNull(UPGRADE_AUDITION_MS) {
+            warmedThrough = withTimeoutOrNull(auditionTimeoutMs) {
                 while (true) {
                     val verdict = withContext(Dispatchers.Main) {
                         auditionVerdict(audition, at.duration, stream, meter.bytes.get())
@@ -10097,6 +10118,16 @@ class PlaybackService : MediaLibraryService() {
          * cut-then-wait order threw away.
          */
         const val UPGRADE_AUDITION_MS = 25_000L
+
+        /**
+         * Extended audition ceiling and retry backoff for `api.zarz.moe`'s
+         * single-concurrency Apple Music relay (Mornye sets 120s transfer
+         * timeout with no resume), preventing premature cancels and 5s retry
+         * storms from keeping the relay locked in `APPLE_MEDIA_BUSY`.
+         */
+        const val ZARZ_AUDITION_MS = 45_000L
+        const val ZARZ_RETRY_DELAY_MS = 15_000L
+        const val ZARZ_SCREEN_OFF_RETRY_DELAY_MS = 30_000L
 
         /**
          * How far past the listener an upgrade has to be buffered before it is
