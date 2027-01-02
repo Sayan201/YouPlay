@@ -205,6 +205,10 @@ class CrossfadeController(
      */
     private val onArmError: (MediaItem, PlaybackException) -> Boolean = { _, _ -> false },
     private val audition: Boolean = false,
+    /** Optional dynamic standby arm lead override; falls back to [ARM_LEAD_MS] when null. */
+    private val armLeadMs: () -> Long? = { null },
+    /** Optional dynamic standby arm timeout override; falls back to [ARM_TIMEOUT_MS] when null. */
+    private val armTimeoutMs: () -> Long? = { null },
 ) {
 
     internal var studioEdit: (AutomixPair) -> TransitionPlan = { it.automatic }
@@ -295,6 +299,7 @@ class CrossfadeController(
      * being allowed to lose the appended tracks — see [reconcileQueue].
      */
     private var queuedItemCount = 0
+    private var armedQueueKeys: List<String> = emptyList()
 
     /**
      * The outgoing player, while it is held at the end of its own track — see
@@ -1000,7 +1005,7 @@ class CrossfadeController(
         // is due rather than started then. And before this player starts
         // reading the next track, or the end can no longer be held — see
         // [holdAtEnd].
-        if (remaining > fade + ARM_LEAD_MS && remaining > armBeforeReadAheadMs()) return
+        if (remaining > fade + (armLeadMs() ?: ARM_LEAD_MS) && remaining > armBeforeReadAheadMs()) return
 
         begin(fade, endMs = duration, smart = false)
     }
@@ -1133,7 +1138,7 @@ class CrossfadeController(
         val beatMs = (plan.beatSeconds * 1000).roundToLong()
         val rampMs = if (beatMs > 0L) rampStepsFor(plan.outgoingPlaybackRate) * beatMs else 0L
         val fileRemaining = duration - player.currentPosition
-        if (remaining > ARM_LEAD_MS + rampMs && fileRemaining > armBeforeReadAheadMs()) return
+        if (remaining > (armLeadMs() ?: ARM_LEAD_MS) + rampMs && fileRemaining > armBeforeReadAheadMs()) return
 
         beginWithPlan(plan)
     }
@@ -1354,13 +1359,14 @@ class CrossfadeController(
         rampStartMs = endMs - fade - rampSteps * beatMs
         rampStep = 0
         render = renderStyle
-        armDeadline = SystemClock.elapsedRealtime() + ARM_TIMEOUT_MS + rampSteps * beatMs
+        armDeadline = SystemClock.elapsedRealtime() + (armTimeoutMs() ?: ARM_TIMEOUT_MS) + rampSteps * beatMs
         handedOff = false
         outgoing = out
         incoming = into
 
         val items = (0 until out.mediaItemCount).map { out.getMediaItemAt(it) }
         queuedItemCount = items.size
+        armedQueueKeys = items.map(::queuePrefixKey)
         if (smart && !audition) armAutoMixVisual(out.currentMediaItemIndex, nextIndex, items)
 
         Log.d(
@@ -1621,11 +1627,76 @@ class CrossfadeController(
      * [listener] has already bailed the transition for it.
      */
     private fun reconcileQueue(out: ExoPlayer, into: ExoPlayer) {
-        val appended = (queuedItemCount until out.mediaItemCount).map { out.getMediaItemAt(it) }
-        if (appended.isEmpty()) return
-        into.addMediaItems(appended)
-        queuedItemCount = out.mediaItemCount
-        Log.d(TAG, "reconciled ${appended.size} appended item(s) onto the incoming player")
+        if (queuePrefixIntact(out, into)) {
+            val appended = (queuedItemCount until out.mediaItemCount).map { out.getMediaItemAt(it) }
+            if (appended.isEmpty()) return
+            into.addMediaItems(appended)
+            queuedItemCount = out.mediaItemCount
+            Log.d(TAG, "reconciled ${appended.size} appended item(s) onto the incoming player")
+            return
+        }
+        val intoIdx = into.currentMediaItemIndex
+        if (intoIdx !in 0 until into.mediaItemCount) return
+        val outItems = (0 until out.mediaItemCount).map { out.getMediaItemAt(it) }
+        val intoItem = into.currentMediaItem
+        val intoEntryId = intoItem?.queueEntryId
+        val intoId = intoItem?.mediaId
+        val matchAt = when {
+            intoEntryId != null -> outItems.indexOfFirst { it.queueEntryId == intoEntryId }
+            intoId != null -> {
+                val nextIdx = out.nextMediaItemIndex
+                if (nextIdx in outItems.indices && outItems[nextIdx].mediaId == intoId) {
+                    nextIdx
+                } else {
+                    outItems.indexOfFirst { it.mediaId == intoId }
+                }
+            }
+            else -> -1
+        }
+        val before: List<MediaItem>
+        val after: List<MediaItem>
+        if (matchAt >= 0) {
+            before = outItems.subList(0, matchAt)
+            after = outItems.subList(matchAt + 1, outItems.size)
+        } else {
+            // Incoming entry was removed from the outgoing queue during the
+            // blend: keep it playing and preserve every other outgoing entry.
+            val split = intoIdx.coerceIn(0, outItems.size)
+            before = outItems.subList(0, split)
+            after = outItems.subList(split, outItems.size)
+        }
+        // Replace items after intoIdx first so intoIdx stays valid; never
+        // replace the playing item itself so playback continues uninterrupted.
+        if (into.mediaItemCount > intoIdx + 1) {
+            into.removeMediaItems(intoIdx + 1, into.mediaItemCount)
+        }
+        if (after.isNotEmpty()) {
+            into.addMediaItems(intoIdx + 1, after)
+        }
+        if (intoIdx > 0) {
+            into.removeMediaItems(0, intoIdx)
+        }
+        if (before.isNotEmpty()) {
+            into.addMediaItems(0, before)
+        }
+        queuedItemCount = outItems.size
+        Log.d(
+            TAG,
+            "reconciled edited queue (${before.size} before, ${after.size} after) onto the incoming player",
+        )
+    }
+
+    private fun queuePrefixKey(item: MediaItem): String =
+        "${item.queueEntryId ?: item.mediaId}|${item.localConfiguration?.mimeType.orEmpty()}"
+
+    private fun queuePrefixIntact(out: ExoPlayer, into: ExoPlayer): Boolean {
+        if (armedQueueKeys.isEmpty()) return true
+        if (out.mediaItemCount < armedQueueKeys.size) return false
+        if (out.nextMediaItemIndex != into.currentMediaItemIndex) return false
+        for (i in armedQueueKeys.indices) {
+            if (queuePrefixKey(out.getMediaItemAt(i)) != armedQueueKeys[i]) return false
+        }
+        return true
     }
 
     /**
@@ -1988,6 +2059,7 @@ class CrossfadeController(
         incoming = null
         handedOff = false
         queuedItemCount = 0
+        armedQueueKeys = emptyList()
         incomingCueTimeMs = 0L
         incomingPlaybackRate = 1.0
         outgoingPlaybackRate = 1.0
@@ -1999,11 +2071,17 @@ class CrossfadeController(
 
     /** Still a next track, still playing, still switched on — by whichever setting armed this one. */
     private fun stillWorthFading(): Boolean {
+        if (SleepTimer.afterTrack.value) return false
+        val out = outgoing
+        val into = incoming
+        if (out != null && into != null && !handedOff && !queuePrefixIntact(out, into)) {
+            return false
+        }
         val stillOn = if (smartFadeActive) {
             val stretchesTempo = incomingPlaybackRate != 1.0 || outgoingPlaybackRate != 1.0
             AppSettings.activeSmartFadeEnabled.value && (!stretchesTempo || AppSettings.activeAutomixTempoMatching.value)
         } else configuredFadeMs() > 0L
-        return stillOn && (outgoing ?: active()).hasNextMediaItem()
+        return stillOn && (out ?: active()).hasNextMediaItem()
     }
 
     /**
