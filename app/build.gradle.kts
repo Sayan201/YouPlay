@@ -284,12 +284,12 @@ val newPipeExtractorRaw = configurations.create("newPipeExtractorRaw") {
     isCanBeConsumed = false
 }
 dependencies {
-    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
+    newPipeExtractorRaw("com.github.TeamNewPipe:NewPipeExtractor:v0.27.3")
 }
 val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>(
     "stripNewPipeExtractorUtils"
 ) {
-    archiveFileName.set("NewPipeExtractor-v0.27.2-noutils.jar")
+    archiveFileName.set("NewPipeExtractor-v0.27.3-noutils.jar")
     destinationDirectory.set(layout.buildDirectory.dir("stripped-libs"))
     from(provider { newPipeExtractorRaw.map { zipTree(it) } }) {
         // The class itself, plus any nested or synthetic siblings the upstream
@@ -395,10 +395,10 @@ dependencies {
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.14.0")
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
-    // Upgraded from v0.26.3 to v0.27.2 (Java 17, updated n-sig parsing, service worker
-    // client version extraction, HTTP status validation, Kotlin 2.5.0). Transitive deps
-    // verified against NewPipeExtractor-v0.27.2.pom (rhino stays 1.8.1 upstream; 1.9.0+
-    // raises Android minSdk note #1423).
+    // Upgraded from v0.27.2 to v0.27.3 (SoundCloud widget API permalink reuse #1603;
+    // protobuf-javalite 4.37.1, already pinned below). Transitive deps verified against
+    // NewPipeExtractor-v0.27.3.pom (unchanged from v0.27.2; rhino stays 1.8.1 upstream;
+    // 1.9.0+ raises Android minSdk note #1423).
     //
     // Consumed as a stripped jar rather than as the module, so its own
     // Utils.class does not reach dexing. See newPipeExtractorStripped above; the
