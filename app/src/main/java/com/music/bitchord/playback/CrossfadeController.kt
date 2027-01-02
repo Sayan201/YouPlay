@@ -1635,27 +1635,55 @@ class CrossfadeController(
             Log.d(TAG, "reconciled ${appended.size} appended item(s) onto the incoming player")
             return
         }
-        val intoEntryId = into.currentMediaItem?.queueEntryId
-        val tail = (out.currentMediaItemIndex + 1 until out.mediaItemCount)
-            .map { out.getMediaItemAt(it) }
-            .let { list ->
-                val matchAt = if (intoEntryId != null) {
-                    list.indexOfFirst { it.queueEntryId == intoEntryId }
+        val intoIdx = into.currentMediaItemIndex
+        if (intoIdx !in 0 until into.mediaItemCount) return
+        val outItems = (0 until out.mediaItemCount).map { out.getMediaItemAt(it) }
+        val intoItem = into.currentMediaItem
+        val intoEntryId = intoItem?.queueEntryId
+        val intoId = intoItem?.mediaId
+        val matchAt = when {
+            intoEntryId != null -> outItems.indexOfFirst { it.queueEntryId == intoEntryId }
+            intoId != null -> {
+                val nextIdx = out.nextMediaItemIndex
+                if (nextIdx in outItems.indices && outItems[nextIdx].mediaId == intoId) {
+                    nextIdx
                 } else {
-                    val intoId = into.currentMediaItem?.mediaId
-                    if (intoId != null && list.firstOrNull()?.mediaId == intoId) 0 else -1
+                    outItems.indexOfFirst { it.mediaId == intoId }
                 }
-                if (matchAt >= 0) list.filterIndexed { i, _ -> i != matchAt } else list
             }
-        val removeFrom = into.currentMediaItemIndex + 1
-        if (into.mediaItemCount > removeFrom) {
-            into.removeMediaItems(removeFrom, into.mediaItemCount)
+            else -> -1
         }
-        if (tail.isNotEmpty()) {
-            into.addMediaItems(tail)
+        val before: List<MediaItem>
+        val after: List<MediaItem>
+        if (matchAt >= 0) {
+            before = outItems.subList(0, matchAt)
+            after = outItems.subList(matchAt + 1, outItems.size)
+        } else {
+            // Incoming entry was removed from the outgoing queue during the
+            // blend: keep it playing and preserve every other outgoing entry.
+            val split = intoIdx.coerceIn(0, outItems.size)
+            before = outItems.subList(0, split)
+            after = outItems.subList(split, outItems.size)
         }
-        queuedItemCount = out.mediaItemCount
-        Log.d(TAG, "reconciled edited queue (${tail.size} upcoming item(s)) onto the incoming player")
+        // Replace items after intoIdx first so intoIdx stays valid; never
+        // replace the playing item itself so playback continues uninterrupted.
+        if (into.mediaItemCount > intoIdx + 1) {
+            into.removeMediaItems(intoIdx + 1, into.mediaItemCount)
+        }
+        if (after.isNotEmpty()) {
+            into.addMediaItems(intoIdx + 1, after)
+        }
+        if (intoIdx > 0) {
+            into.removeMediaItems(0, intoIdx)
+        }
+        if (before.isNotEmpty()) {
+            into.addMediaItems(0, before)
+        }
+        queuedItemCount = outItems.size
+        Log.d(
+            TAG,
+            "reconciled edited queue (${before.size} before, ${after.size} after) onto the incoming player",
+        )
     }
 
     private fun queuePrefixKey(item: MediaItem): String =
