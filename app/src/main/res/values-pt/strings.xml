@@ -2203,4 +2203,25 @@ Ao ativar esta opção, você concorda com estes termos.</string>
     </plurals>
     <string name="play_video">Reproduzir vídeo</string>
     <string name="hide_video">Ocultar vídeo</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algoritmo</string>
+    <string name="algorithm_section_subtitle">Escolha qual feed inicial e algoritmo de recomendação o app segue</string>
+    <string name="algorithm_youtube_option">Página inicial e algoritmo do YouTube</string>
+    <string name="algorithm_youtube_option_desc">Usa as seções iniciais do YouTube Music e a rádio A seguir</string>
+    <string name="algorithm_spotify_option">Página inicial e algoritmo do Spotify</string>
+    <string name="algorithm_spotify_option_desc">Usa as seções iniciais do Spotify, fundo canvas e reprodução automática (volta para o YouTube se desconectado)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Recursos de complementos</string>
+    <string name="direct_source_stream">Transmissão direta da fonte</string>
+    <string name="direct_source_stream_subtitle">Reproduza primeiro diretamente do complemento de maior prioridade (desativa a melhoria contínua)</string>
+    <string name="direct_source_stream_in_party">Desativado durante uma festa do Listen Together</string>
+    <string name="seamless_quality_upgrade">Melhoria contínua de qualidade</string>
+    <string name="seamless_quality_upgrade_subtitle">Comece rápido e melhore em segundo plano (desativa Transmissão direta da fonte)</string>
+    <string name="prefer_instant_playback">Preferir reprodução instantânea</string>
+    <string name="prefer_instant_playback_subtitle">Usa uma espera menor para complementos diretos. Desative para dar mais tempo às fontes sem perdas.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Desfoque progressivo</string>
+    <string name="progressive_blur_subtitle">Desfoca o conteúdo que rola sob a barra de status e os controles superiores</string>
 </resources>

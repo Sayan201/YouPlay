@@ -2112,4 +2112,25 @@ Bằng cách bật tùy chọn này, bạn đồng ý với các điều khoản
     </plurals>
     <string name="play_video">Phát video</string>
     <string name="hide_video">Ẩn video</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Thuật toán</string>
+    <string name="algorithm_section_subtitle">Chọn nguồn cấp trang chủ và thuật toán đề xuất mà ứng dụng sử dụng</string>
+    <string name="algorithm_youtube_option">Trang chủ và thuật toán YouTube</string>
+    <string name="algorithm_youtube_option_desc">Sử dụng kệ trang chủ YouTube Music và radio Tiếp theo</string>
+    <string name="algorithm_spotify_option">Trang chủ và thuật toán Spotify</string>
+    <string name="algorithm_spotify_option_desc">Sử dụng kệ trang chủ Spotify, nền canvas và tự động phát (quay về YouTube nếu đã đăng xuất)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Tính năng tiện ích</string>
+    <string name="direct_source_stream">Phát trực tiếp từ nguồn</string>
+    <string name="direct_source_stream_subtitle">Phát trực tiếp từ tiện ích xếp hạng cao nhất trước (tắt nâng cấp liền mạch)</string>
+    <string name="direct_source_stream_in_party">Tắt khi bạn đang ở trong phòng Listen Together</string>
+    <string name="seamless_quality_upgrade">Nâng cấp chất lượng liền mạch</string>
+    <string name="seamless_quality_upgrade_subtitle">Bắt đầu nhanh và nâng cấp ngầm (tắt Phát trực tiếp từ nguồn)</string>
+    <string name="prefer_instant_playback">Ưu tiên phát ngay lập tức</string>
+    <string name="prefer_instant_playback_subtitle">Giảm thời gian chờ cho tiện ích trực tiếp. Tắt để nguồn lossless có thêm thời gian.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Làm mờ dần</string>
+    <string name="progressive_blur_subtitle">Làm mờ nội dung cuộn bên dưới thanh trạng thái và các nút điều khiển phía trên</string>
 </resources>

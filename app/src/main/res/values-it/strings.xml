@@ -2138,4 +2138,25 @@ Abilitando questa opzione accetti questi termini.</string>
     </plurals>
     <string name="play_video">Riproduci video</string>
     <string name="hide_video">Nascondi video</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algoritmo</string>
+    <string name="algorithm_section_subtitle">Scegli quale feed home e algoritmo di consigli segue l\'app</string>
+    <string name="algorithm_youtube_option">Home e algoritmo YouTube</string>
+    <string name="algorithm_youtube_option_desc">Usa le sezioni home di YouTube Music e la radio Successivo</string>
+    <string name="algorithm_spotify_option">Home e algoritmo Spotify</string>
+    <string name="algorithm_spotify_option_desc">Usa le sezioni home di Spotify, lo sfondo canvas e la riproduzione automatica (torna a YouTube se disconnesso)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Funzioni componenti aggiuntivi</string>
+    <string name="direct_source_stream">Streaming diretto da sorgente</string>
+    <string name="direct_source_stream_subtitle">Riproduci prima direttamente dal componente aggiuntivo più in alto in classifica (disattiva l\'upgrade fluido)</string>
+    <string name="direct_source_stream_in_party">Disattivo durante una festa Listen Together</string>
+    <string name="seamless_quality_upgrade">Upgrade qualità fluido</string>
+    <string name="seamless_quality_upgrade_subtitle">Avvia rapidamente e migliora in background (disattiva Streaming diretto da sorgente)</string>
+    <string name="prefer_instant_playback">Preferisci riproduzione istantanea</string>
+    <string name="prefer_instant_playback_subtitle">Usa un\'attesa più breve per i componenti diretti. Disattiva per dare più tempo alle sorgenti lossless.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Sfocatura progressiva</string>
+    <string name="progressive_blur_subtitle">Sfoca i contenuti che scorrono sotto la barra di stato e i controlli superiori</string>
 </resources>

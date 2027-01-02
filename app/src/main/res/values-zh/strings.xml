@@ -2175,4 +2175,25 @@
     </plurals>
     <string name="play_video">播放视频</string>
     <string name="hide_video">隐藏视频</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">算法</string>
+    <string name="algorithm_section_subtitle">选择应用遵循的首页信息流与推荐算法</string>
+    <string name="algorithm_youtube_option">YouTube 首页与算法</string>
+    <string name="algorithm_youtube_option_desc">使用 YouTube Music 首页栏目与「接下来播放」电台</string>
+    <string name="algorithm_spotify_option">Spotify 首页与算法</string>
+    <string name="algorithm_spotify_option_desc">使用 Spotify 首页栏目、动态背景与自动播放（未登录时回退到 YouTube）</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">插件功能</string>
+    <string name="direct_source_stream">直接源串流</string>
+    <string name="direct_source_stream_subtitle">优先直接从排序最高的插件播放（会关闭无缝升级）</string>
+    <string name="direct_source_stream_in_party">在「一起听」派对期间已关闭</string>
+    <string name="seamless_quality_upgrade">无缝音质升级</string>
+    <string name="seamless_quality_upgrade_subtitle">快速开始并在后台升级（会关闭直接源串流）</string>
+    <string name="prefer_instant_playback">优先即时播放</string>
+    <string name="prefer_instant_playback_subtitle">缩短直接插件的等待时间。关闭后可为无损源留出更多时间。</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">渐进式模糊</string>
+    <string name="progressive_blur_subtitle">模糊滚动到状态栏和顶部控件下方的内容</string>
 </resources>

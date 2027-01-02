@@ -183,6 +183,7 @@ import kotlinx.coroutines.launch
 import com.music.bitchord.ui.player.LyricsStyleManager
 import com.music.bitchord.ui.screens.settings.SettingsSection
 import com.music.bitchord.ui.screens.settings.sections.AboutSection
+import com.music.bitchord.ui.screens.settings.sections.AlgorithmSection
 import com.music.bitchord.ui.screens.settings.sections.AdvancedPerformanceSection
 import com.music.bitchord.ui.screens.settings.sections.LanguageSection
 import com.music.bitchord.ui.screens.settings.sections.CoverSection
@@ -361,6 +362,11 @@ fun SettingsScreen(
                 podcastShelfTitles = podcastShelfTitles,
                 initialSearchQuery = query,
             )
+            SettingsSection.ALGORITHM -> AlgorithmSection(
+                onBack = { updateSection(null) },
+                contentPadding = contentPadding,
+                initialSearchQuery = query,
+            )
             SettingsSection.PLAYER -> PlayerSection(
                 onBack = { updateSection(null) },
                 contentPadding = contentPadding,
@@ -493,6 +499,7 @@ private fun SettingsHub(
             listOf(
                 SettingsSection.APPEARANCE,
                 SettingsSection.SHELVES,
+                SettingsSection.ALGORITHM,
                 SettingsSection.PLAYER,
                 SettingsSection.LOCK_SCREEN,
                 SettingsSection.LYRICS,
@@ -516,6 +523,7 @@ private fun SettingsHub(
                     SettingsSection.MINIPLAYER -> ""
                     SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber you wave aurora silk ios comet samy wave"
                     SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
+                    SettingsSection.ALGORITHM -> "algorithm home feed recommendations youtube youtube music ytm spotify home page canvas autoplay radio shelves"
                     SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats youtube music algorithm ytm radio suggestions sponsorblock sponsor skip non-music intro outro"
                     SettingsSection.LOCK_SCREEN -> "lock screen lockscreen keyguard clock flashlight torch artwork canvas overlay swipe unlock paused awake seekbar progress you wave comet samy wave"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
@@ -1335,6 +1343,14 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             keywords = listOf("blur", "dynamic", "performance"),
         ),
         GlobalSettingItem(
+            title = stringResource(R.string.progressive_blur),
+            subtitle = stringResource(R.string.progressive_blur_subtitle),
+            section = SettingsSection.APPEARANCE,
+            icon = Icons.Rounded.AutoAwesome,
+            queryTarget = stringResource(R.string.progressive_blur),
+            keywords = listOf("progressive", "blur", "status bar", "top controls", "fade"),
+        ),
+        GlobalSettingItem(
             title = stringResource(R.string.reduce_animation),
             subtitle = stringResource(R.string.reduce_animation_subtitle),
             section = SettingsSection.ADVANCED_PERFORMANCE,
@@ -1479,6 +1495,22 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             icon = Icons.Rounded.AutoAwesome,
             queryTarget = stringResource(R.string.ytm_algorithm_title),
             keywords = listOf("youtube music", "algorithm", "ytm", "recommendations", "suggestions", "radio", "home"),
+        ),
+        GlobalSettingItem(
+            title = stringResource(R.string.algorithm_youtube_option),
+            subtitle = stringResource(R.string.settings_algorithm),
+            section = SettingsSection.ALGORITHM,
+            icon = Icons.Rounded.AutoAwesome,
+            queryTarget = stringResource(R.string.algorithm_youtube_option),
+            keywords = listOf("algorithm", "home page", "youtube", "youtube music", "ytm", "recommendations", "radio", "shelves"),
+        ),
+        GlobalSettingItem(
+            title = stringResource(R.string.algorithm_spotify_option),
+            subtitle = stringResource(R.string.settings_algorithm),
+            section = SettingsSection.ALGORITHM,
+            icon = Icons.Rounded.MusicNote,
+            queryTarget = stringResource(R.string.algorithm_spotify_option),
+            keywords = listOf("algorithm", "home page", "spotify", "canvas", "autoplay", "recommendations", "shelves"),
         ),
 
         // Playback (Player)
@@ -2084,6 +2116,7 @@ private fun sectionBadgeGradient(section: SettingsSection): List<Color> = when (
     SettingsSection.MINIPLAYER -> listOf(Color(0xFF54C8FF), Color(0xFF2084EA))
     SettingsSection.PLAYER_STYLE -> listOf(Color(0xFFFF7A59), Color(0xFFE0482A))
     SettingsSection.SHELVES -> listOf(Color(0xFFFFB229), Color(0xFFE57C00))
+    SettingsSection.ALGORITHM -> listOf(Color(0xFF2ED47A), Color(0xFF0F9D58))
     SettingsSection.PLAYER -> listOf(Color(0xFFFF7052), Color(0xFFE23E28))
     SettingsSection.LOCK_SCREEN -> listOf(Color(0xFF5E5CE6), Color(0xFF3634A3))
     SettingsSection.LYRICS -> listOf(Color(0xFFC86BFA), Color(0xFF9638D6))

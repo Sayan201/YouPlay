@@ -375,6 +375,20 @@ object AppSettings {
     /** Allowed duration difference when replacing a playing stream with one from a source. */
     /** Whether cold starts that finish resolving HQ audio late swap automatically instead of offering a manual pill. */
     val autoSwitchHqAudio = MutableStateFlow(true)
+
+    /**
+     * Direct Source Stream: a YouTube-queued track plays from an addon ranked
+     * above YouTube from its first note, waiting for the addon instead of
+     * racing YouTube and swapping up mid-song. Mutually exclusive with
+     * [autoSwitchHqAudio] — turning one on turns the other off.
+     */
+    val directSourceStream = MutableStateFlow(false)
+
+    /**
+     * Prefer instant playback: use the shorter addon wait (2.5s) before
+     * falling back to YouTube. Off gives lossless addons a longer window.
+     */
+    val preferInstantPlayback = MutableStateFlow(true)
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
 
     /**
@@ -757,6 +771,9 @@ object AppSettings {
 
     /** Drops haze blur (status bar, mini player, bottom fade, lyrics focus) for a solid-fill look. */
     val reduceDynamicBlur = MutableStateFlow(false)
+
+    /** Progressive top blur: blurs content scrolling under the status bar and top controls, ramping to nothing downward. */
+    val progressiveBlur = MutableStateFlow(true)
 
     /** Live backdrop blur behind animated artwork clips. Opt-in because continuous blur costs GPU work. */
     val liveBlur = MutableStateFlow(false)
@@ -1302,6 +1319,8 @@ object AppSettings {
         audioQualityWifi.value = readQuality(KEY_QUALITY_WIFI)
         audioQualityCellular.value = readQuality(KEY_QUALITY_CELLULAR)
         autoSwitchHqAudio.value = prefs.getBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, true)
+        directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
+        preferInstantPlayback.value = prefs.getBoolean(KEY_PREFER_INSTANT_PLAYBACK, true)
         upgradeLengthSlackSeconds.value = prefs.getInt(
             KEY_UPGRADE_LENGTH_SLACK_SECONDS,
             DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS,
@@ -1417,6 +1436,7 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         premiumGlass.value = prefs.getBoolean(KEY_PREMIUM_GLASS, false)
+        progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, true)
         dockStyle.value = prefs.getString(KEY_DOCK_STYLE, null)?.let {
             runCatching { DockStyle.valueOf(it) }.getOrNull()
         } ?: if (liquidGlass.value) DockStyle.LIQUID else DockStyle.ADAPTIVE
@@ -1960,7 +1980,35 @@ object AppSettings {
 
     fun setAutoSwitchHqAudio(value: Boolean) {
         autoSwitchHqAudio.value = value
-        prefs.edit().putBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, value).apply()
+        val editor = prefs.edit().putBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, value)
+        // Seamless quality upgrade and Direct Source Stream are two answers to
+        // the same question — start on YouTube and swap up, or wait for the
+        // addon and start on it. Turning one on turns the other off.
+        if (value && directSourceStream.value) {
+            directSourceStream.value = false
+            editor.putBoolean(KEY_DIRECT_SOURCE_STREAM, false)
+        }
+        editor.apply()
+    }
+
+    fun setDirectSourceStream(value: Boolean) {
+        directSourceStream.value = value
+        val editor = prefs.edit().putBoolean(KEY_DIRECT_SOURCE_STREAM, value)
+        if (value && autoSwitchHqAudio.value) {
+            autoSwitchHqAudio.value = false
+            editor.putBoolean(KEY_AUTO_SWITCH_HQ_AUDIO, false)
+        }
+        editor.apply()
+    }
+
+    fun setPreferInstantPlayback(value: Boolean) {
+        preferInstantPlayback.value = value
+        prefs.edit().putBoolean(KEY_PREFER_INSTANT_PLAYBACK, value).apply()
+    }
+
+    fun setProgressiveBlur(value: Boolean) {
+        progressiveBlur.value = value
+        prefs.edit().putBoolean(KEY_PROGRESSIVE_BLUR, value).apply()
     }
 
     fun setUpgradeLengthSlackSeconds(value: Int) {
@@ -4133,6 +4181,9 @@ object AppSettings {
     private const val KEY_QUALITY_WIFI = "audio_quality_wifi"
     private const val KEY_QUALITY_CELLULAR = "audio_quality_cellular"
     private const val KEY_AUTO_SWITCH_HQ_AUDIO = "auto_switch_hq_audio"
+    private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
+    private const val KEY_PREFER_INSTANT_PLAYBACK = "prefer_instant_playback"
+    private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_UPGRADE_LENGTH_SLACK_SECONDS = "upgrade_length_slack_seconds"
     private const val KEY_QUALITY_DOWNLOAD = "audio_quality_download"
     private const val KEY_DOWNLOAD_FORMAT = "download_format"

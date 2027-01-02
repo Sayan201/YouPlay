@@ -2215,4 +2215,25 @@
     </plurals>
     <string name="play_video">Reproducir video</string>
     <string name="hide_video">Ocultar video</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algoritmo</string>
+    <string name="algorithm_section_subtitle">Elige qué feed de inicio y algoritmo de recomendación sigue la app</string>
+    <string name="algorithm_youtube_option">Inicio y algoritmo de YouTube</string>
+    <string name="algorithm_youtube_option_desc">Usa las secciones de inicio de YouTube Music y la radio Siguiente</string>
+    <string name="algorithm_spotify_option">Inicio y algoritmo de Spotify</string>
+    <string name="algorithm_spotify_option_desc">Usa las secciones de Spotify, el fondo canvas y la reproducción automática (vuelve a YouTube sin sesión iniciada)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Funciones de complementos</string>
+    <string name="direct_source_stream">Transmisión directa de fuente</string>
+    <string name="direct_source_stream_subtitle">Reproduce primero directamente desde tu complemento mejor posicionado (desactiva la mejora fluida)</string>
+    <string name="direct_source_stream_in_party">Desactivado durante una fiesta de Listen Together</string>
+    <string name="seamless_quality_upgrade">Mejora fluida de calidad</string>
+    <string name="seamless_quality_upgrade_subtitle">Empieza rápido y mejora en segundo plano (desactiva Transmisión directa de fuente)</string>
+    <string name="prefer_instant_playback">Preferir reproducción instantánea</string>
+    <string name="prefer_instant_playback_subtitle">Usa una espera más corta para complementos directos. Desactívalo para dar más tiempo a las fuentes sin pérdida.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Desenfoque progresivo</string>
+    <string name="progressive_blur_subtitle">Desenfoca el contenido que se desplaza bajo la barra de estado y los controles superiores</string>
 </resources>

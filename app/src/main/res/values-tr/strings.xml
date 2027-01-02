@@ -2156,4 +2156,25 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
     </plurals>
     <string name="play_video">Videoyu oynat</string>
     <string name="hide_video">Videoyu gizle</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algoritma</string>
+    <string name="algorithm_section_subtitle">Uygulamanın hangi ana akışı ve öneri algoritmasını izleyeceğini seçin</string>
+    <string name="algorithm_youtube_option">YouTube ana sayfa ve algoritma</string>
+    <string name="algorithm_youtube_option_desc">YouTube Music ana sayfa raflarını ve Sıradaki radyosunu kullanır</string>
+    <string name="algorithm_spotify_option">Spotify ana sayfa ve algoritma</string>
+    <string name="algorithm_spotify_option_desc">Spotify ana sayfa raflarını, canvas arka planını ve otomatik oynatmayı kullanır (çıkış yapılmışsa YouTube\'a döner)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Eklenti özellikleri</string>
+    <string name="direct_source_stream">Doğrudan kaynak akışı</string>
+    <string name="direct_source_stream_subtitle">Önce doğrudan en üst sıradaki eklentiden çalar (kesintisiz yükseltmeyi kapatır)</string>
+    <string name="direct_source_stream_in_party">Listen Together partisindeyken kapalıdır</string>
+    <string name="seamless_quality_upgrade">Kesintisiz kalite yükseltme</string>
+    <string name="seamless_quality_upgrade_subtitle">Hızlı başlayıp arka planda yükseltir (Doğrudan kaynak akışını kapatır)</string>
+    <string name="prefer_instant_playback">Anında oynatmayı tercih et</string>
+    <string name="prefer_instant_playback_subtitle">Doğrudan eklentiler için daha kısa bekleme süresi kullanır. Kayıpsız kaynaklara daha fazla süre tanımak için kapatın.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Kademeli bulanıklık</string>
+    <string name="progressive_blur_subtitle">Durum çubuğu ve üst kontrollerin altında kayan içeriği bulanıklaştırır</string>
 </resources>

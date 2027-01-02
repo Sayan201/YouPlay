@@ -149,6 +149,7 @@ fun AppearanceSection(
     val disableInfiniteLoops by AppSettings.disableInfiniteLoops.collectAsStateWithLifecycle()
     val playerWaveStyle by AppSettings.playerWaveStyle.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val dockStyle by AppSettings.dockStyle.collectAsStateWithLifecycle()
     val adaptiveDockBlurIntensity by AppSettings.adaptiveDockBlurIntensity.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -251,7 +252,13 @@ fun AppearanceSection(
             stringResource(R.string.keep_screen_on_indefinitely),
             "screen", "awake", "timeout", "display", "sleep", "indefinitely", "minutes",
         )
-        val showDockSection = showDockStyle || showNavTabs || showKeepScreenOn
+        val showProgressiveBlur = matchesSearch(
+            searchQuery,
+            stringResource(R.string.progressive_blur),
+            stringResource(R.string.progressive_blur_subtitle),
+            "progressive", "blur", "status bar", "top controls", "top bar", "fade", "glass",
+        )
+        val showDockSection = showDockStyle || showProgressiveBlur || showNavTabs || showKeepScreenOn
 
         val coverTitle = stringResource(R.string.settings_cover)
         val showCover = matchesSearch(searchQuery, coverTitle, "artwork", "animation", "canvas", "full screen")
@@ -759,8 +766,24 @@ fun AppearanceSection(
                     }
                 }
 
-                if (showNavTabs) {
+                if (showProgressiveBlur) {
                     if (showDockStyle) RowDivider()
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = stringResource(R.string.progressive_blur),
+                        subtitle = stringResource(R.string.progressive_blur_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = progressiveBlur,
+                                onCheckedChange = AppSettings::setProgressiveBlur,
+                            )
+                        },
+                        onClick = { AppSettings.setProgressiveBlur(!progressiveBlur) },
+                    )
+                }
+
+                if (showNavTabs) {
+                    if (showDockStyle || showProgressiveBlur) RowDivider()
                     SettingsRow(
                         icon = Icons.Rounded.ViewWeek,
                         title = stringResource(R.string.nav_bar_tabs),
@@ -770,7 +793,7 @@ fun AppearanceSection(
                 }
 
                 if (showKeepScreenOn) {
-                    if (showDockStyle || showNavTabs) RowDivider()
+                    if (showDockStyle || showProgressiveBlur || showNavTabs) RowDivider()
                     SettingsRow(
                         icon = Icons.Rounded.WbSunny,
                         title = stringResource(R.string.keep_screen_on),

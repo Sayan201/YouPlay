@@ -2199,4 +2199,25 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     </plurals>
     <string name="play_video">Video abspielen</string>
     <string name="hide_video">Video ausblenden</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algorithmus</string>
+    <string name="algorithm_section_subtitle">Wähle, welchem Startfeed und Empfehlungsalgorithmus die App folgt</string>
+    <string name="algorithm_youtube_option">YouTube-Startseite &amp; Algorithmus</string>
+    <string name="algorithm_youtube_option_desc">Verwendet YouTube Music-Startseiten-Bereiche und „Nächster Titel“-Radio</string>
+    <string name="algorithm_spotify_option">Spotify-Startseite &amp; Algorithmus</string>
+    <string name="algorithm_spotify_option_desc">Verwendet Spotify-Startseiten-Bereiche, Canvas-Hintergrund und Autoplay (fällt abgemeldet auf YouTube zurück)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Add-on-Funktionen</string>
+    <string name="direct_source_stream">Direkter Quellen-Stream</string>
+    <string name="direct_source_stream_subtitle">Zuerst direkt über das höchstplatzierte Add-on abspielen (deaktiviert Nahtloses Upgrade)</string>
+    <string name="direct_source_stream_in_party">Während einer Listen Together-Party deaktiviert</string>
+    <string name="seamless_quality_upgrade">Nahtloses Qualitäts-Upgrade</string>
+    <string name="seamless_quality_upgrade_subtitle">Schnell starten und im Hintergrund hochstufen (deaktiviert Direkter Quellen-Stream)</string>
+    <string name="prefer_instant_playback">Sofortige Wiedergabe bevorzugen</string>
+    <string name="prefer_instant_playback_subtitle">Kürzere Wartezeit für direkte Add-ons. Deaktivieren, um verlustfreien Quellen mehr Zeit zu geben.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Progressiver Weichzeichner</string>
+    <string name="progressive_blur_subtitle">Zeichnet Inhalte weich, die unter der Statusleiste und den oberen Steuerelementen durchlaufen</string>
 </resources>

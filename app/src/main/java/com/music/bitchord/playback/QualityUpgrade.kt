@@ -101,7 +101,7 @@ object QualityUpgrade {
      * not an interim copy to search over and swap to again.
      */
     private val followUps = ConcurrentHashMap<String, Pending>()
-    private val forced = ConcurrentHashMap<String, SourceStream>()
+    private val forced = ConcurrentHashMap<String, ConcurrentHashMap<String, SourceStream>>()
 
     internal fun needsLosslessFollowUp(format: StreamFormat): Boolean =
         SourceResolver.requestForNow() is StreamRequest.Lossless &&
@@ -676,9 +676,16 @@ object QualityUpgrade {
     }
 
     /** Abandons the second look for [mediaId] — the queue has moved on. */
-    /** Clears only the parked stream URL so the next upgrade candidate can be auditioned. */
-    fun clearForced(mediaId: String) {
-        forced.remove(mediaId)
+    /** Clears only the parked stream URL for [tag] (or all tags when null) so the next upgrade candidate can be auditioned. */
+    fun clearForced(mediaId: String, tag: String? = null) {
+        if (tag == null) {
+            forced.remove(mediaId)
+        } else {
+            forced.computeIfPresent(mediaId) { _, existing ->
+                existing.remove(tag)
+                if (existing.isEmpty()) null else existing
+            }
+        }
     }
 
     fun forget(mediaId: String) {
@@ -784,9 +791,11 @@ object QualityUpgrade {
 
     // ── Handing the stream to the player ────────────────────────────────────
 
-    /** Parks [stream] for [mediaId], to be picked up when the item is reopened. */
-    fun force(mediaId: String, stream: SourceStream) {
-        forced[mediaId] = stream
+    /** Parks [stream] for [mediaId] under rendition [tag], to be picked up when the item is reopened. */
+    fun force(mediaId: String, stream: SourceStream, tag: String = UPGRADED) {
+        forced.compute(mediaId) { _, existing ->
+            (existing ?: ConcurrentHashMap()).apply { put(tag, stream) }
+        }
     }
 
     /**
@@ -810,8 +819,9 @@ object QualityUpgrade {
      * cache miss — and each of those has to arrive at the same bytes.
      */
     fun forcedStream(uri: Uri): SourceStream? {
-        if (uri.getQueryParameter(MARKER)?.startsWith(UPGRADED) != true) return null
-        return uri.getQueryParameter("v")?.let(forced::get)
+        val tag = uri.getQueryParameter(MARKER)?.takeIf { it.startsWith(UPGRADED) } ?: return null
+        val mediaId = uri.getQueryParameter("v") ?: return null
+        return forced[mediaId]?.get(tag)
     }
 
     /** The same URI, marked so Media3 rebuilds it and each upgrade gets its own cache entry. */

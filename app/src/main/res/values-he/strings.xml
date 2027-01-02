@@ -2203,4 +2203,25 @@
     </plurals>
     <string name="play_video">נגן וידאו</string>
     <string name="hide_video">הסתר וידאו</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">אלגוריתם</string>
+    <string name="algorithm_section_subtitle">בחר באיזה פיד דף בית ואלגוריתם המלצות האפליקציה תשתמש</string>
+    <string name="algorithm_youtube_option">דף הבית ואלגוריתם YouTube</string>
+    <string name="algorithm_youtube_option_desc">משתמש במדפי הבית של YouTube Music וברדיו הבא בתור</string>
+    <string name="algorithm_spotify_option">דף הבית ואלגוריתם Spotify</string>
+    <string name="algorithm_spotify_option_desc">משתמש במדפי הבית של Spotify, ברקע קנבס ובניגון אוטומטי (חוזר ל-YouTube אם לא מחוברים)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">תכונות הרחבות</string>
+    <string name="direct_source_stream">הזרמה ישירה מהמקור</string>
+    <string name="direct_source_stream_subtitle">נגן ישירות מההרחבה המדורגת ראשונה (מכבה שדרוג איכות חלק)</string>
+    <string name="direct_source_stream_in_party">כבוי בזמן מסיבת Listen Together</string>
+    <string name="seamless_quality_upgrade">שדרוג איכות חלק</string>
+    <string name="seamless_quality_upgrade_subtitle">התחל מהר ושדרג ברקע (מכבה הזרמה ישירה מהמקור)</string>
+    <string name="prefer_instant_playback">העדף השמעה מיידית</string>
+    <string name="prefer_instant_playback_subtitle">השתמש בהמתנה קצרה יותר להרחבות ישירות. כבה כדי לתת למקורות ללא אובדן יותר זמן.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">טשטוש הדרגתי</string>
+    <string name="progressive_blur_subtitle">מטשטש תוכן הנגלל מתחת לשורת המצב והפקדים העליונים</string>
 </resources>

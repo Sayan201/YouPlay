@@ -73,8 +73,14 @@ import com.music.bitchord.ui.components.SpeedDialSectionHeader
 import com.music.bitchord.ui.components.MoodFilterChips
 import com.music.bitchord.ui.theme.LocalSeasonalTheme
 import com.music.bitchord.ui.theme.SeasonalTheme
+import com.music.bitchord.ui.components.LocalPageActive
 import com.music.bitchord.ui.components.YourSpacePinBadge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -244,6 +250,11 @@ fun HomeScreen(
     selectedHomeMood: HomeMood? = null,
     moodFeedState: UiState<List<HomeShelf>>? = null,
     onSelectHomeMood: ((HomeMood) -> Unit)? = null,
+    /**
+     * Spotify home mode (Algorithm set to Spotify and the account connected):
+     * draws the ambient artwork canvas behind the feed instead of a flat page.
+     */
+    spotifyCanvas: Boolean = false,
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     val designStyle by AppUi.host.appDesignStyle.collectAsStateWithLifecycle()
@@ -497,6 +508,16 @@ fun HomeScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
+        if (spotifyCanvas) {
+            val pageActive = LocalPageActive.current
+            SpotifyHomeCanvas(
+                paletteColors = artworkPalette.colors,
+                animate = pageActive && !reduceAnimation && !disableInfiniteLoops,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.TopCenter),
+            )
+        }
         PullToRefresh(
             refreshing = refreshing,
             onRefresh = onRefresh,
@@ -1185,6 +1206,111 @@ private fun HomeTopAmbientAura(
                 0f to Color.Transparent,
                 0.72f to Color.Transparent,
                 1f to bg,
+            ),
+        )
+    }
+}
+
+/**
+ * The ambient canvas behind the Spotify home feed: three slowly drifting
+ * artwork-coloured pools laid over the page colour, fading to nothing toward
+ * the bottom so the shelves keep a quiet ground to sit on.
+ *
+ * The drift is a single sine phase rather than per-blob animators so the whole
+ * canvas costs one float read per frame, and it skips mounting the infinite
+ * transition when [animate] is false (`reduceAnimation` or `disableInfiniteLoops`).
+ */
+@Composable
+private fun SpotifyHomeCanvas(
+    paletteColors: List<Color>,
+    animate: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val pageColor = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val heroTint = paletteColors.getOrNull(0) ?: primary
+    val secondaryTint = paletteColors.getOrNull(1) ?: secondary
+    val accentTint = paletteColors.getOrNull(2) ?: tertiary
+
+    val phase = if (animate) {
+        val transition = rememberInfiniteTransition(label = "spotifyCanvas")
+        val animatedPhase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * kotlin.math.PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 18_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "spotifyCanvasPhase",
+        )
+        animatedPhase
+    } else {
+        0f
+    }
+
+    val baseAlpha = if (isDark) 0.30f else 0.16f
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val drift = kotlin.math.sin(phase)
+        val driftCos = kotlin.math.cos(phase)
+
+        // Top-left pool, breathing around its home position.
+        val aCenter = Offset(w * (0.20f + 0.06f * drift), h * (0.16f + 0.04f * driftCos))
+        val aRadius = w * 0.85f
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to heroTint.copy(alpha = baseAlpha * 1.15f),
+                0.45f to primary.copy(alpha = baseAlpha * 0.50f),
+                1f to Color.Transparent,
+                center = aCenter,
+                radius = aRadius,
+            ),
+            radius = aRadius,
+            center = aCenter,
+        )
+
+        // Right sweep, counter-drifting against the first so the two never sit
+        // still in the same direction.
+        val bCenter = Offset(w * (0.82f - 0.05f * driftCos), h * (0.30f + 0.05f * drift))
+        val bRadius = w * 0.78f
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to secondaryTint.copy(alpha = baseAlpha * 0.85f),
+                0.55f to accentTint.copy(alpha = baseAlpha * 0.28f),
+                1f to Color.Transparent,
+                center = bCenter,
+                radius = bRadius,
+            ),
+            radius = bRadius,
+            center = bCenter,
+        )
+
+        // Low wash keeps the canvas present behind the first shelves.
+        val cCenter = Offset(w * (0.38f + 0.04f * drift), h * 0.62f)
+        val cRadius = w * 0.95f
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to accentTint.copy(alpha = baseAlpha * 0.45f),
+                0.6f to secondaryTint.copy(alpha = baseAlpha * 0.18f),
+                1f to Color.Transparent,
+                center = cCenter,
+                radius = cRadius,
+            ),
+            radius = cRadius,
+            center = cCenter,
+        )
+
+        // Settle back into the page colour down toward the bottom of the screen.
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to pageColor.copy(alpha = 0.10f),
+                0.55f to pageColor.copy(alpha = 0.22f),
+                1f to pageColor.copy(alpha = 0.92f),
             ),
         )
     }

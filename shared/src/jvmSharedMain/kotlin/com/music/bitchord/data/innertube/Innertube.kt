@@ -36,6 +36,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
@@ -968,6 +969,30 @@ object Innertube {
                 ?.get("elapsedMediaTimeSeconds")?.jsonPrimitive?.contentOrNull
                 ?.toLongOrNull() ?: DEFAULT_ATR_SECONDS,
         )
+    }
+
+    /**
+     * Fetches YouTube's loudness normalization metadata (`playerConfig.audioConfig.loudnessDb`)
+     * anonymously without probing or selecting a playback stream.
+     */
+    suspend fun loudnessDb(videoId: String, signatureTimestamp: Int? = null): Double? {
+        val response = postMusicAnonymous("player") {
+            put("videoId", videoId)
+            put("contentCheckOk", true)
+            put("racyCheckOk", true)
+            if (signatureTimestamp != null) {
+                putJsonObject("playbackContext") {
+                    putJsonObject("contentPlaybackContext") {
+                        put("html5Preference", "HTML5_PREF_WANTS")
+                        put("referer", "$MUSIC_ORIGIN/watch?v=$videoId")
+                        put("signatureTimestamp", signatureTimestamp)
+                    }
+                }
+            }
+        }
+        return response["playerConfig"]?.jsonObject
+            ?.get("audioConfig")?.jsonObject
+            ?.get("loudnessDb")?.jsonPrimitive?.doubleOrNull
     }
 
     /** What YouTube Music itself schedules `atr` for, when it doesn't say. */

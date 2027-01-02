@@ -13,6 +13,7 @@ package com.music.bitchord.ui.screens.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.CloudQueue
@@ -44,6 +45,7 @@ enum class SettingsSection(
     MINIPLAYER(R.string.settings_miniplayer, Icons.Rounded.Waves),
     PLAYER_STYLE(R.string.settings_player_style, Icons.Rounded.GraphicEq),
     SHELVES(R.string.your_preferences, Icons.Rounded.ViewAgenda),
+    ALGORITHM(R.string.settings_algorithm, Icons.Rounded.AutoAwesome),
     PLAYER(R.string.playback, Icons.Rounded.SmartDisplay),
     LOCK_SCREEN(R.string.lock_screen, Icons.Rounded.Lock),
     LYRICS(R.string.synced_lyrics, Icons.AutoMirrored.Rounded.Notes),

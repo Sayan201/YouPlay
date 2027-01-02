@@ -2237,4 +2237,25 @@
     </plurals>
     <string name="play_video">Воспроизвести видео</string>
     <string name="hide_video">Скрыть видео</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Алгоритм</string>
+    <string name="algorithm_section_subtitle">Выберите ленту главной страницы и алгоритм рекомендаций</string>
+    <string name="algorithm_youtube_option">Главная и алгоритм YouTube</string>
+    <string name="algorithm_youtube_option_desc">Использует полки главной YouTube Music и радио «Далее»</string>
+    <string name="algorithm_spotify_option">Главная и алгоритм Spotify</string>
+    <string name="algorithm_spotify_option_desc">Использует полки главной Spotify, фон canvas и автовоспроизведение (возвращается к YouTube при выходе)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Функции дополнений</string>
+    <string name="direct_source_stream">Прямой поток источника</string>
+    <string name="direct_source_stream_subtitle">Сначала воспроизводить напрямую из самого приоритетного дополнения (выключает плавное повышение качества)</string>
+    <string name="direct_source_stream_in_party">Отключено во время вечеринки Listen Together</string>
+    <string name="seamless_quality_upgrade">Плавное повышение качества</string>
+    <string name="seamless_quality_upgrade_subtitle">Быстрый старт и повышение в фоне (выключает прямой поток источника)</string>
+    <string name="prefer_instant_playback">Предпочитать мгновенное воспроизведение</string>
+    <string name="prefer_instant_playback_subtitle">Сокращает ожидание прямых дополнений. Выключите, чтобы дать источникам без потерь больше времени.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Прогрессивное размытие</string>
+    <string name="progressive_blur_subtitle">Размывает контент, прокручиваемый под строкой состояния и верхними элементами управления</string>
 </resources>

@@ -2284,4 +2284,25 @@
     </plurals>
     <string name="play_video">Odtwórz wideo</string>
     <string name="hide_video">Ukryj wideo</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algorytm</string>
+    <string name="algorithm_section_subtitle">Wybierz kanał główny i algorytm rekomendacji używany przez aplikację</string>
+    <string name="algorithm_youtube_option">Strona główna i algorytm YouTube</string>
+    <string name="algorithm_youtube_option_desc">Używa półek głównych YouTube Music i radia Następny</string>
+    <string name="algorithm_spotify_option">Strona główna i algorytm Spotify</string>
+    <string name="algorithm_spotify_option_desc">Używa półek głównych Spotify, tła canvas i autoodtwarzania (po wylogowaniu wraca do YouTube)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Funkcje dodatków</string>
+    <string name="direct_source_stream">Bezpośredni strumień źródła</string>
+    <string name="direct_source_stream_subtitle">Odtwarzaj najpierw bezpośrednio z dodatku o najwyższym priorytecie (wyłącza płynne ulepszanie)</string>
+    <string name="direct_source_stream_in_party">Wyłączone podczas imprezy Listen Together</string>
+    <string name="seamless_quality_upgrade">Płynne ulepszanie jakości</string>
+    <string name="seamless_quality_upgrade_subtitle">Rozpocznij szybko i ulepszaj w tle (wyłącza bezpośredni strumień źródła)</string>
+    <string name="prefer_instant_playback">Preferuj natychmiastowe odtwarzanie</string>
+    <string name="prefer_instant_playback_subtitle">Skraca czas oczekiwania na bezpośrednie dodatki. Wyłącz, aby dać źródłom bezstratnym więcej czasu.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Rozmycie progresywne</string>
+    <string name="progressive_blur_subtitle">Rozmywa treści przewijane pod paskiem stanu i górnymi elementami sterowania</string>
 </resources>

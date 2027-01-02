@@ -332,6 +332,7 @@ import com.music.bitchord.ui.FrostedSortMenu
 import com.music.bitchord.ui.LocalCarConnected
 import com.music.bitchord.ui.SearchSource
 import com.music.bitchord.ui.components.BottomFadeScrim
+import com.music.bitchord.ui.components.TopFadeBlur
 import com.music.bitchord.ui.onboarding.OnboardingState
 import com.music.bitchord.ui.onboarding.SetupWizard
 import com.music.bitchord.ui.components.FloatingBarsTapGuard
@@ -4582,9 +4583,12 @@ private fun BitChordApp(
                             val artistDialItems by viewModel.artistDialItems.collectAsStateWithLifecycle()
                             val selectedHomeMood by viewModel.selectedHomeMood.collectAsStateWithLifecycle()
                             val moodHomeFeed by viewModel.moodHomeFeed.collectAsStateWithLifecycle()
+                            val ytmAlgorithmEnabled by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
+                            val spotifySpdcToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
                             CompositionLocalProvider(LocalPageActive provides !pageHiddenByPlayer) {
                                 HomeScreen(
                                 state = homeState,
+                                spotifyCanvas = !ytmAlgorithmEnabled && spotifySpdcToken.isNotBlank(),
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
@@ -5346,13 +5350,29 @@ private fun BitChordApp(
                             (header * TOP_FADE_RAMP)).coerceIn(0f, 1f)
                     }
                 }
-                BottomFadeScrim(
-                    pageColor = chromePageColor,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .rotate(180f)
-                        .graphicsLayer { alpha = topFadeAlphaState.value },
-                )
+                // Progressive Blur: blurs whatever scrolls under the status bar
+                // and top controls, ramping to nothing on the way down. Off (or
+                // with dynamic blur reduced) keeps the plain floor-turned-180
+                // scrim this chrome used before.
+                val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
+                if (progressiveBlur && !reduceDynamicBlur) {
+                    TopFadeBlur(
+                        hazeState = hazeState,
+                        pageColor = chromePageColor,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .graphicsLayer { alpha = topFadeAlphaState.value },
+                        scrimColor = chromePageColor,
+                    )
+                } else {
+                    BottomFadeScrim(
+                        pageColor = chromePageColor,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .rotate(180f)
+                            .graphicsLayer { alpha = topFadeAlphaState.value },
+                    )
+                }
 
                 val settingsSearchActive = showSettings && settingsSubScreen == null &&
                     currentSettingsSection != SettingsSection.LOCK_SCREEN &&

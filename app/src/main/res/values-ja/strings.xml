@@ -2174,4 +2174,25 @@
     </plurals>
     <string name="play_video">動画を再生</string>
     <string name="hide_video">動画を非表示</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">アルゴリズム</string>
+    <string name="algorithm_section_subtitle">アプリが使用するホームフィードとおすすめアルゴリズムを選択します</string>
+    <string name="algorithm_youtube_option">YouTube ホームとアルゴリズム</string>
+    <string name="algorithm_youtube_option_desc">YouTube Music のホーム棚と「次に再生」ラジオを使用します</string>
+    <string name="algorithm_spotify_option">Spotify ホームとアルゴリズム</string>
+    <string name="algorithm_spotify_option_desc">Spotify のホーム棚、キャンバス背景、自動再生を使用します（未ログイン時は YouTube に戻ります）</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">アドオン機能</string>
+    <string name="direct_source_stream">ダイレクトソース再生</string>
+    <string name="direct_source_stream_subtitle">最優先のアドオンから直接再生します（シームレスアップグレードは無効になります）</string>
+    <string name="direct_source_stream_in_party">Listen Together パーティー中はオフになります</string>
+    <string name="seamless_quality_upgrade">シームレス音質アップグレード</string>
+    <string name="seamless_quality_upgrade_subtitle">すばやく再生を開始してバックグラウンドでアップグレードします（ダイレクトソース再生は無効になります）</string>
+    <string name="prefer_instant_playback">即時再生を優先</string>
+    <string name="prefer_instant_playback_subtitle">ダイレクトアドオンの待機時間を短縮します。オフにするとロスレスソースにより長い待機時間を与えます。</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">プログレッシブブラー</string>
+    <string name="progressive_blur_subtitle">ステータスバーと上部コントロールの下をスクロールするコンテンツをぼかします</string>
 </resources>

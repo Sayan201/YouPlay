@@ -2200,4 +2200,25 @@ En activant cette option, vous acceptez ces conditions.</string>
     </plurals>
     <string name="play_video">Lire la vidéo</string>
     <string name="hide_video">Masquer la vidéo</string>
+    <!-- Algorithm settings -->
+    <string name="settings_algorithm">Algorithme</string>
+    <string name="algorithm_section_subtitle">Choisissez le flux d\'accueil et l\'algorithme de recommandation suivis par l\'application</string>
+    <string name="algorithm_youtube_option">Accueil et algorithme YouTube</string>
+    <string name="algorithm_youtube_option_desc">Utilise les rayons d\'accueil YouTube Music et la radio À suivre</string>
+    <string name="algorithm_spotify_option">Accueil et algorithme Spotify</string>
+    <string name="algorithm_spotify_option_desc">Utilise les rayons d\'accueil Spotify, le fond canvas et la lecture automatique (revient à YouTube si déconnecté)</string>
+
+    <!-- Add-on features -->
+    <string name="addon_features">Fonctionnalités des modules</string>
+    <string name="direct_source_stream">Flux direct de la source</string>
+    <string name="direct_source_stream_subtitle">Lire d\'abord directement depuis votre module prioritaire (désactive la mise à niveau transparente)</string>
+    <string name="direct_source_stream_in_party">Désactivé pendant une session Listen Together</string>
+    <string name="seamless_quality_upgrade">Mise à niveau qualité transparente</string>
+    <string name="seamless_quality_upgrade_subtitle">Démarrer vite et améliorer en arrière-plan (désactive le flux direct de la source)</string>
+    <string name="prefer_instant_playback">Privilégier la lecture instantanée</string>
+    <string name="prefer_instant_playback_subtitle">Réduit l\'attente des modules directs. Désactivez pour laisser plus de temps aux sources sans perte.</string>
+
+    <!-- Progressive blur -->
+    <string name="progressive_blur">Flou progressif</string>
+    <string name="progressive_blur_subtitle">Floute le contenu qui défile sous la barre d\'état et les commandes supérieures</string>
 </resources>

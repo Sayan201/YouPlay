@@ -237,6 +237,120 @@ object SourceResolver {
     }
 
     /**
+     * Rank-ordered lookup for Direct Source Stream. Queries [directAddons]
+     * together so a miss on rank 1 doesn't stall rank 2, awaits results
+     * strictly in user rank order during [waitMs], and when the window expires
+     * invokes [onDeadline] with the highest-ranked stream already completed
+     * (or null to let YouTube start while remaining addons finish in rank order).
+     */
+    suspend fun directSubstituteForYouTube(
+        target: TrackMatcher.Target,
+        waitMs: Long,
+        onDeadline: (SourceStream?) -> Unit = {},
+    ): SourceStream? {
+        if (target.title.isBlank() || target.isVideo || target.isLive) {
+            onDeadline(null)
+            return null
+        }
+        val addons = availableForStream(directAddons())
+        if (addons.isEmpty()) {
+            onDeadline(null)
+            return null
+        }
+        val request = requestForNow()
+        val (source, stream) = firstInRankOrder(
+            sources = addons,
+            target = target,
+            request = request,
+            waitForAll = !AppSettings.preferInstantPlayback.value,
+            deadlineMs = waitMs,
+            onDeadline = onDeadline,
+        ) ?: return null
+        TrackLog.d(
+            TAG,
+            "direct source: '${target.title}' served by ${source.displayName}" +
+                " at ${stream.format.summary}" + if (stream.belowRequest) " (below request)" else "",
+        )
+        return stream
+    }
+
+    private suspend fun firstInRankOrder(
+        sources: List<MusicSource>,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        waitForAll: Boolean = false,
+        deadlineMs: Long = Long.MAX_VALUE,
+        onDeadline: (SourceStream?) -> Unit = {},
+    ): Pair<MusicSource, SourceStream>? = coroutineScope {
+        val reported = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun report(stream: SourceStream?) {
+            if (reported.compareAndSet(false, true)) onDeadline(stream)
+        }
+        val completed = java.util.concurrent.atomic.AtomicReferenceArray<SourceStream?>(sources.size)
+        val running = sources.mapIndexed { index, source ->
+            async {
+                val stream = matchAndStream(source, target, request, waitForAll = waitForAll)
+                if (stream != null) completed.set(index, stream)
+                stream
+            }
+        }
+        val deadlineNanos = if (deadlineMs == Long.MAX_VALUE) {
+            Long.MAX_VALUE
+        } else {
+            System.nanoTime() + deadlineMs.coerceAtLeast(0L) * 1_000_000L
+        }
+        try {
+            var nextIndex = 0
+            while (nextIndex < running.size) {
+                if (deadlineNanos == Long.MAX_VALUE) {
+                    val stream = running[nextIndex].await()
+                    if (stream != null) {
+                        report(stream)
+                        return@coroutineScope sources[nextIndex] to stream
+                    }
+                    nextIndex++
+                    continue
+                }
+                val remainingMs = (deadlineNanos - System.nanoTime()) / 1_000_000L
+                if (remainingMs <= 0L) break
+                val hit = kotlinx.coroutines.withTimeoutOrNull(remainingMs) {
+                    true to running[nextIndex].await()
+                } ?: break
+                val stream = hit.second
+                if (stream != null) {
+                    report(stream)
+                    return@coroutineScope sources[nextIndex] to stream
+                }
+                nextIndex++
+            }
+            if (nextIndex >= running.size) {
+                report(null)
+                return@coroutineScope null
+            }
+            // Window expired with rank `nextIndex` still pending: pick the
+            // highest-ranked completed stream before falling back to YouTube.
+            for (i in nextIndex until running.size) {
+                val ready = completed.get(i)
+                if (ready != null) {
+                    report(ready)
+                    return@coroutineScope sources[i] to ready
+                }
+            }
+            report(null)
+            for (i in nextIndex until running.size) {
+                val stream = running[i].await()
+                if (stream != null) {
+                    return@coroutineScope sources[i] to stream
+                }
+            }
+            null
+        } finally {
+            report(null)
+            running.forEach { it.cancel() }
+        }
+    }
+
+    /**
      * The reliable last rung for a source-backed queue item whose chosen stream
      * failed in the player.
      *
@@ -905,6 +1019,26 @@ object SourceResolver {
      */
     fun canSubstituteForYouTube(): Boolean =
         SourceRegistry.activeForPlayback().indexOfFirst { it.kind == SourceKind.YOUTUBE } > 0
+
+    /**
+     * Addons ranked above YouTube, in the user's order. Direct Source Stream
+     * asks these first and waits for them rather than racing YouTube.
+     */
+    fun directAddons(): List<MusicSource> {
+        val active = SourceRegistry.activeForPlayback()
+        val youtube = active.indexOfFirst { it.kind == SourceKind.YOUTUBE }
+        return if (youtube <= 0) emptyList() else active.take(youtube)
+    }
+
+    /**
+     * Whether Direct Source Stream should govern the next YouTube-queued
+     * resolve: the switch is on, an addon outranks YouTube, and no Listen
+     * Together party is running (synced seeks need the fast fallback).
+     */
+    fun directSourceActive(): Boolean =
+        AppSettings.directSourceStream.value &&
+            !com.music.bitchord.data.listentogether.ListenTogether.state.value.inParty &&
+            availableForStream(directAddons()).isNotEmpty()
 
     /**
      * The sources ranked above [configId], in order.
