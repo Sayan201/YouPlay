@@ -152,13 +152,10 @@ internal data class DesktopSourceConfig(
     val isUserAdded: Boolean
         get() = kind == DesktopSourceKind.ADDON || kind == DesktopSourceKind.CUSTOM_MODULE
 
-    /** User-added and reorderable: the build-seeded Nightly addon has a fixed place. */
+    /** User-added and reorderable. */
     val isReorderable: Boolean
-        get() = isUserAdded && id != NIGHTLY_SOURCE_ID
+        get() = isUserAdded
 }
-
-/** The build-seeded HiRes-Nightly addon's id. */
-internal const val NIGHTLY_SOURCE_ID = "__build_nightly__"
 
 /**
  * The walk order: by kind rank, and within a rank by the order the list is stored in, which is the
@@ -166,7 +163,6 @@ internal const val NIGHTLY_SOURCE_ID = "__build_nightly__"
  */
 internal fun List<DesktopSourceConfig>.inSourceOrder(): List<DesktopSourceConfig> {
     val userAddons = filter(DesktopSourceConfig::isReorderable)
-    val nightly = firstOrNull { it.id == NIGHTLY_SOURCE_ID }
     val lossless = filter { it.kind == DesktopSourceKind.QOBUZ || it.kind == DesktopSourceKind.TIDAL || it.kind == DesktopSourceKind.APPLE_MUSIC }
         .sortedWith(
             compareBy(
@@ -183,7 +179,7 @@ internal fun List<DesktopSourceConfig>.inSourceOrder(): List<DesktopSourceConfig
         )
     val rest = filter { !it.isUserAdded && it.kind != DesktopSourceKind.QOBUZ && it.kind != DesktopSourceKind.TIDAL && it.kind != DesktopSourceKind.APPLE_MUSIC }
         .sortedBy { it.kind.rank }
-    return userAddons + lossless + listOfNotNull(nightly) + rest
+    return userAddons + lossless + rest
 }
 
 /** URL identity used to reject a second config for the same addon. */

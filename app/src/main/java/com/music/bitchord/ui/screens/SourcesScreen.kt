@@ -247,7 +247,6 @@ fun SourcesScreen(
             // under a second heading would break the one thing this screen is
             // for.
             val addons = configs.filter { it.isReorderable }
-            val nightly = configs.firstOrNull { it.id == SourceRegistry.NIGHTLY_ID }
             val lossless = configs.filter { it.kind.isLossless }
                 .sortedWith(
                     compareBy(
@@ -263,7 +262,7 @@ fun SourcesScreen(
                     ),
                 )
             val rest = configs.filter { !it.kind.isUserAdded && !it.kind.isLossless }.sortedBy { it.kind.rank }
-            val fixed = lossless + listOfNotNull(nightly) + rest
+            val fixed = lossless + rest
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
                 { position, config, handle ->
@@ -311,7 +310,7 @@ fun SourcesScreen(
                         // Anything the user configured is theirs to edit or
                         // delete. JioSaavn and YouTube have no address to
                         // change, so a tap on them would open an empty editor.
-                        onClick = if (config.kind.needsServer && config.id != SourceRegistry.NIGHTLY_ID) ({ onEditSource(config) }) else null,
+                        onClick = if (config.kind.needsServer) ({ onEditSource(config) }) else null,
                         // YouTube gets no switch at all — see
                         // [SourceRegistry.setEnabled] for why one would be a lie.
                         onToggle = if (config.kind == SourceKind.YOUTUBE) {

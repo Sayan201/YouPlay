@@ -4,7 +4,6 @@ import com.music.bitchord.data.sources.AddonSource
 import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceHealth
 import com.music.bitchord.data.sources.SourceKind
-import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.StreamMirrors
 import com.music.bitchord.data.sources.StreamRequest
 import com.music.bitchord.data.sources.addon.AddonClient
@@ -21,9 +20,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The HiRes-Nightly keyed addon protocol and FLAC length/bitrate probe:
- * STREAMINFO duration, Content-Range total size, mirror failover, health check
- * headers, and build-time seeding semantics.
+ * Keyed addon protocol and FLAC length/bitrate probe:
+ * STREAMINFO duration, Content-Range total size, mirror failover, and health check headers.
  */
 class KeyedAddonProbeTest {
 
@@ -171,9 +169,9 @@ class KeyedAddonProbeTest {
             block = { base ->
                 val source = AddonSource(
                     SourceConfig(
-                        id = SourceRegistry.NIGHTLY_ID,
+                        id = "test-keyed-addon",
                         kind = SourceKind.ADDON,
-                        label = "HiRes-Nightly",
+                        label = "Keyed Addon",
                         enabled = true,
                         baseUrl = "$base/api/v1/stream/lossless",
                         apiKey = "secret",
@@ -201,39 +199,5 @@ class KeyedAddonProbeTest {
                 )
             },
         )
-    }
-
-    @Test
-    fun `seedNightly is off by default, preserves user state, and stays non-reorderable`() {
-        val base = listOf(SourceConfig(kind = SourceKind.YOUTUBE))
-        assertEquals(base, SourceRegistry.seedNightly(base, ""))
-
-        val seeded = SourceRegistry.seedNightly(
-            base,
-            "https://nightly.example.com/api/v1/stream/lossless/",
-            token = "tok1",
-            userAgent = "ua1",
-        )
-        val nightly = seeded.single { it.id == SourceRegistry.NIGHTLY_ID }
-        assertEquals("HiRes-Nightly", nightly.label)
-        assertFalse(nightly.enabled)
-        assertFalse(nightly.isReorderable)
-        assertEquals("tok1", nightly.apiKey)
-        assertEquals("ua1", nightly.userAgent)
-
-        val userTurnedOn = seeded.map {
-            if (it.id == SourceRegistry.NIGHTLY_ID) it.copy(enabled = true, label = "My Nightly") else it
-        }
-        val updated = SourceRegistry.seedNightly(
-            userTurnedOn,
-            "https://nightly2.example.com/api/v1/stream/lossless",
-            token = "tok2",
-            userAgent = "ua2",
-        ).single { it.id == SourceRegistry.NIGHTLY_ID }
-        assertTrue(updated.enabled)
-        assertEquals("My Nightly", updated.label)
-        assertEquals("https://nightly2.example.com/api/v1/stream/lossless", updated.baseUrl)
-        assertEquals("tok2", updated.apiKey)
-        assertEquals("ua2", updated.userAgent)
     }
 }

@@ -88055,7 +88055,7 @@ private fun DesktopSettingsScreen(
 
 
 
-                            onEdit = if (config.kind.needsServer && config.id != NIGHTLY_SOURCE_ID) {
+                            onEdit = if (config.kind.needsServer) {
 
 
 
