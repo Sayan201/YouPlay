@@ -73,6 +73,7 @@ import com.music.bitchord.ui.components.SpeedDialSectionHeader
 import com.music.bitchord.ui.components.MoodFilterChips
 import com.music.bitchord.ui.theme.LocalSeasonalTheme
 import com.music.bitchord.ui.theme.SeasonalTheme
+import com.music.bitchord.ui.components.LocalPageActive
 import com.music.bitchord.ui.components.YourSpacePinBadge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
@@ -508,9 +509,10 @@ fun HomeScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         if (spotifyCanvas) {
+            val pageActive = LocalPageActive.current
             SpotifyHomeCanvas(
                 paletteColors = artworkPalette.colors,
-                animate = !reduceAnimation && !disableInfiniteLoops,
+                animate = pageActive && !reduceAnimation && !disableInfiniteLoops,
                 modifier = Modifier
                     .fillMaxSize()
                     .align(Alignment.TopCenter),

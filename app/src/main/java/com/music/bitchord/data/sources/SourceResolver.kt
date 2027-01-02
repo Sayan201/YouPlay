@@ -252,7 +252,7 @@ object SourceResolver {
             onDeadline(null)
             return null
         }
-        val addons = directAddons()
+        val addons = availableForStream(directAddons())
         if (addons.isEmpty()) {
             onDeadline(null)
             return null
@@ -1038,7 +1038,7 @@ object SourceResolver {
     fun directSourceActive(): Boolean =
         AppSettings.directSourceStream.value &&
             !com.music.bitchord.data.listentogether.ListenTogether.state.value.inParty &&
-            directAddons().isNotEmpty()
+            availableForStream(directAddons()).isNotEmpty()
 
     /**
      * The sources ranked above [configId], in order.

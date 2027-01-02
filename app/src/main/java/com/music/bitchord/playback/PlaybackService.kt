@@ -2694,7 +2694,6 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
-        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -2715,6 +2714,9 @@ class PlaybackService : MediaLibraryService() {
             reason = Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED,
             alreadyAudible = true,
         )
+        // Restore after onTrackBecameCurrent so its transition reset doesn't
+        // wipe the already-initialized incoming decoder and AudioTrack info.
+        syncOutputStatusFrom(incoming)
     }
 
     /** Reopens the current song through YouTube and remembers that choice. */
@@ -3213,7 +3215,6 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
-        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
 
@@ -3230,6 +3231,9 @@ class PlaybackService : MediaLibraryService() {
             reason = Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
             alreadyAudible = true,
         )
+        // Restore after onTrackBecameCurrent so its transition reset doesn't
+        // wipe the already-initialized incoming decoder and AudioTrack info.
+        syncOutputStatusFrom(incoming)
 
         // A crossfade starts the incoming item on the player that was idle, so
         // it never delivers onMediaItemTransition to playbackListener. Keep
