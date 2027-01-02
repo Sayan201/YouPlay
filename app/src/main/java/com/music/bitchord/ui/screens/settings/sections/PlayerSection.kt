@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FormatSize
@@ -74,7 +73,6 @@ fun PlayerSection(
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
-    val ytmAlgorithmEnabled by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
     val sponsorBlockEnabled by AppSettings.sponsorBlockEnabled.collectAsStateWithLifecycle()
     val sponsorBlockCategories by AppSettings.sponsorBlockCategories.collectAsStateWithLifecycle()
     val sponsorBlockSkipMode by AppSettings.sponsorBlockSkipMode.collectAsStateWithLifecycle()
@@ -137,12 +135,6 @@ fun PlayerSection(
             stringResource(R.string.swipe_adds_to_queue),
             "swipe", "queue", "next",
         )
-        val showYtmAlgorithm = matchesSearch(
-            searchQuery,
-            stringResource(R.string.ytm_algorithm_title),
-            stringResource(R.string.ytm_algorithm_desc),
-            "youtube music", "algorithm", "ytm", "radio", "suggestions", "autoplay",
-        )
         val showSponsorBlock = matchesSearch(
             searchQuery,
             stringResource(R.string.sponsor_block_title),
@@ -177,7 +169,7 @@ fun PlayerSection(
 
         val anyPlayerMatch = showPlayerLayout || showPlayerAnimationSpeed ||
             showMiniplayerAnimationSpeed ||
-            showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm ||
+            showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe ||
             showSponsorBlock || showStopMusicOnClose ||
             showLandscapeFontScale || showSmartAlignment || showNerdStats
 
@@ -245,7 +237,7 @@ fun PlayerSection(
                 val hasTopVisuals = showPlayerLayout || ((showPlayerAnimationSpeed || showMiniplayerAnimationSpeed) && !reduceAnimation)
 
                 // Preferences Section Divider
-                val hasPreferences = showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showYtmAlgorithm || showSponsorBlock || showStopMusicOnClose
+                val hasPreferences = showHideSongStatus || showHideLyricsPreview || showPlayNextOnSwipe || showSponsorBlock || showStopMusicOnClose
                 if (hasPreferences) {
                     if (hasTopVisuals) {
                         SettingsSectionDivider(title = stringResource(R.string.preferences_header))
@@ -299,21 +291,6 @@ fun PlayerSection(
                                 )
                             },
                             onClick = { AppSettings.setSwipeToPlayNext(!swipeToPlayNext) },
-                        )
-                    }
-
-                    if (showYtmAlgorithm) {
-                        SettingsRow(
-                            icon = Icons.Rounded.AutoAwesome,
-                            title = stringResource(R.string.ytm_algorithm_title),
-                            subtitle = stringResource(R.string.ytm_algorithm_desc),
-                            trailing = {
-                                IosSwitch(
-                                    checked = ytmAlgorithmEnabled,
-                                    onCheckedChange = AppSettings::setYtmAlgorithmEnabled,
-                                )
-                            },
-                            onClick = { AppSettings.setYtmAlgorithmEnabled(!ytmAlgorithmEnabled) },
                         )
                     }
 

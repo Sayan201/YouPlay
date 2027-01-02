@@ -4589,13 +4589,14 @@ private fun BitChordApp(
                                 HomeScreen(
                                 state = homeState,
                                 spotifyCanvas = !ytmAlgorithmEnabled && spotifySpdcToken.isNotBlank(),
+                                spotifyLayout = !ytmAlgorithmEnabled,
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 title = stringResource(R.string.listen_now),
                                 replayYear = replayYearBadge,
                                 userName = homeUserName,
-                                externalBrandLockup = appDesignStyle == AppDesignStyle.CHORDPLAY,
+                                externalBrandLockup = appDesignStyle == AppDesignStyle.CHORDPLAY && ytmAlgorithmEnabled,
                                 selectedHomeMood = selectedHomeMood,
                                 moodFeedState = moodHomeFeed,
                                 onSelectHomeMood = viewModel::selectHomeMood,
@@ -5329,7 +5330,9 @@ private fun BitChordApp(
                 val artistListState = detail
                     ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
+                val ytmAlgorithmTopBar by AppSettings.ytmAlgorithmEnabled.collectAsStateWithLifecycle()
                 val isHomeChordPlayHero = appDesignStyle == AppDesignStyle.CHORDPLAY &&
+                    ytmAlgorithmTopBar &&
                     selectedTab == TAB_HOME &&
                     detail == null &&
                     !showSettings && !showAccountScrobbling && !showSources && !showListenTogether &&

@@ -255,6 +255,12 @@ fun HomeScreen(
      * draws the ambient artwork canvas behind the feed instead of a flat page.
      */
     spotifyCanvas: Boolean = false,
+    /**
+     * Spotify-style home page layout (Algorithm set to Spotify): time-based greeting
+     * header, 2×3 quick-access grid, and large square horizontal carousels with
+     * title + 2-line descriptions.
+     */
+    spotifyLayout: Boolean = false,
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     val designStyle by AppUi.host.appDesignStyle.collectAsStateWithLifecycle()
@@ -517,6 +523,15 @@ fun HomeScreen(
                     .fillMaxSize()
                     .align(Alignment.TopCenter),
             )
+        } else if (spotifyLayout) {
+            HomeTopAmbientAura(
+                paletteColors = artworkPalette.colors,
+                topInset = contentPadding.calculateTopPadding(),
+                collapseProgress = 0f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter),
+            )
         }
         PullToRefresh(
             refreshing = refreshing,
@@ -529,8 +544,12 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 // The heading sits higher than the other tabs' first row: pull the
                 // whole feed up to align with the floating top-bar safe zone.
-                contentPadding = if (title != null) {
-                    val lift = if (designStyle == AppDesignStyle.CHORDPLAY) HOME_CHORDPLAY_HERO_LIFT else HOME_TITLE_LIFT
+                contentPadding = if (title != null || spotifyLayout) {
+                    val lift = when {
+                        spotifyLayout -> HOME_TITLE_LIFT
+                        designStyle == AppDesignStyle.CHORDPLAY -> HOME_CHORDPLAY_HERO_LIFT
+                        else -> HOME_TITLE_LIFT
+                    }
                     PaddingValues(
                         top = (contentPadding.calculateTopPadding() - lift).coerceAtLeast(0.dp),
                         bottom = contentPadding.calculateBottomPadding(),
@@ -539,31 +558,39 @@ fun HomeScreen(
                     contentPadding
                 },
             ) {
-                if (title != null && !externalBrandLockup && designStyle != AppDesignStyle.CHORDPLAY) {
-                    item(key = "home_title", contentType = LazyContent.HEADER) {
-                        HomeTitle(title = title)
+                if (spotifyLayout) {
+                    item(key = "spotify_greeting", contentType = LazyContent.HEADER) {
+                        SpotifyHomeGreetingHeader()
+                    }
+                } else {
+                    if (title != null && !externalBrandLockup && designStyle != AppDesignStyle.CHORDPLAY) {
+                        item(key = "home_title", contentType = LazyContent.HEADER) {
+                            HomeTitle(title = title)
+                        }
+                    }
+                    if (designStyle == AppDesignStyle.CHORDPLAY) {
+                        item(key = "mood_chips", contentType = "mood-chips") {
+                            MoodFilterChips(
+                                selectedMood = selectedMood,
+                                onMoodSelect = handleMoodSelect,
+                                accentColors = chipAccents,
+                                replayYear = replayYear,
+                                seasonalWinter = isWinterTheme,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                            )
+                        }
                     }
                 }
-                if (designStyle == AppDesignStyle.CHORDPLAY) {
-                    item(key = "mood_chips", contentType = "mood-chips") {
-                        MoodFilterChips(
-                            selectedMood = selectedMood,
-                            onMoodSelect = handleMoodSelect,
-                            accentColors = chipAccents,
-                            replayYear = replayYear,
-                            seasonalWinter = isWinterTheme,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                        )
-                    }
-                }
-            if (!signedIn && onSignIn != null) {
+            if (!signedIn && onSignIn != null && !(spotifyLayout && effectiveState is UiState.Success && effectiveState.data.isNotEmpty())) {
                 item(key = "home:sign-in", contentType = LazyContent.MESSAGE) {
                     SignInBanner(onSignIn = onSignIn, modifier = Modifier.padding(bottom = 8.dp))
                 }
             }
             when (effectiveState) {
                 is UiState.Loading -> {
-                    if (recentlyPlayedLoading && !isMoodFeedActive) {
+                    if (spotifyLayout) {
+                        feedSkeleton(firstIsHero = false)
+                    } else if (recentlyPlayedLoading && !isMoodFeedActive) {
                         recentlyPlayedSkeleton(listLayout = recentsViewType == LibraryViewType.LIST)
                         // Recents owns the leading layout while its request is
                         // pending, so the feed behind it starts with ordinary
@@ -583,47 +610,92 @@ fun HomeScreen(
                     )
                 }
                 is UiState.Success -> {
-                    if (recentlyPlayedLoading && !isMoodFeedActive) {
-                        recentlyPlayedSkeleton(listLayout = recentsViewType == LibraryViewType.LIST)
-                    }
-                    // The loading skeleton already owns the hero slot. Until
-                    // Recently Played lands, every real shelf must retain its
-                    // compact-card layout instead of briefly becoming a hero.
+                    if (spotifyLayout) {
+                        val spotifyShelves = effectiveState.data
+                            .filter { shelf -> shelf.items.isNotEmpty() }
+                            .let { list ->
+                                if (hideHomeVideos) {
+                                    list.mapNotNull { shelf ->
+                                        val filtered = shelf.items.filterNot { it.isVideo && !it.isLive }
+                                        if (filtered.isEmpty()) null else shelf.copy(items = filtered)
+                                    }
+                                } else {
+                                    list
+                                }
+                            }
+                        val quickEntries = buildSpotifyQuickAccessItems(
+                            speedDialItems = speedDialItems,
+                            mixesDialItems = effectiveMixesDialItems,
+                            shelves = spotifyShelves,
+                        )
+                        if (quickEntries.isNotEmpty()) {
+                            item(key = "spotify:quick_grid", contentType = "spotify-quick-grid") {
+                                SpotifyQuickAccessGrid(
+                                    entries = quickEntries,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    enableTilt = !reduceAnimation && !disableInfiniteLoops,
+                                    onItemClick = onItemClick,
+                                    onItemLongPress = onItemLongPress,
+                                )
+                            }
+                        }
+                        val shelfKeys = uniqueKeys(spotifyShelves) { it.title }
+                        spotifyShelves.forEachIndexed { idx, shelf ->
+                            item(key = "spotify:shelf:${shelfKeys[idx]}", contentType = "spotify-shelf") {
+                                SpotifyHomeShelf(
+                                    shelf = shelf,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    enableTilt = !reduceAnimation && !disableInfiniteLoops,
+                                    onItemClick = onItemClick,
+                                    onItemLongPress = onItemLongPress,
+                                )
+                            }
+                        }
+                    } else {
+                        if (recentlyPlayedLoading && !isMoodFeedActive) {
+                            recentlyPlayedSkeleton(listLayout = recentsViewType == LibraryViewType.LIST)
+                        }
+                        // The loading skeleton already owns the hero slot. Until
+                        // Recently Played lands, every real shelf must retain its
+                        // compact-card layout instead of briefly becoming a hero.
 
-                    itemsHomeEntries(
-                        entries = orderedEntries,
-                        speedDialItems = speedDialItems,
-                        mixesDialItems = effectiveMixesDialItems,
-                        artistDialItems = effectiveArtistDialItems,
-                        availableDialTabs = availableDialTabs,
-                        activeDialTab = activeDialTab,
-                        onDialTabChange = updateDialTab,
-                        savedDialPage = currentDialPage,
-                        onDialPageChange = updateDialPage,
-                        onReorderPinnedSpeedDial = onReorderPinnedSpeedDial,
-                        onOpenYourSpaceCustomize = onOpenYourSpaceCustomize,
-                        pinnedIds = pinnedIds,
-                        speedDialLayoutMode = speedDialLayoutMode,
-                        melodyItem = melodyItem,
-                        onMelodyClick = onMelodyClick,
-                        onOpenReplay = onOpenReplay,
-                        onItemClick = onItemClick,
-                        onItemLongPress = onItemLongPress,
-                        onPlayMixClick = onPlayMixClick,
-                        onLuckyDialClick = onLuckyDialClick,
-                        onLuckyDialRoll = onLuckyDialRoll,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                        recentsViewType = recentsViewType,
-                        onRecentsViewTypeToggle = {
-                            AppUi.host.setHomeRecentsViewType(
-                                if (recentsViewType == LibraryViewType.LIST) LibraryViewType.GRID else LibraryViewType.LIST
-                            )
-                        },
-                        enableTilt = !reduceAnimation && !disableInfiniteLoops,
-                        onFindMoodClick = onFindMoodClick,
-                        onFindMoodShowAll = onFindMoodShowAll,
-                    )
+                        itemsHomeEntries(
+                            entries = orderedEntries,
+                            speedDialItems = speedDialItems,
+                            mixesDialItems = effectiveMixesDialItems,
+                            artistDialItems = effectiveArtistDialItems,
+                            availableDialTabs = availableDialTabs,
+                            activeDialTab = activeDialTab,
+                            onDialTabChange = updateDialTab,
+                            savedDialPage = currentDialPage,
+                            onDialPageChange = updateDialPage,
+                            onReorderPinnedSpeedDial = onReorderPinnedSpeedDial,
+                            onOpenYourSpaceCustomize = onOpenYourSpaceCustomize,
+                            pinnedIds = pinnedIds,
+                            speedDialLayoutMode = speedDialLayoutMode,
+                            melodyItem = melodyItem,
+                            onMelodyClick = onMelodyClick,
+                            onOpenReplay = onOpenReplay,
+                            onItemClick = onItemClick,
+                            onItemLongPress = onItemLongPress,
+                            onPlayMixClick = onPlayMixClick,
+                            onLuckyDialClick = onLuckyDialClick,
+                            onLuckyDialRoll = onLuckyDialRoll,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            recentsViewType = recentsViewType,
+                            onRecentsViewTypeToggle = {
+                                AppUi.host.setHomeRecentsViewType(
+                                    if (recentsViewType == LibraryViewType.LIST) LibraryViewType.GRID else LibraryViewType.LIST
+                                )
+                            },
+                            enableTilt = !reduceAnimation && !disableInfiniteLoops,
+                            onFindMoodClick = onFindMoodClick,
+                            onFindMoodShowAll = onFindMoodShowAll,
+                        )
+                    }
                     if (activeLoadingMore) feedMoreSkeleton()
                     if (!activeLoadingMore && onCustomize != null) {
                         item(key = "home:customize_footer", contentType = "customize-footer") {
@@ -1208,6 +1280,305 @@ private fun HomeTopAmbientAura(
                 1f to bg,
             ),
         )
+    }
+}
+
+/**
+ * Time-based Spotify-style greeting header aligned beside the top bar actions.
+ */
+@Composable
+private fun SpotifyHomeGreetingHeader(
+    modifier: Modifier = Modifier,
+) {
+    val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val greeting = when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    Text(
+        text = greeting,
+        style = MaterialTheme.typography.headlineMedium.copy(
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.5).sp,
+        ),
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = PAGE_GUTTER, end = 64.dp, top = 6.dp, bottom = 14.dp),
+    )
+}
+
+private fun buildSpotifyQuickAccessItems(
+    speedDialItems: List<ShelfItem>,
+    mixesDialItems: List<ShelfItem>,
+    shelves: List<HomeShelf>,
+): List<Pair<ShelfItem, String>> {
+    val seen = HashSet<String>()
+    val out = ArrayList<Pair<ShelfItem, String>>(6)
+    fun push(item: ShelfItem, shelfTitle: String) {
+        if (out.size >= 6 || item.title.isBlank()) return
+        val key = item.videoId ?: item.browseId ?: item.title
+        if (seen.add(key)) out.add(item to shelfTitle)
+    }
+    shelves.firstOrNull { it.title.equals("Jump Back In", ignoreCase = true) }
+        ?.let { shelf -> shelf.items.forEach { push(it, shelf.title) } }
+    mixesDialItems.forEach { push(it, "Mixes") }
+    speedDialItems.forEach { push(it, "Quick Picks") }
+    shelves.forEach { shelf -> shelf.items.forEach { push(it, shelf.title) } }
+    return out
+}
+
+@Composable
+private fun SpotifyQuickAccessGrid(
+    entries: List<Pair<ShelfItem, String>>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    enableTilt: Boolean,
+    onItemClick: (ShelfItem, String) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER, vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        entries.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                pair.forEach { (item, shelfTitle) ->
+                    SpotifyQuickAccessTile(
+                        item = item,
+                        isCurrent = item.matchesCurrentlyPlaying(currentSong),
+                        isPlaying = isPlaying,
+                        enableTilt = enableTilt,
+                        onClick = { onItemClick(item, shelfTitle) },
+                        onLongPress = onItemLongPress?.let { cb -> { cb(item) } },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (pair.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpotifyQuickAccessTile(
+    item: ShelfItem,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    enableTilt: Boolean,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = RoundedCornerShape(6.dp)
+    val tileSurface = if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+    val tileBorder = if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
+    val specialTile = libraryTileStyle(item)
+
+    Row(
+        modifier = modifier
+            .height(56.dp)
+            .press3D(enabled = enableTilt)
+            .clip(shape)
+            .background(tileSurface)
+            .border(1.dp, tileBorder, shape)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .contextClick(onLongPress),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            if (specialTile != null) {
+                val palette = remember(specialTile.colors) { MeshPalette(specialTile.colors) }
+                MeshGradientBackground(
+                    palette = palette,
+                    trackKey = specialTile.key,
+                    continuous = false,
+                    blurRadius = 18.dp,
+                )
+                Icon(
+                    imageVector = specialTile.icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp).align(Alignment.Center),
+                )
+            } else {
+                AsyncImage(
+                    model = item.thumbnailUrl.artworkAt(ROW_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (isCurrent && isPlaying) {
+                SearchPlayingBars(Modifier.align(Alignment.Center))
+            }
+        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = if (isCurrent) PlayingAccent else MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun SpotifyHomeShelf(
+    shelf: HomeShelf,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    enableTilt: Boolean,
+    onItemClick: (ShelfItem, String) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val itemKeys = rememberShelfKeys(shelf.items)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = localizeShelfTitle(shelf.title),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(
+                start = PAGE_GUTTER,
+                end = PAGE_GUTTER,
+                top = 24.dp,
+                bottom = 12.dp,
+            ),
+        )
+        ShelfRow(
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            itemsIndexed(
+                items = shelf.items,
+                key = { index, _ -> itemKeys[index] },
+                contentType = { _, _ -> "spotify-card" },
+            ) { _, item ->
+                SpotifyShelfCard(
+                    item = item,
+                    isCurrent = item.matchesCurrentlyPlaying(currentSong),
+                    isPlaying = isPlaying,
+                    enableTilt = enableTilt,
+                    onClick = { onItemClick(item, shelf.title) },
+                    onLongPress = onItemLongPress?.let { cb -> { cb(item) } },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpotifyShelfCard(
+    item: ShelfItem,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    enableTilt: Boolean,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val cardShape = RoundedCornerShape(6.dp)
+    val specialTile = libraryTileStyle(item)
+    Column(
+        modifier = modifier
+            .width(156.dp)
+            .press3D(enabled = enableTilt)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .contextClick(onLongPress),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(cardShape)
+                .thumbnailBorder(cardShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            if (specialTile != null) {
+                val palette = remember(specialTile.colors) { MeshPalette(specialTile.colors) }
+                MeshGradientBackground(
+                    palette = palette,
+                    trackKey = specialTile.key,
+                    continuous = false,
+                    blurRadius = 24.dp,
+                )
+                Icon(
+                    imageVector = specialTile.icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(44.dp).align(Alignment.Center),
+                )
+            } else {
+                AsyncImage(
+                    model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (isCurrent && isPlaying) {
+                SearchPlayingBars(Modifier.align(Alignment.Center))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = if (isCurrent) PlayingAccent else MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val cleanSub = localizeCardSubtitle(item.subtitle)
+        if (cleanSub.isNotBlank() && !cleanSub.equals(item.title, ignoreCase = true)) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = cleanSub,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
