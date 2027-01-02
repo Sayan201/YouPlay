@@ -648,6 +648,10 @@ class PlaybackService : MediaLibraryService() {
     @Volatile
     private var isScreenInteractive = true
 
+    /** Per-player decoder and AudioTrack state so handoffs (`adoptPlayer*`) don't leave stale pipeline info. */
+    private val playerDecoderNames = java.util.WeakHashMap<ExoPlayer, String>()
+    private val playerAudioTrackConfigs = java.util.WeakHashMap<ExoPlayer, AudioSink.AudioTrackConfig>()
+
     /** Tracks whose automatic HQ retry budget expired for the current playback. */
     private val autoHqRetriesExhausted = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
@@ -2682,6 +2686,7 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
+        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -2689,6 +2694,8 @@ class PlaybackService : MediaLibraryService() {
         incoming.volume = 1f
         outgoing.stop()
         outgoing.clearMediaItems()
+        playerDecoderNames.remove(outgoing)
+        playerAudioTrackConfigs.remove(outgoing)
         outgoing.volume = 1f
 
         swappingMediaId = null
@@ -3120,16 +3127,53 @@ class PlaybackService : MediaLibraryService() {
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         ownsSession: Boolean,
-    ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
-        .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
-        .setLoadControl(farBufferingLoadControl())
-        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
-        .setHandleAudioBecomingNoisy(ownsSession)
-        // Back restarts the track once you're this far into it; only a
-        // press before that steps to the previous one.
-        .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)
-        .build()
+    ): ExoPlayer {
+        val exo = ExoPlayer.Builder(this)
+            .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
+            .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
+            .setLoadControl(farBufferingLoadControl())
+            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
+            .setHandleAudioBecomingNoisy(ownsSession)
+            // Back restarts the track once you're this far into it; only a
+            // press before that steps to the previous one.
+            .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)
+            .build()
+        exo.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long,
+            ) {
+                playerDecoderNames[exo] = decoderName
+            }
+
+            override fun onAudioTrackInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                audioTrackConfig: AudioSink.AudioTrackConfig,
+            ) {
+                playerAudioTrackConfigs[exo] = audioTrackConfig
+            }
+        })
+        return exo
+    }
+
+    private fun syncOutputStatusFrom(incoming: ExoPlayer) {
+        AudioOutputStatus.publishDecoder(playerDecoderNames[incoming])
+        playerAudioTrackConfigs[incoming]?.let { cfg ->
+            AudioOutputStatus.publishAudioTrack(
+                encoding = cfg.encoding,
+                sampleRateHz = cfg.sampleRate,
+                bufferSize = cfg.bufferSize,
+            )
+        }
+        incoming.audioFormat?.takeIf { it.sampleMimeType != null }?.let { fmt ->
+            currentAudioInputFormat = fmt
+            activeTrackIsDolbyAtmos = NerdStats.isDolbyAtmosMime(fmt.sampleMimeType)
+            applySpatialAudioEnabled()
+            applyOutputRoute()
+        }
+    }
 
     /**
      * Moves the session onto the player the crossfade has just started the
@@ -3161,6 +3205,7 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
+        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
 
@@ -5153,6 +5198,8 @@ class PlaybackService : MediaLibraryService() {
         standbyPlayer.stop()
         standbyPlayer.clearMediaItems()
         standbyPlayer.volume = 1f
+        playerDecoderNames.remove(standbyPlayer)
+        playerAudioTrackConfigs.remove(standbyPlayer)
     }
 
     /**
@@ -5181,6 +5228,7 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
+        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -5499,7 +5547,39 @@ class PlaybackService : MediaLibraryService() {
      * which the drift alone can eat. Held for seconds and then released with the
      * player.
      */
+    /**
+     * Lightweight renderers factory for the silent upgrade audition player:
+     * appends [FfmpegAudioRenderer] so ALAC (and other FFmpeg-decoded formats)
+     * pass audition without touching the main player's DSP/precision sink.
+     */
+    private fun auditionRenderersFactory(): DefaultRenderersFactory =
+        object : DefaultRenderersFactory(this) {
+            override fun buildAudioRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                super.buildAudioRenderers(
+                    context,
+                    extensionRendererMode,
+                    mediaCodecSelector,
+                    enableDecoderFallback,
+                    audioSink,
+                    eventHandler,
+                    eventListener,
+                    out,
+                )
+                out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
+            }
+        }
+
     private fun buildAuditionPlayer(meter: BandwidthMeter): ExoPlayer = ExoPlayer.Builder(this)
+        .setRenderersFactory(auditionRenderersFactory())
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setBandwidthMeter(meter)
         .setLoadControl(
