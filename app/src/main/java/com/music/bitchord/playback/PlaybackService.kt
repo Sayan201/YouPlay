@@ -41,6 +41,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
+import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.HttpDataSource
@@ -5573,7 +5574,12 @@ class PlaybackService : MediaLibraryService() {
         bytesLoaded: Long,
     ): Audition {
         audition.playerError?.let {
-            return Audition.Rejected("${it.errorCodeName} opening ${stream.format.summary}")
+            val details = listOfNotNull(it.message, it.cause?.message)
+                .filter(String::isNotBlank)
+                .distinct()
+                .joinToString(" | ")
+            val extra = if (details.isNotBlank()) " ($details)" else ""
+            return Audition.Rejected("${it.errorCodeName} opening ${stream.format.summary}$extra")
         }
         // The failure a mid-track swap cannot survive, and the one that never
         // raises an error: a replacement that came up short does not fail, it
@@ -5647,12 +5653,46 @@ class PlaybackService : MediaLibraryService() {
      * player.
      */
     /**
+     * Shared codec selector for both live playback and silent upgrade auditioning:
+     * - Routes `audio/alac` past vendor MediaCodec decoders (e.g. Qualcomm `c2.qti.alac.*`,
+     *   which fail with `C2_CORRUPTED` / `ERROR_CODE_DECODING_FAILED` on Apple Music ALAC)
+     *   so [FfmpegAudioRenderer] handles ALAC whenever FFmpeg reports support.
+     * - Keeps Samsung `c2.sec.flac.decoder` filtered out on float FLAC paths.
+     */
+    private fun appMediaCodecSelector(): MediaCodecSelector =
+        MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+            if (mimeType == MimeTypes.AUDIO_ALAC && FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_ALAC)) {
+                return@MediaCodecSelector emptyList()
+            }
+            val selector = if (mimeType == MimeTypes.AUDIO_FLAC) {
+                MediaCodecSelector.PREFER_SOFTWARE
+            } else {
+                MediaCodecSelector.DEFAULT
+            }
+            val candidates = selector.getDecoderInfos(
+                mimeType,
+                requiresSecureDecoder,
+                requiresTunnelingDecoder,
+            )
+            if (mimeType == MimeTypes.AUDIO_FLAC) {
+                candidates.filterNot { AudioOutputPolicy.isUnsafeFloatFlacDecoder(it.name) }
+            } else {
+                candidates
+            }
+        }
+
+    /**
      * Lightweight renderers factory for the silent upgrade audition player:
-     * appends [FfmpegAudioRenderer] so ALAC (and other FFmpeg-decoded formats)
-     * pass audition without touching the main player's DSP/precision sink.
+     * appends [FfmpegAudioRenderer] and applies [appMediaCodecSelector] so ALAC
+     * (and other FFmpeg-decoded formats) pass audition without touching the main
+     * player's DSP/precision sink.
      */
     private fun auditionRenderersFactory(): DefaultRenderersFactory =
         object : DefaultRenderersFactory(this) {
+            init {
+                setMediaCodecSelector(appMediaCodecSelector())
+            }
+
             override fun buildAudioRenderers(
                 context: Context,
                 extensionRendererMode: Int,
@@ -6858,26 +6898,7 @@ class PlaybackService : MediaLibraryService() {
             // embellishes it, since it is the only AudioTrack encoding Media3
             // will open that carries a 24-bit sample intact.
             setEnableAudioFloatOutput(configuredFloatOutput)
-            // c2.sec.flac.decoder produces one extra 232.2ms timestamp
-            // advance per decoded buffer when Media3 requests float PCM.
-            // Decode FLAC through the platform software codec on affected Samsung devices.
-            setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-                val selector = if (mimeType == MimeTypes.AUDIO_FLAC) {
-                    MediaCodecSelector.PREFER_SOFTWARE
-                } else {
-                    MediaCodecSelector.DEFAULT
-                }
-                val candidates = selector.getDecoderInfos(
-                    mimeType,
-                    requiresSecureDecoder,
-                    requiresTunnelingDecoder,
-                )
-                if (mimeType == MimeTypes.AUDIO_FLAC) {
-                    candidates.filterNot { AudioOutputPolicy.isUnsafeFloatFlacDecoder(it.name) }
-                } else {
-                    candidates
-                }
-            }
+            setMediaCodecSelector(appMediaCodecSelector())
         }
 
         // FFmpeg after the MediaCodec renderer, so it only gets a track no

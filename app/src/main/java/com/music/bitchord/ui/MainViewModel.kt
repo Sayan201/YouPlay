@@ -2349,7 +2349,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             AppSettings.hiddenHomeShelves.drop(1).collect { publishHome() }
         }
         viewModelScope.launch {
-            AppSettings.ytmAlgorithmEnabled.drop(1).collect { loadHome() }
+            AppSettings.ytmAlgorithmEnabled.drop(1).collect {
+                selectHomeMood(HomeMood.ALL)
+                loadHome()
+            }
         }
         viewModelScope.launch {
             AppSettings.spotifySpdcToken.drop(1).collect {

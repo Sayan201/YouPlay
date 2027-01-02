@@ -75,6 +75,9 @@ public final class FfmpegAudioDecoder
     }
     checkNotNull(format.sampleMimeType);
     codecName = checkNotNull(FfmpegLibrary.getCodecName(format.sampleMimeType));
+    if (MimeTypes.AUDIO_ALAC.equals(format.sampleMimeType) && format.initializationData.isEmpty()) {
+      throw new FfmpegDecoderException("Missing ALAC initialization data.");
+    }
     extraData = getExtraData(format.sampleMimeType, format.initializationData);
     encoding = outputFloat ? C.ENCODING_PCM_FLOAT : C.ENCODING_PCM_16BIT;
     outputBufferSize =
@@ -218,6 +221,15 @@ public final class FfmpegAudioDecoder
     // https://ffmpeg.org/doxygen/0.6/alac_8c.html
     // https://github.com/macosforge/alac/blob/master/ALACMagicCookieDescription.txt
     byte[] magicCookie = initializationData.get(0);
+    // Avoid double-wrapping containers that already supply a full `alac` atom box
+    // (4-byte size + "alac" + 4-byte version/flags + 24-byte ALACSpecificConfig).
+    if (magicCookie.length >= 36
+        && magicCookie[4] == 'a'
+        && magicCookie[5] == 'l'
+        && magicCookie[6] == 'a'
+        && magicCookie[7] == 'c') {
+      return magicCookie;
+    }
     int alacAtomLength = 12 + magicCookie.length;
     ByteBuffer alacAtom = ByteBuffer.allocate(alacAtomLength);
     alacAtom.putInt(alacAtomLength);

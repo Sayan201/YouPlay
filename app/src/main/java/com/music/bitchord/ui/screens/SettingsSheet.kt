@@ -522,9 +522,9 @@ private fun SettingsHub(
                     SettingsSection.COVER -> "cover artwork animation fade 3d canvas spotify fullscreen"
                     SettingsSection.MINIPLAYER -> ""
                     SettingsSection.PLAYER_STYLE -> "player style wave progress scrubber you wave aurora silk ios comet samy wave"
-                    SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe youtube music algorithm ytm recommendations suggestions"
+                    SettingsSection.SHELVES -> "preferences your preferences content shelves home your space speed dial quick picks top picks remixes videos arrangement customize melody replay hide show library square prefer music swipe"
                     SettingsSection.ALGORITHM -> "algorithm home feed recommendations youtube youtube music ytm spotify home page canvas autoplay radio shelves"
-                    SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats youtube music algorithm ytm radio suggestions sponsorblock sponsor skip non-music intro outro"
+                    SettingsSection.PLAYER -> "playback player queue lyrics miniplayer animation speed expand minimize fast smooth artwork sleeve full bleed canvas spotify mesh gradient volume bar song status seek nerd stats sponsorblock sponsor skip non-music intro outro"
                     SettingsSection.LOCK_SCREEN -> "lock screen lockscreen keyguard clock flashlight torch artwork canvas overlay swipe unlock paused awake seekbar progress you wave comet samy wave"
                     SettingsSection.LYRICS -> "lyrics typography font style scale size alignment center left sync syllable source translation"
                     SettingsSection.AUDIO -> "audio quality streaming wifi cellular premium opus 256 774 crossfade smart fade automix dolby atmos spatial equalizer usb dac loudness normalization silence smooth pause play resume fade extra low volume quiet 85% hide ai music artificial slop filter"
@@ -1487,14 +1487,6 @@ private fun rememberGlobalSettings(): List<GlobalSettingItem> {
             icon = Icons.Rounded.ViewAgenda,
             queryTarget = stringResource(R.string.show_replay_in_library),
             keywords = listOf("replay", "library", "show", "hide", "cards", "stats"),
-        ),
-        GlobalSettingItem(
-            title = stringResource(R.string.ytm_algorithm_title),
-            subtitle = stringResource(R.string.ytm_algorithm_desc),
-            section = SettingsSection.SHELVES,
-            icon = Icons.Rounded.AutoAwesome,
-            queryTarget = stringResource(R.string.ytm_algorithm_title),
-            keywords = listOf("youtube music", "algorithm", "ytm", "recommendations", "suggestions", "radio", "home"),
         ),
         GlobalSettingItem(
             title = stringResource(R.string.algorithm_youtube_option),
