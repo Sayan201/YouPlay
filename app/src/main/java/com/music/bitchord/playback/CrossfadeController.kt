@@ -299,6 +299,7 @@ class CrossfadeController(
      * being allowed to lose the appended tracks — see [reconcileQueue].
      */
     private var queuedItemCount = 0
+    private var armedQueueKeys: List<String> = emptyList()
 
     /**
      * The outgoing player, while it is held at the end of its own track — see
@@ -1365,6 +1366,7 @@ class CrossfadeController(
 
         val items = (0 until out.mediaItemCount).map { out.getMediaItemAt(it) }
         queuedItemCount = items.size
+        armedQueueKeys = items.map(::queuePrefixKey)
         if (smart && !audition) armAutoMixVisual(out.currentMediaItemIndex, nextIndex, items)
 
         Log.d(
@@ -1625,11 +1627,48 @@ class CrossfadeController(
      * [listener] has already bailed the transition for it.
      */
     private fun reconcileQueue(out: ExoPlayer, into: ExoPlayer) {
-        val appended = (queuedItemCount until out.mediaItemCount).map { out.getMediaItemAt(it) }
-        if (appended.isEmpty()) return
-        into.addMediaItems(appended)
+        if (queuePrefixIntact(out, into)) {
+            val appended = (queuedItemCount until out.mediaItemCount).map { out.getMediaItemAt(it) }
+            if (appended.isEmpty()) return
+            into.addMediaItems(appended)
+            queuedItemCount = out.mediaItemCount
+            Log.d(TAG, "reconciled ${appended.size} appended item(s) onto the incoming player")
+            return
+        }
+        val intoEntryId = into.currentMediaItem?.queueEntryId
+        val tail = (out.currentMediaItemIndex + 1 until out.mediaItemCount)
+            .map { out.getMediaItemAt(it) }
+            .let { list ->
+                val matchAt = if (intoEntryId != null) {
+                    list.indexOfFirst { it.queueEntryId == intoEntryId }
+                } else {
+                    val intoId = into.currentMediaItem?.mediaId
+                    if (intoId != null && list.firstOrNull()?.mediaId == intoId) 0 else -1
+                }
+                if (matchAt >= 0) list.filterIndexed { i, _ -> i != matchAt } else list
+            }
+        val removeFrom = into.currentMediaItemIndex + 1
+        if (into.mediaItemCount > removeFrom) {
+            into.removeMediaItems(removeFrom, into.mediaItemCount)
+        }
+        if (tail.isNotEmpty()) {
+            into.addMediaItems(tail)
+        }
         queuedItemCount = out.mediaItemCount
-        Log.d(TAG, "reconciled ${appended.size} appended item(s) onto the incoming player")
+        Log.d(TAG, "reconciled edited queue (${tail.size} upcoming item(s)) onto the incoming player")
+    }
+
+    private fun queuePrefixKey(item: MediaItem): String =
+        "${item.queueEntryId ?: item.mediaId}|${item.localConfiguration?.mimeType.orEmpty()}"
+
+    private fun queuePrefixIntact(out: ExoPlayer, into: ExoPlayer): Boolean {
+        if (armedQueueKeys.isEmpty()) return true
+        if (out.mediaItemCount < armedQueueKeys.size) return false
+        if (out.nextMediaItemIndex != into.currentMediaItemIndex) return false
+        for (i in armedQueueKeys.indices) {
+            if (queuePrefixKey(out.getMediaItemAt(i)) != armedQueueKeys[i]) return false
+        }
+        return true
     }
 
     /**
@@ -1992,6 +2031,7 @@ class CrossfadeController(
         incoming = null
         handedOff = false
         queuedItemCount = 0
+        armedQueueKeys = emptyList()
         incomingCueTimeMs = 0L
         incomingPlaybackRate = 1.0
         outgoingPlaybackRate = 1.0
@@ -2003,11 +2043,17 @@ class CrossfadeController(
 
     /** Still a next track, still playing, still switched on — by whichever setting armed this one. */
     private fun stillWorthFading(): Boolean {
+        if (SleepTimer.afterTrack.value) return false
+        val out = outgoing
+        val into = incoming
+        if (out != null && into != null && !handedOff && !queuePrefixIntact(out, into)) {
+            return false
+        }
         val stillOn = if (smartFadeActive) {
             val stretchesTempo = incomingPlaybackRate != 1.0 || outgoingPlaybackRate != 1.0
             AppSettings.activeSmartFadeEnabled.value && (!stretchesTempo || AppSettings.activeAutomixTempoMatching.value)
         } else configuredFadeMs() > 0L
-        return stillOn && (outgoing ?: active()).hasNextMediaItem()
+        return stillOn && (out ?: active()).hasNextMediaItem()
     }
 
     /**
