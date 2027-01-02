@@ -2179,9 +2179,9 @@
     <string name="settings_algorithm">算法</string>
     <string name="algorithm_section_subtitle">选择应用遵循的首页信息流与推荐算法</string>
     <string name="algorithm_youtube_option">YouTube 首页与算法</string>
-    <string name="algorithm_youtube_option_desc">使用 YouTube Music 首页分区与「接下来播放」电台</string>
+    <string name="algorithm_youtube_option_desc">使用 YouTube Music 首页栏目与「接下来播放」电台</string>
     <string name="algorithm_spotify_option">Spotify 首页与算法</string>
-    <string name="algorithm_spotify_option_desc">使用 Spotify 首页分区、动态背景与自动播放（未登录时回退到 YouTube）</string>
+    <string name="algorithm_spotify_option_desc">使用 Spotify 首页栏目、动态背景与自动播放（未登录时回退到 YouTube）</string>
 
     <!-- Add-on features -->
     <string name="addon_features">插件功能</string>

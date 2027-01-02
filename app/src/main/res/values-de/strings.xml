@@ -2203,9 +2203,9 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
     <string name="settings_algorithm">Algorithmus</string>
     <string name="algorithm_section_subtitle">Wähle, welchem Startfeed und Empfehlungsalgorithmus die App folgt</string>
     <string name="algorithm_youtube_option">YouTube-Startseite &amp; Algorithmus</string>
-    <string name="algorithm_youtube_option_desc">Verwendet YouTube Music-Regale auf der Startseite und „Nächster Titel“-Radio</string>
+    <string name="algorithm_youtube_option_desc">Verwendet YouTube Music-Startseiten-Bereiche und „Nächster Titel“-Radio</string>
     <string name="algorithm_spotify_option">Spotify-Startseite &amp; Algorithmus</string>
-    <string name="algorithm_spotify_option_desc">Verwendet Spotify-Regale, Canvas-Hintergrund und Autoplay (fällt abgemeldet auf YouTube zurück)</string>
+    <string name="algorithm_spotify_option_desc">Verwendet Spotify-Startseiten-Bereiche, Canvas-Hintergrund und Autoplay (fällt abgemeldet auf YouTube zurück)</string>
 
     <!-- Add-on features -->
     <string name="addon_features">Add-on-Funktionen</string>

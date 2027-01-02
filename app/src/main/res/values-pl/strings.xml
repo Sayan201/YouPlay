@@ -2295,7 +2295,7 @@
     <!-- Add-on features -->
     <string name="addon_features">Funkcje dodatków</string>
     <string name="direct_source_stream">Bezpośredni strumień źródła</string>
-    <string name="direct_source_stream_subtitle">Odtwarzaj najpierw bezpośrednio z najwyżej ocenianego dodatku (wyłącza płynne ulepszanie)</string>
+    <string name="direct_source_stream_subtitle">Odtwarzaj najpierw bezpośrednio z dodatku o najwyższym priorytecie (wyłącza płynne ulepszanie)</string>
     <string name="direct_source_stream_in_party">Wyłączone podczas imprezy Listen Together</string>
     <string name="seamless_quality_upgrade">Płynne ulepszanie jakości</string>
     <string name="seamless_quality_upgrade_subtitle">Rozpocznij szybko i ulepszaj w tle (wyłącza bezpośredni strumień źródła)</string>

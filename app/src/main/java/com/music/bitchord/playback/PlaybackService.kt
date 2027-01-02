@@ -42,6 +42,7 @@ import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -1788,11 +1789,18 @@ class PlaybackService : MediaLibraryService() {
         // well would not override that — OkHttpDataSource *appends* the
         // factory's agent after the request's, and the fetch would go out
         // carrying two contradictory User-Agent headers.
+        val httpUpstreamFactory =
+            ChunkedDataSource.Factory(OkHttpDataSource.Factory(Http.client), STREAM_CHUNK_BYTES)
         val resolvingFactory = ResolvingDataSource.Factory(
-            // Innermost, so it chunks the real googlevideo URL the resolver
-            // above has already substituted in — see [ChunkedDataSource] for
-            // why an open-ended read of one is worth avoiding.
-            ChunkedDataSource.Factory(OkHttpDataSource.Factory(Http.client), STREAM_CHUNK_BYTES),
+            // Route file:// (e.g. Tidal's local DASH .mpd manifests written by
+            // LosslessStore.manifestFile) to FileDataSource while keeping HTTP(S)
+            // streams on ChunkedDataSource(OkHttpDataSource).
+            DataSource.Factory {
+                HttpOrFileDataSource(
+                    http = httpUpstreamFactory.createDataSource(),
+                    file = FileDataSource(),
+                )
+            },
         ) { dataSpec ->
             // Wrapped rather than folded into the resolver above so the record
             // is made in one place for every branch of it, and made from what
@@ -5761,19 +5769,40 @@ class PlaybackService : MediaLibraryService() {
         // and only fall back to YouTube once they have had their window. The
         // YouTube leg is not even started, so the track starts on the FLAC.
         val direct = SourceResolver.directSourceActive()
+        // Wait briefly for higher-ranked sources before falling back to YouTube.
+        // "Prefer instant playback" tightens the wait; turning it off gives
+        // lossless addons more time before YouTube answers instead.
+        val waitMs = when {
+            direct -> if (AppSettings.preferInstantPlayback.value) {
+                DIRECT_SOURCE_INSTANT_WAIT_MS
+            } else {
+                DIRECT_SOURCE_LOOKUP_MS
+            }
+            AppSettings.preferInstantPlayback.value -> SOURCE_WAIT_START_MS
+            else -> SOURCE_WAIT_LOSSLESS_MS
+        }
+        val deadlineOutcome = if (direct) CompletableDeferred<SourceStream?>() else null
         // Both legs are parented to the service's scope rather than to the
         // caller, so neither inherits whose track this is — see
         // [TrackLog.about]. Without it the module walk and the client walk both
         // log from a scope that knows nothing, which is most of what a resolve
         // has to say about itself.
         val lookup = scope.async(Dispatchers.IO + TrackLog.about(videoId)) {
-            withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
-                val resolvedTarget = target.copy(videoId = target.videoId ?: videoId)
-                if (direct) {
-                    SourceResolver.directSubstituteForYouTube(resolvedTarget)
-                } else {
-                    SourceResolver.substituteForYouTube(resolvedTarget)
+            try {
+                withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
+                    val resolvedTarget = target.copy(videoId = target.videoId ?: videoId)
+                    if (direct) {
+                        SourceResolver.directSubstituteForYouTube(
+                            target = resolvedTarget,
+                            waitMs = waitMs,
+                            onDeadline = { bestReady -> deadlineOutcome?.complete(bestReady) },
+                        )
+                    } else {
+                        SourceResolver.substituteForYouTube(resolvedTarget)
+                    }
                 }
+            } finally {
+                deadlineOutcome?.complete(null)
             }
         }
         // Started now rather than after the modules have had their say, and
@@ -5788,21 +5817,11 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        // Wait briefly for higher-ranked sources (e.g. JioSaavn) before falling back
-        // to YouTube on cold starts so the track starts cleanly on the better master
-        // with zero mid-song mismatch. Returns immediately if sources miss/finish early.
-        // "Prefer instant playback" tightens the wait; turning it off gives
-        // lossless addons more time before YouTube answers instead.
-        val waitMs = when {
-            direct -> if (AppSettings.preferInstantPlayback.value) {
-                DIRECT_SOURCE_INSTANT_WAIT_MS
-            } else {
-                DIRECT_SOURCE_LOOKUP_MS
-            }
-            AppSettings.preferInstantPlayback.value -> SOURCE_WAIT_START_MS
-            else -> SOURCE_WAIT_LOSSLESS_MS
+        val waitedForSource = if (direct) {
+            deadlineOutcome!!.await()
+        } else {
+            withTimeoutOrNull(waitMs) { lookup.await() }
         }
-        val waitedForSource = withTimeoutOrNull(waitMs) { lookup.await() }
         val quick: SourceStream? = if (waitedForSource != null) {
             waitedForSource
         } else if (direct) {
@@ -10052,6 +10071,39 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private class OfflineModeException(message: String) : java.io.IOException(message)
+
+    /** Dispatches resolved `file://` manifests (e.g. Tidal `.mpd`) to [FileDataSource] and HTTP(S) to [http]. */
+    private class HttpOrFileDataSource(
+        private val http: DataSource,
+        private val file: FileDataSource,
+    ) : DataSource {
+        private var active: DataSource? = null
+
+        override fun addTransferListener(transferListener: TransferListener) {
+            http.addTransferListener(transferListener)
+            file.addTransferListener(transferListener)
+        }
+
+        override fun open(dataSpec: DataSpec): Long {
+            val chosen = if (dataSpec.uri.scheme == "file") file else http
+            active = chosen
+            return chosen.open(dataSpec)
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            active?.read(buffer, offset, length) ?: C.RESULT_END_OF_INPUT
+
+        override fun getUri(): Uri? = active?.uri
+
+        override fun getResponseHeaders(): Map<String, List<String>> =
+            active?.responseHeaders ?: emptyMap()
+
+        override fun close() {
+            val current = active
+            active = null
+            current?.close()
+        }
+    }
 }
 
 private fun flushEpisodeProgressNow(exoPlayer: Player?, overridePosMs: Long? = null) {

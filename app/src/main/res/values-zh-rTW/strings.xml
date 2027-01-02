@@ -2179,9 +2179,9 @@
     <string name="settings_algorithm">演算法</string>
     <string name="algorithm_section_subtitle">選擇應用程式採用的首頁動態與推薦演算法</string>
     <string name="algorithm_youtube_option">YouTube 首頁與演算法</string>
-    <string name="algorithm_youtube_option_desc">使用 YouTube Music 首頁書架與「接下來播放」電台</string>
+    <string name="algorithm_youtube_option_desc">使用 YouTube Music 首頁欄目與「接下來播放」電台</string>
     <string name="algorithm_spotify_option">Spotify 首頁與演算法</string>
-    <string name="algorithm_spotify_option_desc">使用 Spotify 首頁書架、動態背景與自動播放（未登入時改用 YouTube）</string>
+    <string name="algorithm_spotify_option_desc">使用 Spotify 首頁欄目、動態背景與自動播放（未登入時改用 YouTube）</string>
 
     <!-- Add-on features -->
     <string name="addon_features">外掛功能</string>

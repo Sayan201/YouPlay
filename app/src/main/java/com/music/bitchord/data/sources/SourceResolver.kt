@@ -238,20 +238,33 @@ object SourceResolver {
 
     /**
      * Rank-ordered lookup for Direct Source Stream. Queries [directAddons]
-     * together so a miss on rank 1 doesn't stall rank 2, but awaits results
-     * strictly in user rank order so a faster lower-ranked source can never
-     * cancel a slower higher-ranked addon.
+     * together so a miss on rank 1 doesn't stall rank 2, awaits results
+     * strictly in user rank order during [waitMs], and when the window expires
+     * invokes [onDeadline] with the highest-ranked stream already completed
+     * (or null to let YouTube start while remaining addons finish in rank order).
      */
-    suspend fun directSubstituteForYouTube(target: TrackMatcher.Target): SourceStream? {
-        if (target.title.isBlank() || target.isVideo || target.isLive) return null
+    suspend fun directSubstituteForYouTube(
+        target: TrackMatcher.Target,
+        waitMs: Long,
+        onDeadline: (SourceStream?) -> Unit = {},
+    ): SourceStream? {
+        if (target.title.isBlank() || target.isVideo || target.isLive) {
+            onDeadline(null)
+            return null
+        }
         val addons = directAddons()
-        if (addons.isEmpty()) return null
+        if (addons.isEmpty()) {
+            onDeadline(null)
+            return null
+        }
         val request = requestForNow()
         val (source, stream) = firstInRankOrder(
             sources = addons,
             target = target,
             request = request,
             waitForAll = !AppSettings.preferInstantPlayback.value,
+            deadlineMs = waitMs,
+            onDeadline = onDeadline,
         ) ?: return null
         TrackLog.d(
             TAG,
@@ -266,18 +279,74 @@ object SourceResolver {
         target: TrackMatcher.Target,
         request: StreamRequest,
         waitForAll: Boolean = false,
+        deadlineMs: Long = Long.MAX_VALUE,
+        onDeadline: (SourceStream?) -> Unit = {},
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
-        val running = sources.map { source ->
-            source to async { matchAndStream(source, target, request, waitForAll = waitForAll) }
+        val reported = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun report(stream: SourceStream?) {
+            if (reported.compareAndSet(false, true)) onDeadline(stream)
+        }
+        val completed = java.util.concurrent.atomic.AtomicReferenceArray<SourceStream?>(sources.size)
+        val running = sources.mapIndexed { index, source ->
+            async {
+                val stream = matchAndStream(source, target, request, waitForAll = waitForAll)
+                if (stream != null) completed.set(index, stream)
+                stream
+            }
+        }
+        val deadlineNanos = if (deadlineMs == Long.MAX_VALUE) {
+            Long.MAX_VALUE
+        } else {
+            System.nanoTime() + deadlineMs.coerceAtLeast(0L) * 1_000_000L
         }
         try {
-            for ((source, deferred) in running) {
-                val stream = deferred.await()
-                if (stream != null) return@coroutineScope source to stream
+            var nextIndex = 0
+            while (nextIndex < running.size) {
+                if (deadlineNanos == Long.MAX_VALUE) {
+                    val stream = running[nextIndex].await()
+                    if (stream != null) {
+                        report(stream)
+                        return@coroutineScope sources[nextIndex] to stream
+                    }
+                    nextIndex++
+                    continue
+                }
+                val remainingMs = (deadlineNanos - System.nanoTime()) / 1_000_000L
+                if (remainingMs <= 0L) break
+                val hit = kotlinx.coroutines.withTimeoutOrNull(remainingMs) {
+                    true to running[nextIndex].await()
+                } ?: break
+                val stream = hit.second
+                if (stream != null) {
+                    report(stream)
+                    return@coroutineScope sources[nextIndex] to stream
+                }
+                nextIndex++
+            }
+            if (nextIndex >= running.size) {
+                report(null)
+                return@coroutineScope null
+            }
+            // Window expired with rank `nextIndex` still pending: pick the
+            // highest-ranked completed stream before falling back to YouTube.
+            for (i in nextIndex until running.size) {
+                val ready = completed.get(i)
+                if (ready != null) {
+                    report(ready)
+                    return@coroutineScope sources[i] to ready
+                }
+            }
+            report(null)
+            for (i in nextIndex until running.size) {
+                val stream = running[i].await()
+                if (stream != null) {
+                    return@coroutineScope sources[i] to stream
+                }
             }
             null
         } finally {
-            running.forEach { (_, deferred) -> deferred.cancel() }
+            report(null)
+            running.forEach { it.cancel() }
         }
     }
 
