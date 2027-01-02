@@ -2197,4 +2197,6 @@ Durch das Aktivieren stimmst du diesen Bedingungen zu.</string>
         <item quantity="one">%1$d verfügbar</item>
         <item quantity="other">%1$d verfügbar</item>
     </plurals>
+    <string name="play_video">Video abspielen</string>
+    <string name="hide_video">Video ausblenden</string>
 </resources>

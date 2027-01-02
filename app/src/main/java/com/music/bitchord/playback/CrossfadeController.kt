@@ -197,6 +197,13 @@ class CrossfadeController(
      * [Phase.IDLE] is the only phase that can still be preempted for free.
      */
     private val versionSwapActive: () -> Boolean = { false },
+    /**
+     * Called when the standby player fails while arming the incoming track.
+     * Returning `true` means the caller cleared/refused the failing substitute
+     * so the next tick may re-arm on the fallback source instead of giving up
+     * on the crossfade for this pair.
+     */
+    private val onArmError: (MediaItem, PlaybackException) -> Boolean = { _, _ -> false },
     private val audition: Boolean = false,
 ) {
 
@@ -750,11 +757,33 @@ class CrossfadeController(
         }
     }
 
+    /** Last `(current->next)` pair whose standby arm failed with no fallback left. */
+    private var failedArmKey: String? = null
+
+    private fun currentArmKey(): String? {
+        val player = active()
+        val currentId = player.currentMediaItem?.mediaId ?: return null
+        val nextIndex = player.nextMediaItemIndex
+        if (nextIndex == C.INDEX_UNSET) return null
+        val nextId = player.getMediaItemAt(nextIndex).mediaId
+        return "$currentId->$nextId"
+    }
+
     private val incomingListener = object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
             if (phase == Phase.ARMING) {
-                Log.w(TAG, "standby failed while arming (${error.errorCodeName}); releasing hold")
+                val failedItem = incoming?.currentMediaItem
+                val canRetry = failedItem != null && onArmError(failedItem, error)
+                val pairKey = currentArmKey()
+                Log.w(
+                    TAG,
+                    "standby failed while arming (${error.errorCodeName}); " +
+                        if (canRetry) "retrying on fallback" else "releasing hold",
+                )
                 bail()
+                if (!canRetry) {
+                    failedArmKey = pairKey
+                }
             }
         }
     }
@@ -789,7 +818,7 @@ class CrossfadeController(
                 tick()
                 delay(
                     when (phase) {
-                        Phase.IDLE -> IDLE_STEP_MS
+                        Phase.IDLE -> if (active().isPlaying) IDLE_STEP_MS else PAUSED_IDLE_STEP_MS
                         Phase.ARMING -> ARM_STEP_MS
                         Phase.FADING -> FADE_STEP_MS
                         Phase.SLEEP_FADE -> FADE_STEP_MS
@@ -1305,6 +1334,11 @@ class CrossfadeController(
         if (out === into) return false
         val nextIndex = out.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return false
+        val pairKey = currentArmKey()
+        if (failedArmKey != null && failedArmKey != pairKey) {
+            failedArmKey = null
+        }
+        if (pairKey != null && failedArmKey == pairKey) return false
         // The last blend's stretch, if it is somehow still easing off: this
         // player is about to be the outgoing side of a new one.
         endEase(clickless = false)
@@ -3178,6 +3212,7 @@ class CrossfadeController(
         const val TEMPO_TOLERANCE = 0.005f
 
         const val IDLE_STEP_MS = 250L
+        const val PAUSED_IDLE_STEP_MS = 1_000L
 
         /**
          * Arming only waits on a buffer now — nothing is being converged — so

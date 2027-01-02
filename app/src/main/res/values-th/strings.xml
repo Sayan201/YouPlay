@@ -2177,4 +2177,6 @@
     <plurals name="download_probe_available_count">
         <item quantity="other">พร้อมใช้ %1$d รายการ</item>
     </plurals>
+    <string name="play_video">เล่นวิดีโอ</string>
+    <string name="hide_video">ซ่อนวิดีโอ</string>
 </resources>

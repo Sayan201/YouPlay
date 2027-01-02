@@ -168,11 +168,12 @@ object ListeningRecorder {
     /**
      * The most a single tick may contribute.
      *
-     * A shade over the sampler's interval, so an ordinary tick that arrived late
-     * — a busy main thread, a device coming out of doze — is still counted in
-     * full, while the unbounded gap across a pause is not.
+     * A shade over the screen-off sampler's 10s interval (and comfortably over
+     * the 5s screen-on interval), so ordinary ticks that arrive late — a busy
+     * main thread, a device coming out of doze — are still counted in full,
+     * while unbounded gaps across a pause are not.
      */
-    private const val MAX_STEP_MS = 8_000L
+    private const val MAX_STEP_MS = 15_000L
 
     /** Under half a minute is not a listen, however it ended. */
     private const val PLAY_FLOOR_MS = 30_000L

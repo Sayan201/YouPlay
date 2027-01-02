@@ -325,13 +325,16 @@ fun NowPlayingScreen(
     val podcastVideoEnabled by PlayerPlatform.host.podcastVideoEnabled.collectAsStateWithLifecycle()
     val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
     val noPictureIds by PlayerPlatform.host.musicVideoNoPictureIds.collectAsStateWithLifecycle()
+    val videoOverrideId by PlayerPlatform.host.musicVideoOverrideId.collectAsStateWithLifecycle()
     val isPodcastEpisode = song.isEpisode && !song.isAudiobook
     val videoMode = if (isPodcastEpisode) {
         PlayerPlatform.host.musicVideoSupported &&
             podcastVideoEnabled &&
             song.videoId !in noPictureIds
     } else {
-        showsMusicVideo(song) && song.videoId !in noPictureIds
+        (song.isLive || videoOverrideId == song.videoId) &&
+            showsMusicVideo(song) &&
+            song.videoId !in noPictureIds
     }
     val videoFullBleed by PlayerSettings.videoFullBleed.collectAsStateWithLifecycle()
     val videoFill by PlayerSettings.videoFill.collectAsStateWithLifecycle()

@@ -16,6 +16,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -27,6 +28,7 @@ import java.lang.ref.WeakReference
 /** Lightweight summary of an active notification shown on the lock screen player. */
 internal data class LockScreenNotifItem(
     val key: String,
+    val packageName: String = "",
     val appLabel: String,
     val title: String,
     val text: String,
@@ -43,11 +45,48 @@ internal object LockScreenNotifications {
     private val _items = MutableStateFlow<List<LockScreenNotifItem>>(emptyList())
     val items: StateFlow<List<LockScreenNotifItem>> = _items.asStateFlow()
 
+    private val _connected = MutableStateFlow(false)
+    val connected: StateFlow<Boolean> = _connected.asStateFlow()
+
     @Volatile
     private var serviceRef: WeakReference<LockScreenNotificationService>? = null
 
     private val dismissedLock = Any()
     private val dismissedKeys = HashSet<String>()
+
+    @Volatile
+    private var lastRebindAttemptElapsedMs = -1L
+    private val rebindLock = Any()
+    private const val REBIND_THROTTLE_MS = 15_000L
+
+    /**
+     * Asks Android to rebind [LockScreenNotificationService] if permission is granted
+     * but disconnected.
+     *
+     * @return `0L` when already connected, no access, or a rebind was just requested;
+     *   otherwise the remaining throttle duration in milliseconds before retrying.
+     */
+    fun ensureBound(context: Context): Long {
+        if (serviceRef?.get() != null || !hasAccess(context)) return 0L
+        val remainingMs = synchronized(rebindLock) {
+            val now = SystemClock.elapsedRealtime()
+            val last = lastRebindAttemptElapsedMs
+            val elapsed = now - last
+            if (last >= 0L && elapsed >= 0L && elapsed < REBIND_THROTTLE_MS) {
+                REBIND_THROTTLE_MS - elapsed
+            } else {
+                lastRebindAttemptElapsedMs = now
+                0L
+            }
+        }
+        if (remainingMs > 0L) return remainingMs
+        runCatching {
+            NotificationListenerService.requestRebind(
+                ComponentName(context, LockScreenNotificationService::class.java),
+            )
+        }
+        return 0L
+    }
 
     fun hasAccess(context: Context): Boolean {
         val enabled = Settings.Secure.getString(
@@ -85,6 +124,7 @@ internal object LockScreenNotifications {
 
     internal fun onConnected(service: LockScreenNotificationService?) {
         serviceRef = service?.let(::WeakReference)
+        _connected.value = service != null
         if (service == null) _items.value = emptyList()
     }
 
@@ -124,7 +164,7 @@ class LockScreenNotificationService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        LockScreenNotifications.clear()
+        LockScreenNotifications.onConnected(null)
         super.onDestroy()
     }
 
@@ -181,6 +221,7 @@ class LockScreenNotificationService : NotificationListenerService() {
                 }
                 LockScreenNotifItem(
                     key = sbn.key,
+                    packageName = sbn.packageName,
                     appLabel = appLabel,
                     title = safeTitle,
                     text = safeText,
@@ -195,6 +236,6 @@ class LockScreenNotificationService : NotificationListenerService() {
     }
 
     private companion object {
-        const val MAX_NOTIFICATIONS = 2
+        const val MAX_NOTIFICATIONS = 5
     }
 }

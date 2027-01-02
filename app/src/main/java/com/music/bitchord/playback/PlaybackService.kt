@@ -644,6 +644,17 @@ class PlaybackService : MediaLibraryService() {
      */
     private var activeTrackIsDolbyAtmos = false
 
+    /** Updated by [screenStateReceiver] to throttle non-essential work while the screen is off. */
+    @Volatile
+    private var isScreenInteractive = true
+
+    /** Per-player decoder and AudioTrack state so handoffs (`adoptPlayer*`) don't leave stale pipeline info. */
+    private val playerDecoderNames = java.util.WeakHashMap<ExoPlayer, String>()
+    private val playerAudioTrackConfigs = java.util.WeakHashMap<ExoPlayer, AudioSink.AudioTrackConfig>()
+
+    /** Tracks whose automatic HQ retry budget expired for the current playback. */
+    private val autoHqRetriesExhausted = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     private var activeFilter: TransitionFilterProcessor = transitionFilterA
     private var spareFilter: TransitionFilterProcessor = transitionFilterB
 
@@ -978,6 +989,17 @@ class PlaybackService : MediaLibraryService() {
             if (!isPlaying) {
                 ListeningRecorder.onStopped()
                 flushEpisodeProgressNow(exoPlayer)
+            } else if (song != null &&
+                !song.isAudiobook &&
+                !song.isEpisode &&
+                !com.music.bitchord.data.podcasts.KnownEpisodes.contains(song.videoId) &&
+                !song.isLive &&
+                !StreamResolver.isKnownLive(song.videoId)
+            ) {
+                // Anchor the recorder clock immediately on resume so up to
+                // PAUSED_PROGRESS_SAMPLE_MS of listening isn't dropped waiting
+                // for the next sampler tick.
+                ListeningRecorder.onSample(song, exoPlayer.duration)
             }
 
             // ListenBrainz: "now playing" on play/resume too, not just on
@@ -1392,6 +1414,7 @@ class PlaybackService : MediaLibraryService() {
 
         // Lock screen player: appears over the keyguard when the screen goes off
         // during playback and clears when unlocked.
+        isScreenInteractive = (getSystemService(POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false
         androidx.core.content.ContextCompat.registerReceiver(
             this,
             screenStateReceiver,
@@ -2063,7 +2086,71 @@ class PlaybackService : MediaLibraryService() {
                 loudnessB.setBlendTrim(trim)
             },
             versionSwapActive = { versionSwapJob?.isActive == true },
+            onArmError = ::handleCrossfadeArmError,
         ).apply { studioEdit = { automixStudio?.livePlan(it) ?: it.automatic } }
+
+    /**
+     * When the standby player fails while arming a crossfade on a substituted
+     * source (e.g. HTTP 502/503/504), record any gateway outage, refuse that
+     * substitute for this track, and let [CrossfadeController] re-arm on YouTube.
+     *
+     * @return true when a failing substitute was cleared for a fallback re-arm.
+     */
+    private fun handleCrossfadeArmError(item: MediaItem, error: PlaybackException): Boolean {
+        val uri = item.localConfiguration?.uri ?: return false
+        val videoId = uri.getQueryParameter("v") ?: return false
+        if (!StreamChoice.isSubstitute(videoId) || StreamChoice.substitutesRefused(videoId)) {
+            return false
+        }
+        val failedConfigId = QualityUpgrade.forcedStream(uri)?.sourceConfigId
+            ?: StreamChoice.of(videoId)?.sourceConfigId
+        recordGatewayFailureFromError(error, failedConfigId)
+        StreamChoice.refuseSubstitutes(videoId)
+        StreamChoice.forget(videoId)
+        QualityUpgrade.refuseUpgrades(videoId)
+        NerdStats.clearDeclared(item.mediaId)
+        // Clear any manifest MIME type previously declared by read-ahead
+        // (e.g. Tidal DASH .mpd) so the fallback arm opens YouTube audio cleanly.
+        val activePlayer = player
+        if (activePlayer != null) {
+            for (index in 0 until activePlayer.mediaItemCount) {
+                if (index == activePlayer.currentMediaItemIndex) continue
+                val queued = activePlayer.getMediaItemAt(index)
+                if (queued.mediaId != item.mediaId) continue
+                if (queued.localConfiguration?.mimeType != null) {
+                    // Rebuild from each duplicate so its own queueTier,
+                    // AutoPlay flag, and queueEntryId stay intact.
+                    val replacement = queued.toYouTubeFallbackMediaItem()
+                        ?.buildUpon()
+                        ?.setMimeType(null)
+                        ?.build()
+                        ?: continue
+                    activePlayer.replaceMediaItem(index, replacement)
+                }
+            }
+        }
+        scope.launch(Dispatchers.IO) {
+            AudioCache.discard(uri)
+        }
+        TrackLog.w(
+            "YouPlay",
+            "${item.mediaId} standby failed on a substituted source; falling back to YouTube for crossfade",
+            about = item.mediaId,
+        )
+        return true
+    }
+
+    private fun recordGatewayFailureFromError(error: Throwable?, sourceConfigId: String?) {
+        val configId = sourceConfigId ?: return
+        val httpErr = generateSequence<Throwable>(error) { it.cause?.takeIf { c -> c !== it } }
+            .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+            .firstOrNull() ?: return
+        val host = httpErr.dataSpec.uri.host.orEmpty().lowercase(Locale.ROOT)
+        val isYouTube = host.endsWith(".googlevideo.com") || host == "googlevideo.com"
+        if (!isYouTube) {
+            SourceResolver.recordGatewayFailure(configId, httpErr.responseCode)
+        }
+    }
 
     /** Favorite and Shuffle: the only actions shown on the phone notification. */
     private fun notificationButtons(): List<CommandButton> {
@@ -2599,6 +2686,7 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
+        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -2606,6 +2694,8 @@ class PlaybackService : MediaLibraryService() {
         incoming.volume = 1f
         outgoing.stop()
         outgoing.clearMediaItems()
+        playerDecoderNames.remove(outgoing)
+        playerAudioTrackConfigs.remove(outgoing)
         outgoing.volume = 1f
 
         swappingMediaId = null
@@ -3037,16 +3127,53 @@ class PlaybackService : MediaLibraryService() {
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         ownsSession: Boolean,
-    ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
-        .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
-        .setLoadControl(farBufferingLoadControl())
-        .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
-        .setHandleAudioBecomingNoisy(ownsSession)
-        // Back restarts the track once you're this far into it; only a
-        // press before that steps to the previous one.
-        .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)
-        .build()
+    ): ExoPlayer {
+        val exo = ExoPlayer.Builder(this)
+            .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
+            .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
+            .setLoadControl(farBufferingLoadControl())
+            .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
+            .setHandleAudioBecomingNoisy(ownsSession)
+            // Back restarts the track once you're this far into it; only a
+            // press before that steps to the previous one.
+            .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)
+            .build()
+        exo.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioDecoderInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                decoderName: String,
+                initializedTimestampMs: Long,
+                initializationDurationMs: Long,
+            ) {
+                playerDecoderNames[exo] = decoderName
+            }
+
+            override fun onAudioTrackInitialized(
+                eventTime: AnalyticsListener.EventTime,
+                audioTrackConfig: AudioSink.AudioTrackConfig,
+            ) {
+                playerAudioTrackConfigs[exo] = audioTrackConfig
+            }
+        })
+        return exo
+    }
+
+    private fun syncOutputStatusFrom(incoming: ExoPlayer) {
+        AudioOutputStatus.publishDecoder(playerDecoderNames[incoming])
+        playerAudioTrackConfigs[incoming]?.let { cfg ->
+            AudioOutputStatus.publishAudioTrack(
+                encoding = cfg.encoding,
+                sampleRateHz = cfg.sampleRate,
+                bufferSize = cfg.bufferSize,
+            )
+        }
+        incoming.audioFormat?.takeIf { it.sampleMimeType != null }?.let { fmt ->
+            currentAudioInputFormat = fmt
+            activeTrackIsDolbyAtmos = NerdStats.isDolbyAtmosMime(fmt.sampleMimeType)
+            applySpatialAudioEnabled()
+            applyOutputRoute()
+        }
+    }
 
     /**
      * Moves the session onto the player the crossfade has just started the
@@ -3078,6 +3205,7 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
+        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
 
@@ -3347,6 +3475,7 @@ class PlaybackService : MediaLibraryService() {
 
         // Scrobbling: stop old song, start new song
         scrobbleManager?.onSongStop()
+        autoHqRetriesExhausted.clear()
         // And the local record, which needs the transition even when the track
         // id doesn't change: repeat-one plays the same song again, and without
         // this the second play through is a continuation of the first and is
@@ -3531,20 +3660,17 @@ class PlaybackService : MediaLibraryService() {
 
         /**
          * Stops Media3 from hammering dead non-YouTube broker/addon URLs (e.g.
-         * `api.zarz.moe` returning 404/503) for minutes before falling back to
-         * YouTube audio. 404/410 fail immediately; 503 gets at most 1 retry.
+         * `api.zarz.moe` or worker addons returning 404/502/503/504) for minutes
+         * before falling back to YouTube audio. 404/410 fail immediately;
+         * 502/503/504 get at most 1 retry.
          */
         private fun isFatalBrokerHttp(error: Throwable?, errorCount: Int): Boolean {
             var cause = error
             var depth = 0
             while (cause != null && depth++ < CAUSE_DEPTH) {
                 if (cause is HttpDataSource.InvalidResponseCodeException) {
-                    val code = cause.responseCode
-                    val host = cause.dataSpec.uri.host.orEmpty().lowercase(java.util.Locale.ROOT)
-                    val isYouTube = host.endsWith(".googlevideo.com") || host == "googlevideo.com"
-                    if (!isYouTube) {
-                        if (code == 404 || code == 410) return true
-                        if (code == 503 && errorCount >= 2) return true
+                    if (isFatalBrokerHttpStatus(cause.dataSpec.uri.host, cause.responseCode, errorCount)) {
+                        return true
                     }
                 }
                 cause = cause.cause?.takeIf { it !== cause }
@@ -3735,7 +3861,7 @@ class PlaybackService : MediaLibraryService() {
         // again. Rebuild it as an explicit YouTube request instead. This also
         // clears a DASH/HLS MIME left on an upgraded item, which otherwise makes
         // Media3 parse YouTube's WebM bytes as a manifest forever.
-        if (fallbackFailedAlternativeToYouTube(player, item, uri, position)) return
+        if (fallbackFailedAlternativeToYouTube(player, item, uri, position, error)) return
         // A manifest read as audio is not a broken stream, and everything below
         // this line would treat it as one. Ahead of the verdict and the attempt
         // budget for the same reason as the local-file case above: this is not
@@ -3831,6 +3957,9 @@ class PlaybackService : MediaLibraryService() {
         uri?.getQueryParameter("v")
             ?.takeIf { diedOnModuleStream || StreamChoice.isSubstitute(it) }
             ?.let { videoId ->
+                val failedConfigId = uri?.let(QualityUpgrade::forcedStream)?.sourceConfigId
+                    ?: StreamChoice.of(videoId)?.sourceConfigId
+                recordGatewayFailureFromError(error, failedConfigId)
                 StreamChoice.refuseSubstitutes(videoId)
                 TrackLog.w(
                     "YouPlay",
@@ -3887,6 +4016,7 @@ class PlaybackService : MediaLibraryService() {
         item: MediaItem,
         uri: Uri?,
         position: Long,
+        error: PlaybackException? = null,
     ): Boolean {
         val playbackUri = uri ?: return false
         val videoId = playbackUri.getQueryParameter("v")
@@ -3895,6 +4025,17 @@ class PlaybackService : MediaLibraryService() {
         val fallback = item.toYouTubeFallbackMediaItem() ?: return false
         val mediaId = item.mediaId
 
+        val forcedStream = QualityUpgrade.forcedStream(playbackUri)
+        val failedConfigId = if (forcedStream != null) {
+            forcedStream.sourceConfigId
+        } else if (substituted) {
+            videoId?.let { StreamChoice.of(it)?.sourceConfigId }
+        } else {
+            null
+        }
+        if (failedConfigId != null) {
+            recordGatewayFailureFromError(error, failedConfigId)
+        }
         QualityUpgrade.forget(mediaId)
         QualityUpgrade.refuseUpgrades(mediaId)
         videoId?.let {
@@ -4274,6 +4415,11 @@ class PlaybackService : MediaLibraryService() {
         val item = player.currentMediaItem ?: return false
         val mediaId = item.mediaId
         val uri = item.localConfiguration?.uri
+        if (userInitiated) {
+            autoHqRetriesExhausted.remove(mediaId)
+        } else if (mediaId in autoHqRetriesExhausted) {
+            return false
+        }
         val alreadyPending = QualityUpgrade.isPending(mediaId)
         val shelved = QualityUpgrade.shelvedFor(mediaId)
         if (shelved == null && !alreadyPending && !QualityUpgrade.couldStillUpgrade(mediaId, uri)) return false
@@ -4371,8 +4517,17 @@ class PlaybackService : MediaLibraryService() {
                         break
                     }
                     if (!NetworkMonitor.online.value || !isCurrentlyPlaying) {
-                        delay(HQ_RETRY_DELAY_MS)
+                        delay(if (isScreenInteractive) HQ_RETRY_DELAY_MS else HQ_SCREEN_OFF_RETRY_DELAY_MS)
                         continue
+                    }
+                    if (!userInitiated && attempt >= MAX_HQ_RETRY_ATTEMPTS) {
+                        autoHqRetriesExhausted.add(mediaId)
+                        TrackLog.d(
+                            "YouPlay",
+                            "stopped auto HQ upgrade retries for $mediaId after $attempt attempts",
+                            about = mediaId,
+                        )
+                        break
                     }
                     if (attempt > 0) {
                         if (liveUri == null) break
@@ -4425,12 +4580,13 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     attempt++
+                    val retryDelayMs = if (isScreenInteractive) HQ_RETRY_DELAY_MS else HQ_SCREEN_OFF_RETRY_DELAY_MS
                     TrackLog.d(
                         "YouPlay",
-                        "no HQ upgrade yet for $mediaId (attempt $attempt); retrying in ${HQ_RETRY_DELAY_MS / 1000}s",
+                        "no HQ upgrade yet for $mediaId (attempt $attempt); retrying in ${retryDelayMs / 1000}s",
                         about = mediaId,
                     )
-                    delay(HQ_RETRY_DELAY_MS)
+                    delay(retryDelayMs)
                 }
                 found
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -5042,6 +5198,8 @@ class PlaybackService : MediaLibraryService() {
         standbyPlayer.stop()
         standbyPlayer.clearMediaItems()
         standbyPlayer.volume = 1f
+        playerDecoderNames.remove(standbyPlayer)
+        playerAudioTrackConfigs.remove(standbyPlayer)
     }
 
     /**
@@ -5070,6 +5228,7 @@ class PlaybackService : MediaLibraryService() {
         // onAudioInputFormatChanged never fires for the incoming track.
         audioFormatFor = incoming.currentMediaItem?.mediaId
             ?.takeIf { incoming.audioFormat?.sampleMimeType != null }
+        syncOutputStatusFrom(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
         playingMediaId = incoming.currentMediaItem?.mediaId
@@ -5388,7 +5547,39 @@ class PlaybackService : MediaLibraryService() {
      * which the drift alone can eat. Held for seconds and then released with the
      * player.
      */
+    /**
+     * Lightweight renderers factory for the silent upgrade audition player:
+     * appends [FfmpegAudioRenderer] so ALAC (and other FFmpeg-decoded formats)
+     * pass audition without touching the main player's DSP/precision sink.
+     */
+    private fun auditionRenderersFactory(): DefaultRenderersFactory =
+        object : DefaultRenderersFactory(this) {
+            override fun buildAudioRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                super.buildAudioRenderers(
+                    context,
+                    extensionRendererMode,
+                    mediaCodecSelector,
+                    enableDecoderFallback,
+                    audioSink,
+                    eventHandler,
+                    eventListener,
+                    out,
+                )
+                out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
+            }
+        }
+
     private fun buildAuditionPlayer(meter: BandwidthMeter): ExoPlayer = ExoPlayer.Builder(this)
+        .setRenderersFactory(auditionRenderersFactory())
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setBandwidthMeter(meter)
         .setLoadControl(
@@ -6366,7 +6557,13 @@ class PlaybackService : MediaLibraryService() {
                         trackWaveformExtractor.request(curId!!, curItem.localConfiguration?.uri, player.duration)
                     }
                 }
-                delay(PROGRESS_SAMPLE_MS)
+                delay(
+                    when {
+                        player == null || !player.isPlaying -> PAUSED_PROGRESS_SAMPLE_MS
+                        !isScreenInteractive -> SCREEN_OFF_PROGRESS_SAMPLE_MS
+                        else -> PROGRESS_SAMPLE_MS
+                    },
+                )
             }
         }
     }
@@ -7580,8 +7777,19 @@ class PlaybackService : MediaLibraryService() {
                 it.mediaItemCount > 0 && (it.playWhenReady || AppSettings.lockScreenWhenPaused.value)
             } == true
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOff(context, playing)
-                Intent.ACTION_SCREEN_ON -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOn(context, playing)
+                Intent.ACTION_SCREEN_OFF -> {
+                    isScreenInteractive = false
+                    stopLyricsTicker()
+                    com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOff(context, playing)
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    isScreenInteractive = true
+                    val activePlayer = player
+                    if (activePlayer?.isPlaying == true && !isCurrentTrackLive(activePlayer) && !serviceLyrics.isNullOrEmpty()) {
+                        startLyricsTicker()
+                    }
+                    com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOn(context, playing)
+                }
                 Intent.ACTION_USER_PRESENT -> com.music.bitchord.ui.lockscreen.LockScreenController.onUserPresent()
             }
         }
@@ -7724,14 +7932,26 @@ class PlaybackService : MediaLibraryService() {
             }
             withContext(Dispatchers.Main) {
                 serviceLyrics = lines
-                if (player?.isPlaying == true) {
+                val activePlayer = player
+                if (activePlayer?.isPlaying == true) {
                     updateLyricSubtitle()
+                    if (isScreenInteractive && !isCurrentTrackLive(activePlayer) && !lines.isNullOrEmpty()) {
+                        startLyricsTicker()
+                    }
                 }
             }
         }
     }
 
+    private fun isCurrentTrackLive(exo: ExoPlayer?): Boolean {
+        val activeItem = exo?.currentMediaItem ?: return false
+        return activeItem.isLiveItem ||
+            exo.isCurrentMediaItemLive ||
+            StreamResolver.isKnownLive(activeItem.mediaId)
+    }
+
     private fun startLyricsTicker() {
+        if (!isScreenInteractive) return
         if (lyricsTickerJob?.isActive == true) return
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
@@ -9479,6 +9699,8 @@ class PlaybackService : MediaLibraryService() {
 
         /** How often played-seconds are sampled off the player. */
         const val PROGRESS_SAMPLE_MS = 5_000L
+        const val SCREEN_OFF_PROGRESS_SAMPLE_MS = 10_000L
+        const val PAUSED_PROGRESS_SAMPLE_MS = 15_000L
 
         /** Bounds on a track's normalization gain, in millibels: the range the platform LoudnessEnhancer this replaced accepted. */
         const val MIN_LOUDNESS_GAIN_MB = -1500
@@ -9552,6 +9774,8 @@ class PlaybackService : MediaLibraryService() {
         const val SOURCE_WAIT_START_MS = 2_500L
         const val PRELOAD_WARM_UP_WAIT_MS = 20_000L
         const val HQ_RETRY_DELAY_MS = 5_000L
+        const val HQ_SCREEN_OFF_RETRY_DELAY_MS = 20_000L
+        const val MAX_HQ_RETRY_ATTEMPTS = 5
 
         /**
          * How much of a track has to be left for a mid-track quality swap to
@@ -9747,6 +9971,14 @@ class PlaybackService : MediaLibraryService() {
          * would throw away a top-up that did land.
          */
         const val PARTY_QUEUE_ECHO_TIMEOUT_MS = 5_000L
+
+        internal fun isFatalBrokerHttpStatus(host: String?, responseCode: Int, errorCount: Int): Boolean {
+            val normalized = host.orEmpty().lowercase(Locale.ROOT)
+            val isYouTube = normalized.endsWith(".googlevideo.com") || normalized == "googlevideo.com"
+            if (isYouTube) return false
+            if (responseCode == 404 || responseCode == 410) return true
+            return (responseCode == 502 || responseCode == 503 || responseCode == 504) && errorCount >= 2
+        }
     }
 
     private class OfflineModeException(message: String) : java.io.IOException(message)

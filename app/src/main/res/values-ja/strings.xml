@@ -2172,4 +2172,6 @@
     <plurals name="download_probe_available_count">
         <item quantity="other">%1$d件利用可能</item>
     </plurals>
+    <string name="play_video">動画を再生</string>
+    <string name="hide_video">動画を非表示</string>
 </resources>

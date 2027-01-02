@@ -148,13 +148,16 @@ object MusicVideoEngine {
     private fun topSurface(): Surface? = surfaces.lastOrNull { s -> surfaces.none { it.priority > s.priority } }
     private fun top(): TextureView? = topSurface()?.view
 
-    /** Video explicitly switched to by the user even when `preferMusicOnly` is enabled. */
-    @Volatile
-    private var explicitVideoOverrideId: String? = null
+    /** Video explicitly switched to by the user for on-demand video playback. */
+    private val _explicitVideoOverrideId = MutableStateFlow<String?>(null)
+    val explicitVideoOverrideIdFlow: StateFlow<String?> = _explicitVideoOverrideId.asStateFlow()
 
     fun setExplicitVideoOverride(videoId: String?) {
-        if (explicitVideoOverrideId == videoId) return
-        explicitVideoOverrideId = videoId
+        if (videoId != null && retryableNoPicture.remove(videoId)) {
+            clearNoPicture(videoId)
+        }
+        if (_explicitVideoOverrideId.value == videoId) return
+        _explicitVideoOverrideId.value = videoId
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             refresh()
         } else {
@@ -163,7 +166,7 @@ object MusicVideoEngine {
     }
 
     fun isExplicitVideoOverride(videoId: String?): Boolean =
-        !videoId.isNullOrBlank() && explicitVideoOverrideId == videoId
+        !videoId.isNullOrBlank() && _explicitVideoOverrideId.value == videoId
 
     /** The video loaded (or loading) into [player]. */
     private var loadedId: String? = null
@@ -186,6 +189,7 @@ object MusicVideoEngine {
      * again — until the session changes, which can open an age gate.
      */
     private val noPicture = HashSet<String>()
+    private val retryableNoPicture = HashSet<String>()
     private val _noPictureIds = MutableStateFlow<Set<String>>(emptySet())
     val noPictureIds: StateFlow<Set<String>> = _noPictureIds.asStateFlow()
     private val fallbackUsed = HashSet<String>()
@@ -235,19 +239,26 @@ object MusicVideoEngine {
 
     fun isPictureless(videoId: String): Boolean = videoId in _noPictureIds.value
 
-    private fun markNoPicture(videoId: String) {
+    private fun markNoPicture(videoId: String, retryable: Boolean = false) {
+        if (retryable) {
+            retryableNoPicture.add(videoId)
+        } else {
+            retryableNoPicture.remove(videoId)
+        }
         if (noPicture.add(videoId)) {
             _noPictureIds.value = noPicture.toSet()
         }
     }
 
     private fun clearNoPicture(videoId: String) {
+        retryableNoPicture.remove(videoId)
         if (noPicture.remove(videoId)) {
             _noPictureIds.value = noPicture.toSet()
         }
     }
 
     private fun clearAllNoPicture() {
+        retryableNoPicture.clear()
         if (noPicture.isNotEmpty()) {
             noPicture.clear()
             _noPictureIds.value = emptySet()
@@ -651,9 +662,13 @@ object MusicVideoEngine {
         val live = song?.isLive == true || (surfaceId != null && StreamResolver.isKnownLive(surfaceId))
         val explicitOverride = isExplicitVideoOverride(surfaceId) || isExplicitVideoOverride(song?.videoId)
         val podcastVideo = song?.isEpisode == true && AppSettings.podcastVideoEnabled.value
-        if (AppSettings.preferMusicOnly.value && !live && !explicitOverride && !podcastVideo) {
+        if (!live && !explicitOverride && !podcastVideo) {
             val skipId = surfaceId ?: song?.videoId
-            TrackLog.d(TAG, "video: skipped $skipId (preferMusicOnly=true)", about = skipId)
+            TrackLog.d(
+                TAG,
+                "video: skipped $skipId (${if (AppSettings.preferMusicOnly.value) "preferMusicOnly=true" else "thumbnail-default"})",
+                about = skipId,
+            )
             return null
         }
         val id = when {
@@ -1086,14 +1101,14 @@ object MusicVideoEngine {
                 // Cleared on next surface claim or track transition so future
                 // attempts still retry, while dropping the spinner right now.
                 TrackLog.w(TAG, "video: couldn't resolve the picture: ${e.message}", about = videoId)
-                markNoPicture(videoId)
+                markNoPicture(videoId, retryable = true)
                 if (loadedId == videoId) loadedId = null
                 return@launch
             }
             if (loadedId != videoId) return@launch
             if (stream == null) {
                 TrackLog.w(TAG, "video: no stream returned by InnerTubeX or NewPipe", about = videoId)
-                markNoPicture(videoId)
+                markNoPicture(videoId, retryable = true)
                 loadedId = null
                 return@launch
             }

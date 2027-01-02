@@ -160,7 +160,7 @@ object SourceResolver {
         // what makes "my own FLAC of this, if I have one, else stream it"
         // expressible.
         if (request is StreamRequest.Lossless && pinned?.kind?.canServeLossless != true) {
-            for (source in rankedAbove(configId, active)) {
+            for (source in availableForStream(rankedAbove(configId, active))) {
                 if (!source.kind.canServeLossless) continue
                 val upgraded = matchAndStream(source, target, request) ?: continue
                 // Only a genuinely lossless answer is an upgrade. A source that
@@ -176,7 +176,7 @@ object SourceResolver {
             }
         }
 
-        if (pinned != null) {
+        if (pinned != null && !gatewayCooldown.isCoolingDown(pinned.configId)) {
             attempt(pinned) { pinned.stream(trackId, request) }
                 ?.let { return it.copy(sourceConfigId = pinned.configId) }
         }
@@ -186,7 +186,7 @@ object SourceResolver {
         // is the difference between a dead server skipping the queue forward
         // and a dead server being invisible.
         val (fallbackSource, stream) =
-            bestAcross(active.filterNot { it.configId == configId }, target, request) ?: return null
+            bestAcross(availableForStream(active.filterNot { it.configId == configId }), target, request) ?: return null
         TrackLog.d(TAG, "fallback: '${target.title}' served by ${fallbackSource.displayName}")
         return stream
     }
@@ -222,7 +222,7 @@ object SourceResolver {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val request = requestForNow()
-        val (source, stream) = bestAcross(rankedAbove(youtube.configId, active), target, request)
+        val (source, stream) = bestAcross(availableForStream(rankedAbove(youtube.configId, active)), target, request)
             ?: return null
         // Says what was found, not what the caller will do with it. This
         // line used to read "substituted" unconditionally, including for
@@ -298,7 +298,8 @@ object SourceResolver {
         if (target.title.isBlank() || target.isVideo || target.isLive) return null
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
-        val ranked = rankedAbove(youtube.configId, active)
+        val ranked = availableForStream(rankedAbove(youtube.configId, active))
+        if (ranked.isEmpty()) return null
         val request = requestForNow()
         val preferLossless = request is StreamRequest.Lossless && ranked.any { it.kind.canServeLossless }
         val (source, stream) = if (patient && preferLossless) {
@@ -400,7 +401,7 @@ object SourceResolver {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return emptyList()
         val candidates = collectAcross(
-            rankedAbove(youtube.configId, active).filterNot { it.configId == servedBy },
+            availableForStream(rankedAbove(youtube.configId, active).filterNot { it.configId == servedBy }),
             target,
             request,
             waitForAll = true,
@@ -1440,6 +1441,92 @@ object SourceResolver {
      * module's 128kbps MP3 settle-for.
      */
     private const val YOUTUBE_BEST_AAC_KBPS = 256
+
+    /**
+     * Tracks repeated gateway/upstream outages (HTTP 502/503/504) per source
+     * so playback and read-ahead temporarily skip a failing addon instead of
+     * stalling every consecutive track on it. Does not change
+     * [SourceRegistry.activeForPlayback] so `#alt` cache keying stays stable.
+     */
+    internal class GatewayCooldown(
+        private val clockMs: () -> Long = { System.currentTimeMillis() },
+        private val failureThreshold: Int = DEFAULT_FAILURE_THRESHOLD,
+        private val failureWindowMs: Long = DEFAULT_FAILURE_WINDOW_MS,
+        private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
+    ) {
+        private data class State(
+            val strikes: Int,
+            val lastFailureMs: Long,
+            val cooledUntilMs: Long,
+        )
+
+        private val states = java.util.concurrent.ConcurrentHashMap<String, State>()
+
+        /** @return true if this failure newly triggered a cooldown window. */
+        fun recordFailure(sourceConfigId: String): Boolean {
+            val now = clockMs()
+            var triggered = false
+            states.compute(sourceConfigId) { _, prev ->
+                val activeStrikes = if (prev != null && now - prev.lastFailureMs <= failureWindowMs) {
+                    prev.strikes + 1
+                } else {
+                    1
+                }
+                if (activeStrikes >= failureThreshold) {
+                    triggered = prev == null || prev.cooledUntilMs <= now
+                    State(strikes = 0, lastFailureMs = now, cooledUntilMs = now + cooldownMs)
+                } else {
+                    State(strikes = activeStrikes, lastFailureMs = now, cooledUntilMs = prev?.cooledUntilMs ?: 0L)
+                }
+            }
+            return triggered
+        }
+
+        fun recordSuccess(sourceConfigId: String) {
+            states.remove(sourceConfigId)
+        }
+
+        fun isCoolingDown(sourceConfigId: String): Boolean {
+            val state = states[sourceConfigId] ?: return false
+            if (state.cooledUntilMs <= 0L) return false
+            val now = clockMs()
+            if (now < state.cooledUntilMs) return true
+            states.remove(sourceConfigId, state)
+            return false
+        }
+
+        fun clear() {
+            states.clear()
+        }
+
+        companion object {
+            const val DEFAULT_FAILURE_THRESHOLD = 2
+            const val DEFAULT_FAILURE_WINDOW_MS = 60_000L
+            const val DEFAULT_COOLDOWN_MS = 120_000L
+        }
+    }
+
+    private val gatewayCooldown = GatewayCooldown()
+
+    fun recordGatewayFailure(sourceConfigId: String, statusCode: Int) {
+        if (statusCode != 502 && statusCode != 503 && statusCode != 504) return
+        val entered = gatewayCooldown.recordFailure(sourceConfigId)
+        if (entered) {
+            val name = SourceRegistry.config(sourceConfigId)?.displayName ?: sourceConfigId
+            TrackLog.w(
+                TAG,
+                "$name returned repeated HTTP $statusCode errors; cooling down for " +
+                    "${GatewayCooldown.DEFAULT_COOLDOWN_MS / 1000}s",
+            )
+        }
+    }
+
+    fun recordStreamSuccess(sourceConfigId: String) {
+        gatewayCooldown.recordSuccess(sourceConfigId)
+    }
+
+    private fun availableForStream(sources: List<MusicSource>): List<MusicSource> =
+        sources.filterNot { gatewayCooldown.isCoolingDown(it.configId) }
 
     /**
      * How many kbps a lossy stream has to gain before it earns a seam in the

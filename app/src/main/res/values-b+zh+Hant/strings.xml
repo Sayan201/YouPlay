@@ -2173,4 +2173,6 @@
     <plurals name="download_probe_available_count">
         <item quantity="other">%1$d 個可用</item>
     </plurals>
+    <string name="play_video">播放影片</string>
+    <string name="hide_video">隱藏影片</string>
 </resources>

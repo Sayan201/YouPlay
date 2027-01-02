@@ -2282,4 +2282,6 @@
         <item quantity="many">%1$d dostępnych</item>
         <item quantity="other">%1$d dostępnego</item>
     </plurals>
+    <string name="play_video">Odtwórz wideo</string>
+    <string name="hide_video">Ukryj wideo</string>
 </resources>

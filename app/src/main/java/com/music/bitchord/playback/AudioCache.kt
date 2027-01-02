@@ -1946,7 +1946,7 @@ object AudioCache {
      * fetching, as [requestAnalysisHead] does, is better off saying so than
      * letting a global decide on its behalf.
      */
-    /** @return true when a non-YouTube HTTP refusal (404/410/503) aborted retries. */
+    /** @return true when a non-YouTube HTTP refusal (404/410/502/503/504) aborted retries. */
     private suspend fun fetch(
         cacheKey: String,
         uri: Uri,
@@ -1979,6 +1979,14 @@ object AudioCache {
         return pull(effectiveKey, uri, position, length, pinKey)
     }
 
+    internal fun shouldAbortReadAheadHttp(host: String?, responseCode: Int): Boolean {
+        val normalized = host.orEmpty().lowercase(Locale.ROOT)
+        val isYouTube = normalized.endsWith(".googlevideo.com") || normalized == "googlevideo.com"
+        if (isYouTube) return false
+        return responseCode == 404 || responseCode == 410 ||
+            responseCode == 502 || responseCode == 503 || responseCode == 504
+    }
+
     /** The actual network pull behind [fetch]; returns true when retries should stop. */
     private suspend fun pull(cacheKey: String, uri: Uri, position: Long, length: Long, pinKey: Boolean): Boolean {
         val upstream = upstreamFactory ?: return false
@@ -1988,6 +1996,11 @@ object AudioCache {
         // ahead is the clearest case there is of work logged nowhere near the
         // track it is for. See [TrackLog.about].
         val about = mediaIdIn(uri)
+        val forcedStream = QualityUpgrade.forcedStream(uri)
+        val isForcedUpgrade = forcedStream != null
+        val selectedConfigId = forcedStream?.sourceConfigId
+            ?: about?.takeIf(StreamChoice::isSubstitute)?.let { StreamChoice.of(it)?.sourceConfigId }
+        val missingBefore = (length - cache.getCachedBytes(cacheKey, position, length)).coerceAtLeast(0L)
         // Read-ahead is the app's largest consumer of bandwidth and, until this
         // line existed, its most invisible: whole tracks were pulled down while
         // a listener waited on a resolve for the track in front of them, and
@@ -2023,11 +2036,15 @@ object AudioCache {
                 .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
                 .firstOrNull()
             val host = httpErr?.dataSpec?.uri?.host.orEmpty().lowercase(java.util.Locale.ROOT)
-            val isYouTube = host.endsWith(".googlevideo.com") || host == "googlevideo.com"
             val code = httpErr?.responseCode
-            if (!isYouTube && code != null && (code == 404 || code == 410 || code == 503)) {
+            if (code != null && shouldAbortReadAheadHttp(host, code)) {
                 TrackLog.d(TAG, "read-ahead aborted for $cacheKey: HTTP $code from $host", about = about)
-                if ((code == 404 || code == 410 || code == 503) && about != null && StreamChoice.isSubstitute(about)) {
+                if (code == 502 || code == 503 || code == 504) {
+                    selectedConfigId?.let { configId ->
+                        SourceResolver.recordGatewayFailure(configId, code)
+                    }
+                }
+                if (!isForcedUpgrade && about != null && StreamChoice.isSubstitute(about)) {
                     // Forget only this dead/unavailable prefetched URL so playback can re-resolve
                     // other ranked sources; do not ban all substitutes before the track has even played.
                     StreamChoice.forget(about)
@@ -2040,6 +2057,11 @@ object AudioCache {
                 TrackLog.d(TAG, "read-ahead stopped for $cacheKey: ${it.message}", about = about)
             }
         }.onSuccess {
+            val missingAfter = (length - cache.getCachedBytes(cacheKey, position, length)).coerceAtLeast(0L)
+            val fetchedFromUpstream = missingBefore > 0L && missingAfter < missingBefore
+            if (fetchedFromUpstream) {
+                selectedConfigId?.let(SourceResolver::recordStreamSuccess)
+            }
             TrackLog.d(
                 TAG,
                 "read-ahead fetched $cacheKey [$position, ${position + length}) in " +

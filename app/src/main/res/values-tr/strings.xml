@@ -2154,4 +2154,6 @@ Bu seçeneği etkinleştirerek bu koşulları kabul etmiş olursunuz.</string>
         <item quantity="one">%1$d kullanılabilir</item>
         <item quantity="other">%1$d kullanılabilir</item>
     </plurals>
+    <string name="play_video">Videoyu oynat</string>
+    <string name="hide_video">Videoyu gizle</string>
 </resources>

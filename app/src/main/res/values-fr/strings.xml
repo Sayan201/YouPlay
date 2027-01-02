@@ -2198,4 +2198,6 @@ En activant cette option, vous acceptez ces conditions.</string>
         <item quantity="one">%1$d disponible</item>
         <item quantity="other">%1$d disponibles</item>
     </plurals>
+    <string name="play_video">Lire la vidéo</string>
+    <string name="hide_video">Masquer la vidéo</string>
 </resources>
