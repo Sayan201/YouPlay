@@ -237,6 +237,51 @@ object SourceResolver {
     }
 
     /**
+     * Rank-ordered lookup for Direct Source Stream. Queries [directAddons]
+     * together so a miss on rank 1 doesn't stall rank 2, but awaits results
+     * strictly in user rank order so a faster lower-ranked source can never
+     * cancel a slower higher-ranked addon.
+     */
+    suspend fun directSubstituteForYouTube(target: TrackMatcher.Target): SourceStream? {
+        if (target.title.isBlank() || target.isVideo || target.isLive) return null
+        val addons = directAddons()
+        if (addons.isEmpty()) return null
+        val request = requestForNow()
+        val (source, stream) = firstInRankOrder(
+            sources = addons,
+            target = target,
+            request = request,
+            waitForAll = !AppSettings.preferInstantPlayback.value,
+        ) ?: return null
+        TrackLog.d(
+            TAG,
+            "direct source: '${target.title}' served by ${source.displayName}" +
+                " at ${stream.format.summary}" + if (stream.belowRequest) " (below request)" else "",
+        )
+        return stream
+    }
+
+    private suspend fun firstInRankOrder(
+        sources: List<MusicSource>,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        waitForAll: Boolean = false,
+    ): Pair<MusicSource, SourceStream>? = coroutineScope {
+        val running = sources.map { source ->
+            source to async { matchAndStream(source, target, request, waitForAll = waitForAll) }
+        }
+        try {
+            for ((source, deferred) in running) {
+                val stream = deferred.await()
+                if (stream != null) return@coroutineScope source to stream
+            }
+            null
+        } finally {
+            running.forEach { (_, deferred) -> deferred.cancel() }
+        }
+    }
+
+    /**
      * The reliable last rung for a source-backed queue item whose chosen stream
      * failed in the player.
      *

@@ -2175,24 +2175,24 @@
     <string name="play_video">動画を再生</string>
     <string name="hide_video">動画を非表示</string>
     <!-- Algorithm settings -->
-    <string name="settings_algorithm">Algorithm</string>
-    <string name="algorithm_section_subtitle">Choose which home feed and recommendation algorithm the app follows</string>
-    <string name="algorithm_youtube_option">YouTube home page &amp; algorithm</string>
-    <string name="algorithm_youtube_option_desc">Uses YouTube Music home shelves and Up Next radio</string>
-    <string name="algorithm_spotify_option">Spotify home page &amp; algorithm</string>
-    <string name="algorithm_spotify_option_desc">Uses Spotify home shelves, canvas backdrop and Autoplay (falls back to YouTube if signed out)</string>
+    <string name="settings_algorithm">アルゴリズム</string>
+    <string name="algorithm_section_subtitle">アプリが使用するホームフィードとおすすめアルゴリズムを選択します</string>
+    <string name="algorithm_youtube_option">YouTube ホームとアルゴリズム</string>
+    <string name="algorithm_youtube_option_desc">YouTube Music のホーム棚と「次に再生」ラジオを使用します</string>
+    <string name="algorithm_spotify_option">Spotify ホームとアルゴリズム</string>
+    <string name="algorithm_spotify_option_desc">Spotify のホーム棚、キャンバス背景、自動再生を使用します（未ログイン時は YouTube に戻ります）</string>
 
     <!-- Add-on features -->
-    <string name="addon_features">Add-on features</string>
-    <string name="direct_source_stream">Direct Source Stream</string>
-    <string name="direct_source_stream_subtitle">Play directly from your highest-ranked addon first (turns off Seamless upgrade)</string>
-    <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
-    <string name="seamless_quality_upgrade">Seamless quality upgrade</string>
-    <string name="seamless_quality_upgrade_subtitle">Start fast and upgrade in the background (turns off Direct Source Stream)</string>
-    <string name="prefer_instant_playback">Prefer instant playback</string>
-    <string name="prefer_instant_playback_subtitle">Use a shorter wait for direct add-ons. Turn off to give lossless sources more time.</string>
+    <string name="addon_features">アドオン機能</string>
+    <string name="direct_source_stream">ダイレクトソース再生</string>
+    <string name="direct_source_stream_subtitle">最優先のアドオンから直接再生します（シームレスアップグレードは無効になります）</string>
+    <string name="direct_source_stream_in_party">Listen Together パーティー中はオフになります</string>
+    <string name="seamless_quality_upgrade">シームレス音質アップグレード</string>
+    <string name="seamless_quality_upgrade_subtitle">すばやく再生を開始してバックグラウンドでアップグレードします（ダイレクトソース再生は無効になります）</string>
+    <string name="prefer_instant_playback">即時再生を優先</string>
+    <string name="prefer_instant_playback_subtitle">ダイレクトアドオンの待機時間を短縮します。オフにするとロスレスソースにより長い待機時間を与えます。</string>
 
     <!-- Progressive blur -->
-    <string name="progressive_blur">Progressive Blur</string>
-    <string name="progressive_blur_subtitle">Blurs content scrolling under the status bar and top controls</string>
+    <string name="progressive_blur">プログレッシブブラー</string>
+    <string name="progressive_blur_subtitle">ステータスバーと上部コントロールの下をスクロールするコンテンツをぼかします</string>
 </resources>

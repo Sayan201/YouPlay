@@ -2244,24 +2244,24 @@
     <string name="play_video">वीडियो चलाएं</string>
     <string name="hide_video">वीडियो छिपाएं</string>
     <!-- Algorithm settings -->
-    <string name="settings_algorithm">Algorithm</string>
-    <string name="algorithm_section_subtitle">Choose which home feed and recommendation algorithm the app follows</string>
-    <string name="algorithm_youtube_option">YouTube home page &amp; algorithm</string>
-    <string name="algorithm_youtube_option_desc">Uses YouTube Music home shelves and Up Next radio</string>
-    <string name="algorithm_spotify_option">Spotify home page &amp; algorithm</string>
-    <string name="algorithm_spotify_option_desc">Uses Spotify home shelves, canvas backdrop and Autoplay (falls back to YouTube if signed out)</string>
+    <string name="settings_algorithm">एल्गोरिदम</string>
+    <string name="algorithm_section_subtitle">चुनें कि ऐप कौन-सा होम फ़ीड और सुझाव एल्गोरिदम उपयोग करे</string>
+    <string name="algorithm_youtube_option">YouTube होम पेज और एल्गोरिदम</string>
+    <string name="algorithm_youtube_option_desc">YouTube Music होम शेल्फ़ और अगला रेडियो का उपयोग करता है</string>
+    <string name="algorithm_spotify_option">Spotify होम पेज और एल्गोरिदम</string>
+    <string name="algorithm_spotify_option_desc">Spotify होम शेल्फ़, कैनवास बैकड्रॉप और ऑटोप्ले का उपयोग करता है (साइन आउट होने पर YouTube पर लौट जाता है)</string>
 
     <!-- Add-on features -->
-    <string name="addon_features">Add-on features</string>
-    <string name="direct_source_stream">Direct Source Stream</string>
-    <string name="direct_source_stream_subtitle">Play directly from your highest-ranked addon first (turns off Seamless upgrade)</string>
-    <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
-    <string name="seamless_quality_upgrade">Seamless quality upgrade</string>
-    <string name="seamless_quality_upgrade_subtitle">Start fast and upgrade in the background (turns off Direct Source Stream)</string>
-    <string name="prefer_instant_playback">Prefer instant playback</string>
-    <string name="prefer_instant_playback_subtitle">Use a shorter wait for direct add-ons. Turn off to give lossless sources more time.</string>
+    <string name="addon_features">ऐड-ऑन सुविधाएँ</string>
+    <string name="direct_source_stream">डायरेक्ट सोर्स स्ट्रीम</string>
+    <string name="direct_source_stream_subtitle">पहले सीधे अपने सबसे ऊपर रैंक वाले ऐड-ऑन से चलाएँ (निर्बाध अपग्रेड बंद हो जाता है)</string>
+    <string name="direct_source_stream_in_party">Listen Together पार्टी के दौरान बंद रहता है</string>
+    <string name="seamless_quality_upgrade">निर्बाध क्वालिटी अपग्रेड</string>
+    <string name="seamless_quality_upgrade_subtitle">जल्दी शुरू करें और बैकग्राउंड में अपग्रेड करें (डायरेक्ट सोर्स स्ट्रीम बंद हो जाता है)</string>
+    <string name="prefer_instant_playback">तुरंत प्लेबैक पसंद करें</string>
+    <string name="prefer_instant_playback_subtitle">डायरेक्ट ऐड-ऑन के लिए कम प्रतीक्षा समय। लॉसलेस स्रोतों को ज़्यादा समय देने के लिए इसे बंद करें।</string>
 
     <!-- Progressive blur -->
-    <string name="progressive_blur">Progressive Blur</string>
-    <string name="progressive_blur_subtitle">Blurs content scrolling under the status bar and top controls</string>
+    <string name="progressive_blur">प्रोग्रेसिव ब्लर</string>
+    <string name="progressive_blur_subtitle">स्टेटस बार और ऊपरी कंट्रोल के नीचे स्क्रॉल होने वाली सामग्री को धुंधला करता है</string>
 </resources>

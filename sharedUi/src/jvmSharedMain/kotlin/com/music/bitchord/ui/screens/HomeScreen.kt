@@ -510,7 +510,7 @@ fun HomeScreen(
         if (spotifyCanvas) {
             SpotifyHomeCanvas(
                 paletteColors = artworkPalette.colors,
-                reduceAnimation = reduceAnimation,
+                animate = !reduceAnimation && !disableInfiniteLoops,
                 modifier = Modifier
                     .fillMaxSize()
                     .align(Alignment.TopCenter),
@@ -1215,13 +1215,13 @@ private fun HomeTopAmbientAura(
  * the bottom so the shelves keep a quiet ground to sit on.
  *
  * The drift is a single sine phase rather than per-blob animators so the whole
- * canvas costs one float read per frame, and it freezes at phase 0 when
- * [reduceAnimation] is on.
+ * canvas costs one float read per frame, and it skips mounting the infinite
+ * transition when [animate] is false (`reduceAnimation` or `disableInfiniteLoops`).
  */
 @Composable
 private fun SpotifyHomeCanvas(
     paletteColors: List<Color>,
-    reduceAnimation: Boolean,
+    animate: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -1233,17 +1233,21 @@ private fun SpotifyHomeCanvas(
     val secondaryTint = paletteColors.getOrNull(1) ?: secondary
     val accentTint = paletteColors.getOrNull(2) ?: tertiary
 
-    val transition = rememberInfiniteTransition(label = "spotifyCanvas")
-    val animatedPhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * kotlin.math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "spotifyCanvasPhase",
-    )
-    val phase = if (reduceAnimation) 0f else animatedPhase
+    val phase = if (animate) {
+        val transition = rememberInfiniteTransition(label = "spotifyCanvas")
+        val animatedPhase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * kotlin.math.PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 18_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "spotifyCanvasPhase",
+        )
+        animatedPhase
+    } else {
+        0f
+    }
 
     val baseAlpha = if (isDark) 0.30f else 0.16f
 

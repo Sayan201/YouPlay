@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
@@ -63,13 +65,15 @@ fun AlgorithmSection(
         searchQuery,
         stringResource(R.string.algorithm_youtube_option),
         stringResource(R.string.algorithm_youtube_option_desc),
-        "youtube", "youtube music", "ytm", "home", "algorithm", "radio", "up next",
+        "youtube", "youtube music", "ytm", "home", "home page", "feed",
+        "algorithm", "recommendations", "shelves", "radio", "up next",
     )
     val showSpotify = matchesSearch(
         searchQuery,
         stringResource(R.string.algorithm_spotify_option),
         stringResource(R.string.algorithm_spotify_option_desc),
-        "spotify", "home", "algorithm", "canvas", "autoplay", "recommendations",
+        "spotify", "home", "home page", "feed",
+        "algorithm", "recommendations", "shelves", "canvas", "autoplay",
     )
 
     Column(
@@ -98,7 +102,11 @@ fun AlgorithmSection(
                         trailing = {
                             AlgorithmRadioMark(selected = ytmAlgorithmEnabled)
                         },
-                        onClick = { AppSettings.setYtmAlgorithmEnabled(true) },
+                        modifier = Modifier.selectable(
+                            selected = ytmAlgorithmEnabled,
+                            role = Role.RadioButton,
+                            onClick = { AppSettings.setYtmAlgorithmEnabled(true) },
+                        ),
                     )
                 }
 
@@ -112,7 +120,11 @@ fun AlgorithmSection(
                         trailing = {
                             AlgorithmRadioMark(selected = !ytmAlgorithmEnabled)
                         },
-                        onClick = { AppSettings.setYtmAlgorithmEnabled(false) },
+                        modifier = Modifier.selectable(
+                            selected = !ytmAlgorithmEnabled,
+                            role = Role.RadioButton,
+                            onClick = { AppSettings.setYtmAlgorithmEnabled(false) },
+                        ),
                     )
                 }
             }

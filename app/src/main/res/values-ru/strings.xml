@@ -2238,24 +2238,24 @@
     <string name="play_video">Воспроизвести видео</string>
     <string name="hide_video">Скрыть видео</string>
     <!-- Algorithm settings -->
-    <string name="settings_algorithm">Algorithm</string>
-    <string name="algorithm_section_subtitle">Choose which home feed and recommendation algorithm the app follows</string>
-    <string name="algorithm_youtube_option">YouTube home page &amp; algorithm</string>
-    <string name="algorithm_youtube_option_desc">Uses YouTube Music home shelves and Up Next radio</string>
-    <string name="algorithm_spotify_option">Spotify home page &amp; algorithm</string>
-    <string name="algorithm_spotify_option_desc">Uses Spotify home shelves, canvas backdrop and Autoplay (falls back to YouTube if signed out)</string>
+    <string name="settings_algorithm">Алгоритм</string>
+    <string name="algorithm_section_subtitle">Выберите ленту главной страницы и алгоритм рекомендаций</string>
+    <string name="algorithm_youtube_option">Главная и алгоритм YouTube</string>
+    <string name="algorithm_youtube_option_desc">Использует полки главной YouTube Music и радио «Далее»</string>
+    <string name="algorithm_spotify_option">Главная и алгоритм Spotify</string>
+    <string name="algorithm_spotify_option_desc">Использует полки главной Spotify, фон canvas и автовоспроизведение (возвращается к YouTube при выходе)</string>
 
     <!-- Add-on features -->
-    <string name="addon_features">Add-on features</string>
-    <string name="direct_source_stream">Direct Source Stream</string>
-    <string name="direct_source_stream_subtitle">Play directly from your highest-ranked addon first (turns off Seamless upgrade)</string>
-    <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
-    <string name="seamless_quality_upgrade">Seamless quality upgrade</string>
-    <string name="seamless_quality_upgrade_subtitle">Start fast and upgrade in the background (turns off Direct Source Stream)</string>
-    <string name="prefer_instant_playback">Prefer instant playback</string>
-    <string name="prefer_instant_playback_subtitle">Use a shorter wait for direct add-ons. Turn off to give lossless sources more time.</string>
+    <string name="addon_features">Функции дополнений</string>
+    <string name="direct_source_stream">Прямой поток источника</string>
+    <string name="direct_source_stream_subtitle">Сначала воспроизводить напрямую из самого приоритетного дополнения (выключает плавное повышение качества)</string>
+    <string name="direct_source_stream_in_party">Отключено во время вечеринки Listen Together</string>
+    <string name="seamless_quality_upgrade">Плавное повышение качества</string>
+    <string name="seamless_quality_upgrade_subtitle">Быстрый старт и повышение в фоне (выключает прямой поток источника)</string>
+    <string name="prefer_instant_playback">Предпочитать мгновенное воспроизведение</string>
+    <string name="prefer_instant_playback_subtitle">Сокращает ожидание прямых дополнений. Выключите, чтобы дать источникам без потерь больше времени.</string>
 
     <!-- Progressive blur -->
-    <string name="progressive_blur">Progressive Blur</string>
-    <string name="progressive_blur_subtitle">Blurs content scrolling under the status bar and top controls</string>
+    <string name="progressive_blur">Прогрессивное размытие</string>
+    <string name="progressive_blur_subtitle">Размывает контент, прокручиваемый под строкой состояния и верхними элементами управления</string>
 </resources>

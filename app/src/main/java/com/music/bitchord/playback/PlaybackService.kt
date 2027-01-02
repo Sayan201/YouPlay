@@ -3856,22 +3856,22 @@ class PlaybackService : MediaLibraryService() {
         ) {
             return
         }
+        // A manifest read as audio is not a broken stream, and must reopen
+        // with its declared MIME type before [fallbackFailedAlternativeToYouTube]
+        // mistakes it for a dead substitute and refuses the source. If the
+        // declared manifest still fails, [replayAsManifest] returns false and
+        // the fallback below runs as usual.
+        if (error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+            replayAsManifest(player, item, uri, position)
+        ) {
+            return
+        }
         // An addon/JioSaavn stream gets one chance. If it fails after selection,
         // retrying the ordinary item only lets the same deterministic lookup win
         // again. Rebuild it as an explicit YouTube request instead. This also
         // clears a DASH/HLS MIME left on an upgraded item, which otherwise makes
         // Media3 parse YouTube's WebM bytes as a manifest forever.
         if (fallbackFailedAlternativeToYouTube(player, item, uri, position, error)) return
-        // A manifest read as audio is not a broken stream, and everything below
-        // this line would treat it as one. Ahead of the verdict and the attempt
-        // budget for the same reason as the local-file case above: this is not
-        // an attempt spent on the same stream, it is the same stream opened
-        // correctly for the first time.
-        if (error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
-            replayAsManifest(player, item, uri, position)
-        ) {
-            return
-        }
         // Giving up on the *retry*, not on everything below it.
         //
         // A track that has exhausted its attempts is not finished with.
@@ -5768,7 +5768,12 @@ class PlaybackService : MediaLibraryService() {
         // has to say about itself.
         val lookup = scope.async(Dispatchers.IO + TrackLog.about(videoId)) {
             withTimeoutOrNull(SUBSTITUTE_TIMEOUT_MS) {
-                SourceResolver.substituteForYouTube(target.copy(videoId = target.videoId ?: videoId))
+                val resolvedTarget = target.copy(videoId = target.videoId ?: videoId)
+                if (direct) {
+                    SourceResolver.directSubstituteForYouTube(resolvedTarget)
+                } else {
+                    SourceResolver.substituteForYouTube(resolvedTarget)
+                }
             }
         }
         // Started now rather than after the modules have had their say, and
@@ -5822,6 +5827,21 @@ class PlaybackService : MediaLibraryService() {
         // few seconds in instead of a clean start, which is the trade this
         // whole path is built to make.
         if (quick != null && StreamContainer.isManifest(quick.url)) {
+            if (direct) {
+                // Direct Source Stream asks for the highest-ranked addon from
+                // the first note and turns off auto-upgrade, so shelving a
+                // manifest behind YouTube would strand the listener there.
+                // Return it directly and let [replayAsManifest] reopen it with
+                // its declared MIME type.
+                TrackLog.d(
+                    "YouPlay",
+                    "'${target.title}' direct source returned manifest ${quick.format.summary}; " +
+                        "opening directly via manifest reopen",
+                    about = videoId,
+                )
+                NerdStats.onLosslessRaceEnd(videoId)
+                return Resolved.Module(quick)
+            }
             val url = runCatching {
                 fallback?.await()?.getOrThrow() ?: StreamResolver.resolve(videoId)
             }.getOrNull()
@@ -5881,7 +5901,25 @@ class PlaybackService : MediaLibraryService() {
             return Resolved.Module(quick)
         }
 
-        val url = fallback?.await()?.getOrThrow() ?: StreamResolver.resolve(videoId)
+        val urlResult = fallback?.await() ?: runCatching { StreamResolver.resolve(videoId) }
+        val url = urlResult.getOrElse { ytError ->
+            // If YouTube fails after the direct-mode deadline expired, still
+            // let the bounded in-flight addon lookup save the track.
+            val lateAddon = lookup.await()
+            if (lateAddon != null) {
+                if (StreamContainer.isManifest(lateAddon.url)) {
+                    TrackLog.w(
+                        "YouPlay",
+                        "'${target.title}' YouTube fallback failed and addon returned a manifest; " +
+                            "opening via manifest reopen",
+                        about = videoId,
+                    )
+                }
+                NerdStats.onLosslessRaceEnd(videoId)
+                return Resolved.Module(lateAddon)
+            }
+            throw ytError
+        }
         // Direct Source Stream already gave the addons their window above and
         // chose YouTube; a lookup still running is handed over like any other
         // lost race so it can surface as the manual upgrade pill.

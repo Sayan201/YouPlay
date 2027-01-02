@@ -2139,24 +2139,24 @@ Abilitando questa opzione accetti questi termini.</string>
     <string name="play_video">Riproduci video</string>
     <string name="hide_video">Nascondi video</string>
     <!-- Algorithm settings -->
-    <string name="settings_algorithm">Algorithm</string>
-    <string name="algorithm_section_subtitle">Choose which home feed and recommendation algorithm the app follows</string>
-    <string name="algorithm_youtube_option">YouTube home page &amp; algorithm</string>
-    <string name="algorithm_youtube_option_desc">Uses YouTube Music home shelves and Up Next radio</string>
-    <string name="algorithm_spotify_option">Spotify home page &amp; algorithm</string>
-    <string name="algorithm_spotify_option_desc">Uses Spotify home shelves, canvas backdrop and Autoplay (falls back to YouTube if signed out)</string>
+    <string name="settings_algorithm">Algoritmo</string>
+    <string name="algorithm_section_subtitle">Scegli quale feed home e algoritmo di consigli segue l\'app</string>
+    <string name="algorithm_youtube_option">Home e algoritmo YouTube</string>
+    <string name="algorithm_youtube_option_desc">Usa le sezioni home di YouTube Music e la radio Successivo</string>
+    <string name="algorithm_spotify_option">Home e algoritmo Spotify</string>
+    <string name="algorithm_spotify_option_desc">Usa le sezioni home di Spotify, lo sfondo canvas e la riproduzione automatica (torna a YouTube se disconnesso)</string>
 
     <!-- Add-on features -->
-    <string name="addon_features">Add-on features</string>
-    <string name="direct_source_stream">Direct Source Stream</string>
-    <string name="direct_source_stream_subtitle">Play directly from your highest-ranked addon first (turns off Seamless upgrade)</string>
-    <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
-    <string name="seamless_quality_upgrade">Seamless quality upgrade</string>
-    <string name="seamless_quality_upgrade_subtitle">Start fast and upgrade in the background (turns off Direct Source Stream)</string>
-    <string name="prefer_instant_playback">Prefer instant playback</string>
-    <string name="prefer_instant_playback_subtitle">Use a shorter wait for direct add-ons. Turn off to give lossless sources more time.</string>
+    <string name="addon_features">Funzioni componenti aggiuntivi</string>
+    <string name="direct_source_stream">Streaming diretto da sorgente</string>
+    <string name="direct_source_stream_subtitle">Riproduci prima direttamente dal componente aggiuntivo più in alto in classifica (disattiva l\'upgrade fluido)</string>
+    <string name="direct_source_stream_in_party">Disattivo durante una festa Listen Together</string>
+    <string name="seamless_quality_upgrade">Upgrade qualità fluido</string>
+    <string name="seamless_quality_upgrade_subtitle">Avvia rapidamente e migliora in background (disattiva Streaming diretto da sorgente)</string>
+    <string name="prefer_instant_playback">Preferisci riproduzione istantanea</string>
+    <string name="prefer_instant_playback_subtitle">Usa un\'attesa più breve per i componenti diretti. Disattiva per dare più tempo alle sorgenti lossless.</string>
 
     <!-- Progressive blur -->
-    <string name="progressive_blur">Progressive Blur</string>
-    <string name="progressive_blur_subtitle">Blurs content scrolling under the status bar and top controls</string>
+    <string name="progressive_blur">Sfocatura progressiva</string>
+    <string name="progressive_blur_subtitle">Sfoca i contenuti che scorrono sotto la barra di stato e i controlli superiori</string>
 </resources>
